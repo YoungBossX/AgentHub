@@ -3,8 +3,9 @@ import { createElement } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { sampleDiffArtifact } from "./__fixtures__/sample-diff"
-import { DiffCard } from "./diff-card"
+import { DiffCard, parseUnifiedDiff } from "./diff-card"
 import { setTheme } from "@/lib/theme"
+import { CodeQuoteContext } from "./code-quote-context"
 
 vi.mock("./local-diff-editor", () => ({
   LocalDiffEditor: ({
@@ -58,4 +59,29 @@ describe("DiffCard", () => {
     expect(screen.getByText(/Welcome back/)).toBeTruthy()
     expect(screen.getByText(/Continue/)).toBeTruthy()
   })
+
+  it("preserves header-like code inside a hunk and shows the real source line numbers", () => {
+    const patch = [
+      "diff --git a/example.txt b/example.txt", "--- a/example.txt", "+++ b/example.txt",
+      "@@ -19,2 +20,2 @@", " keep", "---old code", "+++new code", "",
+    ].join("\n")
+    const [file] = parseUnifiedDiff(patch)
+    expect(file.original).toBe("keep\n--old code\n")
+    expect(file.modified).toBe("keep\n++new code\n")
+
+    const quote = vi.fn()
+    render(<CodeQuoteContext.Provider value={quote}>
+      <DiffCard diff={{ ...sampleDiffArtifact, patchText: patch, changedFiles: ["example.txt"] }} />
+    </CodeQuoteContext.Provider>)
+    fireEvent.click(screen.getByRole("button", { name: "展开 Diff" }))
+    const before = screen.getByText("---old code").parentElement
+    const after = screen.getByText("+++new code").parentElement
+    expect(before?.querySelector('[aria-label="旧文件第 20 行"]')?.textContent).toBe("20")
+    expect(after?.querySelector('[aria-label="新文件第 21 行"]')?.textContent).toBe("21")
+    fireEvent.click(screen.getByRole("button", { name: "引用新文件第 21 行" }))
+    expect(quote).toHaveBeenCalledWith({
+      artifactId: sampleDiffArtifact.artifactId, path: "example.txt", text: "新文件第 21 行\n++new code",
+    })
+  })
+
 })

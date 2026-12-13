@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import { LocalDiffEditor } from "./local-diff-editor"
 import { UserCodeEditor } from "./user-code-editor"
 import { FileName } from "./file-name"
+import { MAX_QUOTED_CODE_CHARS, useCodeQuote } from "./code-quote-context"
 
 import { Button } from "./ui/button"
 import type { DiffArtifact } from "@/lib/api"
@@ -19,7 +20,7 @@ type ParsedFileDiff = {
   path: string
   original: string
   modified: string
-  patch: string
+  rows: PatchRow[]
 }
 
 export function DiffCard({ diff }: DiffCardProps) {
@@ -124,9 +125,9 @@ export function DiffCard({ diff }: DiffCardProps) {
                   scrollBeyondLastLine: false,
                 }}
                 theme={theme === "dark" ? "vs-dark" : "vs"}
-                loading={<PatchView patch={selectedFile.patch} />}
+                loading={<PatchView artifactId={diff.artifactId} file={selectedFile} />}
               />
-              </> : <PatchView patch={selectedFile.patch} />}
+              </> : <PatchView artifactId={diff.artifactId} file={selectedFile} />}
             </div>
           ) : (
             <pre className="max-h-80 overflow-auto rounded-md bg-slate-950 p-3 text-xs leading-5 text-slate-50">
@@ -140,56 +141,69 @@ export function DiffCard({ diff }: DiffCardProps) {
   )
 }
 
-function PatchView({ patch }: { patch: string }) {
-  return <pre aria-label="代码补丁" className="max-h-96 overflow-auto bg-white py-2 text-[11px] leading-5">
-    {patch.split("\n").map((line, index) => <div key={index} className={cn("min-w-max px-3", line.startsWith("+") && !line.startsWith("+++") ? "bg-emerald-50 text-emerald-800" : line.startsWith("-") && !line.startsWith("---") ? "bg-red-50 text-red-800" : line.startsWith("@@") ? "bg-blue-50 text-blue-600" : "text-slate-500")}><span className="mr-3 inline-block w-5 select-none text-right text-slate-300" aria-hidden="true">{index + 1}</span>{line || " "}</div>)}
-  </pre>
+type PatchRow = {
+  text: string
+  kind: "meta" | "context" | "add" | "remove"
+  oldLine?: number
+  newLine?: number
+}
+
+function readPatchRows(patch: string): PatchRow[] {
+  let oldLine = 0, newLine = 0, oldRemaining = 0, newRemaining = 0
+  return patch.split("\n").map((text) => {
+    const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(text)
+    if (hunk) {
+      oldLine = Number(hunk[1])
+      oldRemaining = Number(hunk[2] ?? 1)
+      newLine = Number(hunk[3])
+      newRemaining = Number(hunk[4] ?? 1)
+    } else if (text[0] === " " && oldRemaining > 0 && newRemaining > 0) {
+      oldRemaining--
+      newRemaining--
+      return { text, kind: "context", oldLine: oldLine++, newLine: newLine++ }
+    } else if (text[0] === "+" && newRemaining > 0) {
+      newRemaining--
+      return { text, kind: "add", newLine: newLine++ }
+    } else if (text[0] === "-" && oldRemaining > 0) {
+      oldRemaining--
+      return { text, kind: "remove", oldLine: oldLine++ }
+    }
+    return { text, kind: "meta" }
+  })
+}
+
+function PatchView({ artifactId, file }: { artifactId: string; file: ParsedFileDiff }) {
+  const quote = useCodeQuote()
+  return <div aria-label="代码补丁" className="max-h-96 overflow-auto whitespace-pre bg-white py-2 font-mono text-[11px] leading-5">
+    {file.rows.map((row, index) => {
+      const line = row.newLine === undefined ? row.oldLine : row.newLine
+      const label = `${row.newLine === undefined ? "旧" : "新"}文件第 ${line} 行`
+      const excerpt = `${label}\n${row.text.slice(1)}`
+      return <div key={index} className={cn("flex min-w-max items-baseline gap-2 px-3",
+        row.kind === "add" ? "bg-emerald-50 text-emerald-800" : row.kind === "remove" ? "bg-red-50 text-red-800" : row.text.startsWith("@@") ? "bg-blue-50 text-blue-600" : "text-slate-500")}>
+        <span className="w-9 shrink-0 select-none text-right" aria-label={row.oldLine === undefined ? undefined : `旧文件第 ${row.oldLine} 行`}>{row.oldLine}</span>
+        <span className="w-9 shrink-0 select-none text-right" aria-label={row.newLine === undefined ? undefined : `新文件第 ${row.newLine} 行`}>{row.newLine}</span>
+        <span>{row.text || " "}</span>
+        {quote && line !== undefined && Array.from(excerpt).length <= MAX_QUOTED_CODE_CHARS ? (
+          <button type="button" aria-label={`引用${label}`} className="rounded px-1 underline" onClick={() => quote({ artifactId, path: file.path, text: excerpt })}>引用</button>
+        ) : null}
+      </div>
+    })}
+  </div>
 }
 
 export function parseUnifiedDiff(patchText: string): ParsedFileDiff[] {
-  const files: ParsedFileDiff[] = []
-  let current: ParsedFileDiff | null = null
-  let inHunk = false
-
-  for (const line of patchText.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      if (current) {
-        files.push(current)
-      }
-      const match = line.match(/^diff --git a\/(.+) b\/(.+)$/)
-      const path = match?.[2] ?? "changed-file"
-      current = { path, original: "", modified: "", patch: `${line}\n` }
-      inHunk = false
-      continue
-    }
-
-    if (!current) {
-      continue
-    }
-
-    current.patch += `${line}\n`
-    if (line.startsWith("@@")) {
-      inHunk = true
-      continue
-    }
-    if (!inHunk || line.startsWith("\\ No newline")) {
-      continue
-    }
-    if (line.startsWith("+") && !line.startsWith("+++")) {
-      current.modified += `${line.slice(1)}\n`
-    } else if (line.startsWith("-") && !line.startsWith("---")) {
-      current.original += `${line.slice(1)}\n`
-    } else if (line.startsWith(" ")) {
-      current.original += `${line.slice(1)}\n`
-      current.modified += `${line.slice(1)}\n`
-    }
-  }
-
-  if (current) {
-    files.push(current)
-  }
-
-  return files
+  return patchText.split(/(?=^diff --git )/m).flatMap((patch) => {
+    if (!patch.startsWith("diff --git ")) return []
+    const path = /^diff --git a\/(.+) b\/(.+)$/.exec(patch.split("\n", 1)[0])?.[2] ?? "changed-file"
+    const rows = readPatchRows(patch)
+    return [{
+      path,
+      rows,
+      original: rows.flatMap((row) => row.oldLine === undefined ? [] : [`${row.text.slice(1)}\n`]).join(""),
+      modified: rows.flatMap((row) => row.newLine === undefined ? [] : [`${row.text.slice(1)}\n`]).join(""),
+    }]
+  })
 }
 
 function formatFilesChanged(filesChanged: number) {
