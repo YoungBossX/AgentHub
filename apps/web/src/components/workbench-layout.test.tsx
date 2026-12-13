@@ -31,6 +31,8 @@ const pointer = (x: number, pointerId = 1) => ({ clientX: x, pointerId, button: 
 describe("resizable workbench", () => {
   it("drags each boundary independently and persists only finished drags", () => {
     const { container } = render(layout())
+    expect(separator("sidebar").style.width).toBe("17px")
+    expect(separator("inspector").style.width).toBe("")
     fireEvent.pointerDown(separator("sidebar"), pointer(220))
     expect(container.querySelector(".workbench-drag-shield")).toBeTruthy()
     fireEvent.pointerMove(separator("sidebar"), pointer(500, 2))
@@ -66,16 +68,31 @@ describe("resizable workbench", () => {
     fireEvent.pointerDown(separator("sidebar"), pointer(220))
     fireEvent.pointerMove(separator("sidebar"), pointer(2000))
     fireEvent.pointerUp(separator("sidebar"), pointer(2000))
-    expect(value("sidebar")).toBe(360)
+    expect(value("sidebar")).toBe(640)
     fireEvent.keyDown(separator("inspector"), { key: "End" })
-    expect(value("inspector")).toBe(640)
+    expect(value("inspector")).toBe(360)
     expect(containerWidth - value("sidebar") - value("inspector")).toBe(400)
     fireEvent.keyDown(separator("inspector"), { key: "Home" })
     expect(value("inspector")).toBe(280)
     fireEvent.keyDown(separator("inspector"), { key: "ArrowLeft" })
     expect(value("inspector")).toBe(296)
     fireEvent.keyDown(separator("sidebar"), { key: "Home" })
-    expect(value("sidebar")).toBe(180)
+    expect(value("sidebar")).toBe(160)
+  })
+
+  it("keeps a 640px sidebar preference and recomputes the safe cap when the window narrows", () => {
+    containerWidth = 1920
+    render(layout())
+    fireEvent.keyDown(separator("sidebar"), { key: "End" })
+    expect(value("sidebar")).toBe(640)
+    expect(JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY)!).sidebar).toBe(640)
+    containerWidth = 1200
+    fireEvent.resize(window)
+    expect(value("sidebar")).toBe(520)
+    expect(containerWidth - value("sidebar") - value("inspector")).toBe(400)
+    containerWidth = 1920
+    fireEvent.resize(window)
+    expect(value("sidebar")).toBe(640)
   })
 
   it("restores saved widths, fits smaller containers and cancels a drag on narrow layouts", () => {

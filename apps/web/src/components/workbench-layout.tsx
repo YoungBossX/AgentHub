@@ -6,8 +6,8 @@ type Widths = { sidebar: number; inspector: number }
 type Side = keyof Widths
 type Drag = { side: Side; pointerId: number; startX: number; width: number; start: Widths; last: Widths; previous: Widths | null; element: HTMLDivElement }
 export const COLUMN_STORAGE_KEY = "agenthub.workbench-columns"
-const MIN = { sidebar: 180, inspector: 280 }
-const MAX = { sidebar: 360, inspector: Number.MAX_SAFE_INTEGER }
+const MIN = { sidebar: 160, inspector: 280 }
+const MAX = { sidebar: 640, inspector: Number.MAX_SAFE_INTEGER }
 const CENTER_MIN = 400
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max))
 
@@ -57,6 +57,7 @@ function ColumnSeparator({ side, value, minimum, maximum, controls, onStart, onM
     aria-valuetext={`${Math.round(value)} 像素`}
     title={side === "inspector" ? "拖动调整宽度；Esc 取消，双击等分对话与成果" : "拖动调整宽度；Esc 取消，方向键微调，双击恢复默认"}
     className={`workbench-resizer workbench-resizer-${side}`}
+    style={side === "sidebar" ? { width: 17 } : undefined}
     onPointerDown={(event) => onStart(side, event)}
     onPointerMove={onMove}
     onPointerUp={(event) => onFinish(event, true)}

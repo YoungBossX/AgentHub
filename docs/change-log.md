@@ -1,5 +1,10 @@
 # AgentHub 变更日志
 
+## 加宽会话侧栏拖动范围
+
+- 桌面会话侧栏从 180–360px 放宽至 160–640px；窗口变窄时按可用空间收紧，中间对话仍保留至少 400px。
+- 左侧分隔线仍细，鼠标热区扩至 17px；保留拖动、Esc 取消、方向键、双击重置及宽度记忆。
+
 ## 分屏审阅与行内评注
 
 - 参考 [Orca 的分栏](https://orca.dev/docs/model/tabs-panes-splits)和[行内评注流程](https://orca.dev/docs/review/annotate-ai-diff)，用现有 AgentHub 组件实现独立审阅入口；未复制 Orca 代码或图标。
