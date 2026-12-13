@@ -765,19 +765,19 @@ describe("WorkspaceShell", () => {
     )
 
     expect(screen.getByText("协作 Agent 设置").closest("a")?.getAttribute("href")).toBe(
-      "/settings/contacts",
+      "/settings/contacts?session=session-1",
     )
     expect(screen.getByText("Agent 目录").closest("a")?.getAttribute("href")).toBe(
-      "/settings/agents",
+      "/settings/agents?session=session-1",
     )
     expect(screen.getByText("运行设置").closest("a")?.getAttribute("href")).toBe(
-      "/settings/runtime",
+      "/settings/runtime?session=session-1",
     )
     expect(screen.getByText("记忆设置").closest("a")?.getAttribute("href")).toBe(
       "/settings/memory?session=session-1",
     )
     expect(screen.getByText("其他设置").closest("a")?.getAttribute("href")).toBe(
-      "/settings/other",
+      "/settings/other?session=session-1",
     )
     expect(screen.getByText("新建会话")).toBeTruthy()
     expect(screen.getByText("协作 Agent")).toBeTruthy()
@@ -802,7 +802,7 @@ describe("WorkspaceShell", () => {
     })
 
     expect(screen.getByText("运行设置").closest("a")?.getAttribute("href")).toBe(
-      "/settings/runtime",
+      "/settings/runtime?session=session-1",
     )
     expect(screen.queryByLabelText("规划 API")).toBeNull()
     expect(screen.queryByText("Save runtime config")).toBeNull()

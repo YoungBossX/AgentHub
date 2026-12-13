@@ -1,10 +1,12 @@
 import Link from "next/link"
+import { settingsChatHref, type SettingsPageProps } from "@/lib/settings-navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { AgentDirectorySettingsPageClient } from "@/components/agent-directory-settings-page-client"
 import { getDemoWorkspace, getWorkspaceAgentDirectory, listWorkspaceTargets } from "@/lib/api"
 
-export default async function AgentDirectorySettingsPage() {
+export default async function AgentDirectorySettingsPage({ searchParams }: SettingsPageProps) {
+  const returnHref = settingsChatHref((await searchParams).session)
   const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000"
   const workspace = await getDemoWorkspace(backendUrl)
   const directory = workspace
@@ -26,7 +28,7 @@ export default async function AgentDirectorySettingsPage() {
           </div>
           <Link
             className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[var(--primary-border)] hover:text-[var(--primary)]"
-            href="/"
+            href={returnHref}
           >
             <ArrowLeft aria-hidden="true" size={16} />
             返回聊天

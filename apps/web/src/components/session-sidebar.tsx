@@ -25,6 +25,7 @@ import type { AgentContact, Workspace, WorkspaceSession } from "@/lib/api"
 import { compareApiTimestamps, formatCompactDateTime } from "@/lib/date-format"
 import { LocalTime, TimeZoneLabel, useLocalTimeZone } from "./local-time"
 import { cn } from "@/lib/utils"
+import { workspaceSettingsHref } from "@/lib/settings-navigation"
 
 type SessionSidebarProps = {
   onClose?: () => void
@@ -180,7 +181,7 @@ export function SessionSidebar({
           ) : null}
         </div>
         <section className="mt-7 border-t border-[var(--border)] pt-4" aria-label="协作 Agent">
-          <div className="mb-2 flex items-center justify-between gap-2 px-2"><p className="text-[11px] font-semibold text-slate-400">协作 Agent</p><Link href="/settings/agents#create-agent" className="text-[10px] font-medium text-[var(--primary)] hover:underline">对话创建</Link></div>
+          <div className="mb-2 flex items-center justify-between gap-2 px-2"><p className="text-[11px] font-semibold text-slate-400">协作 Agent</p><Link href={workspaceSettingsHref("/settings/agents#create-agent", selectedSessionId)} className="text-[10px] font-medium text-[var(--primary)] hover:underline">对话创建</Link></div>
           {agents.map((agent, index) => <button key={agent.id} disabled={agent.status !== "available" || (!agent.mentionAlias && !["orchestrator", "frontend", "backend", "qa"].includes(agent.role))} onClick={() => onMentionAgent?.(agent.mentionAlias ?? agent.role)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-white disabled:cursor-default disabled:opacity-50" title={`@${agent.mentionAlias ?? agent.role} · ${agent.description}`}>
             <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${index % 3 === 0 ? "bg-indigo-100 text-indigo-600" : index % 3 === 1 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{agent.avatarInitials}</span>
             <span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700">{agent.displayName}</span><span className="block truncate text-[10px] text-slate-400">{agent.capabilityTags.slice(0, 2).join(" · ") || agent.role}</span></span>
@@ -191,31 +192,31 @@ export function SessionSidebar({
       <div className="shrink-0 border-t border-[var(--border)] p-3 text-xs text-slate-500">
         <Disclosure  summaryClassName="cursor-pointer rounded-lg px-2 py-2 font-medium" summary={<>工作区设置</>}>        <section className="grid gap-1">
           <SidebarSettingsLink
-            href="/settings/contacts"
+            href={workspaceSettingsHref("/settings/contacts", selectedSessionId)}
             icon={<Users aria-hidden="true" size={17} />}
             label="协作 Agent 设置"
             meta={`${agents.length} 个`}
           />
           <SidebarSettingsLink
-            href="/settings/agents"
+            href={workspaceSettingsHref("/settings/agents", selectedSessionId)}
             icon={<Bot aria-hidden="true" size={17} />}
             label="Agent 目录"
             meta="能力 / 状态"
           />
           <SidebarSettingsLink
-            href="/settings/runtime"
+            href={workspaceSettingsHref("/settings/runtime", selectedSessionId)}
             icon={<SlidersHorizontal aria-hidden="true" size={17} />}
             label="运行设置"
             meta="工作区 / Agent"
           />
           <SidebarSettingsLink
-            href={selectedSessionId ? `/settings/memory?session=${encodeURIComponent(selectedSessionId)}` : "/settings/memory"}
+            href={workspaceSettingsHref("/settings/memory", selectedSessionId)}
             icon={<Brain aria-hidden="true" size={17} />}
             label="记忆设置"
             meta="规则 / 偏好"
           />
           <SidebarSettingsLink
-            href="/settings/other"
+            href={workspaceSettingsHref("/settings/other", selectedSessionId)}
             icon={<MoreHorizontal aria-hidden="true" size={17} />}
             label="其他设置"
             meta="预留"

@@ -1,7 +1,9 @@
 import Link from "next/link"
+import { settingsChatHref, type SettingsPageProps } from "@/lib/settings-navigation"
 import { ArrowLeft, MoreHorizontal } from "lucide-react"
 
-export default function OtherSettingsPage() {
+export default async function OtherSettingsPage({ searchParams }: SettingsPageProps) {
+  const returnHref = settingsChatHref((await searchParams).session)
   return (
     <main className="h-screen overflow-y-auto bg-[var(--background)] px-5 py-6">
       <div className="mx-auto grid max-w-5xl gap-6">
@@ -16,7 +18,7 @@ export default function OtherSettingsPage() {
           </div>
           <Link
             className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[var(--primary-border)] hover:text-[var(--primary)]"
-            href="/"
+            href={returnHref}
           >
             <ArrowLeft aria-hidden="true" size={16} />
             返回聊天

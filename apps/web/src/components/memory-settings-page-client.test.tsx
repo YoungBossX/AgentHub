@@ -143,6 +143,16 @@ describe("MemorySettingsPageClient", () => {
     expect(screen.getByRole("status").textContent).toContain("会话快照已刷新")
   })
 
+  it("returns to the original chat even after inspecting a different snapshot", async () => {
+    const second = { ...sessions[0], id: "session-2", title: "Second session", memorySnapshotId: "snapshot-2" }
+    apiMocks.listWorkspaceSessions.mockResolvedValue([...sessions, second])
+    render(<MemorySettingsPageClient backendUrl="http://127.0.0.1:8000" initialSessionId={sessions[0].id} />)
+    await screen.findByText(/snapshot-1/)
+    fireEvent.change(screen.getByRole("combobox", { name: "会话" }), { target: { value: second.id } })
+    await screen.findByText(/snapshot-2/)
+    expect(screen.getByRole("link", { name: "返回聊天" }).getAttribute("href")).toBe(`/?session=${sessions[0].id}`)
+  })
+
   it.each([undefined, "missing-session"])("requires explicit selection when initial session is %s", async (initialSessionId) => {
     render(<MemorySettingsPageClient backendUrl="http://127.0.0.1:8000" initialSessionId={initialSessionId} />)
     await screen.findByText("Chinese preference")

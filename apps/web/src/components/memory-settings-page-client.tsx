@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { settingsChatHref } from "@/lib/settings-navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Archive, ArrowLeft, Check, RefreshCw, Trash2, X } from "lucide-react"
 
@@ -213,7 +214,7 @@ export function MemorySettingsPageClient({
           <div className="flex flex-wrap gap-2">
             <Link
               className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-sm font-semibold text-slate-700"
-              href={selectedSession ? `/?session=${encodeURIComponent(selectedSession.id)}` : "/"}
+              href={settingsChatHref(initialSessionId || selectedSession?.id)}
             >
               <ArrowLeft aria-hidden="true" size={16} />
               返回聊天
