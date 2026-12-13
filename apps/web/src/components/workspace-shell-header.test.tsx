@@ -4,6 +4,16 @@ import { WorkspaceHeader } from "./workspace-shell-header"
 
 afterEach(cleanup)
 
+it("labels the execution modes and allows choosing a coordinator", () => {
+  const onModeChange = vi.fn()
+  render(<WorkspaceHeader conversationMode="direct" onModeChange={onModeChange}
+    selectedSessionTitle="Task" taskCount={0} stages={[]} view="conversation"
+    onViewChange={vi.fn()} artifactCount={0} onToggleSidebar={vi.fn()} onToggleInspector={vi.fn()} />)
+  expect(screen.getByRole("button", { name: "单 Bot" }).getAttribute("aria-pressed")).toBe("true")
+  fireEvent.click(screen.getByRole("button", { name: "主控协作" }))
+  expect(onModeChange).toHaveBeenCalledWith("group")
+})
+
 it("offers a dedicated Diff review shortcut only when its current session has a Diff", () => {
   const review = vi.fn()
   const props = {

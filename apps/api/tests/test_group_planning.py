@@ -103,6 +103,74 @@ def test_custom_participant_binding_is_frozen_in_own_run(db):
     assert json.loads(tasks[1].plan_json).get("agentProfileId") is None
 
 
+@pytest.mark.parametrize("mode,expected", [("direct", "direct_assignment_v1"), ("coordinated", "explicit_group_v1")])
+def test_same_custom_bot_can_run_directly_or_as_a_coordinated_worker(db, mode, expected):
+    profile = custom(db)
+    result = message(db, "@ui-expert update demo app button")
+    result.context_json = json.dumps({"_botMode": mode, "groupExecution": "manual"})
+    tasks = plan_for_message(db, result, result.content_md)
+    assert len(tasks) == 1
+    task_plan = json.loads(tasks[0].plan_json)
+    assert task_plan["planner"] == expected
+    assert task_plan["botMode"] == mode
+    assert task_plan["agentProfileId"] == profile.id
+    assert ("groupAssignment" in task_plan) == (mode == "coordinated")
+    assert task_plan["autoStart"] is False
+
+
+@pytest.mark.parametrize("content", ["update demo app button", "@orchestrator update demo app button", "@frontend @qa update demo app button"])
+def test_direct_mode_rejects_invalid_recipient_before_storing_the_message(db, content):
+    app.dependency_overrides[get_db] = lambda: db
+    try:
+        client = TestClient(app)
+        session_id = db.exec(select(Session)).one().id
+        response = client.post(f"/sessions/{session_id}/messages", json={"contentMd": content, "botMode": "direct"})
+        assert response.status_code == 400
+        assert db.exec(select(Message)).all() == []
+        assert db.exec(select(Task)).all() == []
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+def test_coordinated_mode_binds_coordinator_and_waits_for_writer_before_review(db):
+    result = message(db, "@frontend @qa update demo app button")
+    result.context_json = json.dumps({"_botMode": "coordinated", "groupExecution": "manual"})
+    tasks = plan_for_message(db, result, result.content_md)
+    group = json.loads(tasks[0].plan_json)["groupAssignment"]
+    assert [item["role"] for item in group["participants"]] == ["orchestrator", "frontend", "qa"]
+    assert json.loads(tasks[1].depends_on_task_ids) == [tasks[0].id]
+    assert db.get(Message, group["coordinatorMessageId"]).parent_message_id == result.id
+
+
+def test_http_binds_selected_mode_and_does_not_accept_context_override(db):
+    app.dependency_overrides[get_db] = lambda: db
+    try:
+        client = TestClient(app)
+        session_id = db.exec(select(Session)).one().id
+        for mode in ("direct", "coordinated", None):
+            data = {"contentMd": "@frontend update demo app button", "context": {"_botMode": "direct", "groupExecution": "manual"}}
+            if mode:
+                data["botMode"] = mode
+            response = client.post(f"/sessions/{session_id}/messages", json=data)
+            assert response.status_code == 201
+            content = db.get(Message, response.json()["id"])
+            assert json.loads(content.context_json).get("_botMode") == mode
+            task = db.exec(select(Task).where(Task.created_by_message_id == content.id)).one()
+            evidence = json.loads(task.plan_json)
+            assert evidence.get("botMode") == mode
+            assert evidence["planner"] == ("explicit_group_v1" if mode == "coordinated" else "direct_assignment_v1")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+def test_coordinated_mode_can_use_default_planner_without_worker_mentions(db):
+    result = message(db, "do not update the demo app")
+    result.context_json = json.dumps({"_botMode": "coordinated"})
+    assert plan_for_message(db, result, result.content_md) == []
+    assert json.loads(result.context_json)["_intentDecision"]["roles"] == ["orchestrator"]
+    assert db.exec(select(Message).where(Message.parent_message_id == result.id)).one().sender_type == "orchestrator"
+
+
 @pytest.mark.parametrize("content", [
     "@frontend @qa update payment whole app", "@backend @qa platform maintenance",
     "@frontend @missing update demo app", "@frontend @ui-expert @qa update demo app",

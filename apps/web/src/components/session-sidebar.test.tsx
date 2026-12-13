@@ -24,7 +24,9 @@ function sidebar(name: string) {
 describe("workspace display name", () => {
   it("shows AgentHub for a database with the legacy default workspace name", () => {
     sidebar("AgentHub Demo")
-    expect(screen.getByRole("heading", { name: "AgentHub" })).toBeTruthy()
+    const heading = screen.getByRole("heading", { name: "AgentHub" })
+    expect(heading.firstElementChild?.getAttribute("data-brand")).toBe("agenthub")
+    expect(heading.lastElementChild?.textContent).toBe("AgentHub")
     expect(screen.getByText("本地工作区 · AgentHub")).toBeTruthy()
     expect(screen.queryByText(/AgentHub Demo/)).toBeNull()
     expect(workspace.name).toBe("AgentHub Demo")

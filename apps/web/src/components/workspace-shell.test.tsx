@@ -810,7 +810,7 @@ describe("WorkspaceShell", () => {
     expect(apiMocks.updateAgentRuntimeConfig).not.toHaveBeenCalled()
   })
 
-  it("shows direct and group conversation modes without creating tasks", async () => {
+  it("shows execution mode guidance without creating tasks", async () => {
     apiMocks.listSessionMessages.mockResolvedValue([])
     apiMocks.listSessionTasks.mockResolvedValue([])
 
@@ -824,24 +824,38 @@ describe("WorkspaceShell", () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText("群聊")).toBeTruthy()
+      expect(screen.getByRole("button", { name: "主控协作" }).getAttribute("aria-pressed")).toBe("true")
       expect(screen.queryByText("对话模式")).toBeNull()
     })
 
-    fireEvent.click(screen.getByRole("button", { name: "单聊" }))
+    fireEvent.click(screen.getByRole("button", { name: "单 Bot" }))
 
     expect(
-      screen.queryByText("单聊聚焦当前对话，不改变后端路由。"),
-    ).toBeNull()
+      screen.getByPlaceholderText("@ 一个 Bot 后输入任务…"),
+    ).toBeTruthy()
     expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
     expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole("button", { name: "群聊" }))
+    fireEvent.click(screen.getByRole("button", { name: "主控协作" }))
 
     expect(
-      screen.queryByText("群聊显示 Orchestrator 与角色 Agent 协作，不改变调度规则。"),
-    ).toBeNull()
+      screen.getByPlaceholderText("交给主控，或 @ 指定参与的 Bot…"),
+    ).toBeTruthy()
     expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
+  })
+
+  it.each(["direct", "coordinated"])("submits the selected %s Bot mode with the unchanged request", async (mode) => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    apiMocks.createSessionMessage.mockResolvedValue({ id: "sent", createdAt: "2026-12-13T00:00:00Z", senderType: "user", contentMd: "@frontend 更新 demo 按钮" })
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents} initialSessions={initialSessions} workspace={workspace} />)
+    if (mode === "direct") fireEvent.click(screen.getByRole("button", { name: "单 Bot" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "消息" }), { target: { value: "@frontend 更新 demo 按钮" } })
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() => expect(apiMocks.createSessionMessage).toHaveBeenCalled())
+    const call = apiMocks.createSessionMessage.mock.calls[0]
+    expect(call[2]).toBe("@frontend 更新 demo 按钮")
+    expect(call[7]).toBe(mode)
   })
 
   it("stages quoted messages as composer context and clears them", async () => {
@@ -1048,7 +1062,7 @@ describe("WorkspaceShell", () => {
     fireEvent.click(screen.getByRole("button", { name: /QA Agent/ }))
     fireEvent.click(screen.getByRole("button", { name: /Frontend Agent/ }))
     expect(input.value).toBe("@frontend @qa 更新 demo 按钮")
-    fireEvent.click(screen.getByRole("button", { name: "单聊" }))
+    fireEvent.click(screen.getByRole("button", { name: "单 Bot" }))
     fireEvent.click(screen.getByRole("button", { name: /Backend Agent/ }))
     expect(input.value).toBe("@backend 更新 demo 按钮")
     expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()

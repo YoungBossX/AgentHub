@@ -68,6 +68,10 @@
 }
 
 @theme {
+  --text-xs: .8125rem;
+  --text-xs--line-height: calc(18 / 13);
+  --text-sm: .9375rem;
+  --text-sm--line-height: calc(22 / 15);
   --font-weight-light: calc(300 - var(--weight-offset));
   --font-weight-normal: calc(400 - var(--weight-offset));
   --font-weight-medium: calc(500 - var(--weight-offset));
@@ -88,7 +92,7 @@
 /* Map the existing light utility palette without changing every artifact or
    settings component. White text on solid action/avatar colors stays white. */
 @layer utilities {
-  :is(.text-\[10px\], .text-\[11px\]) { font-size: .75rem; line-height: 1.5; }
+  :is(.text-\[10px\], .text-\[11px\]) { font-size: .8125rem; line-height: 1.4; }
   :is(h1, h2, h3, h4, h5, h6):is(.text-sm, .text-xs) { font-size: 1rem; }
   :is(.bg-white, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90) { background-color: var(--surface); }
   :is(.bg-slate-50, .bg-slate-50\/80, .bg-slate-100) { background-color: var(--surface-muted); }

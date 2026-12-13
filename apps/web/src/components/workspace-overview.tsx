@@ -1,6 +1,7 @@
 "use client"
 
-import { Archive, ArrowUpRight, ChevronRight, FlaskConical, GitBranch, LayoutGrid, Pin, Plus, Search } from "lucide-react"
+import { Archive, ArrowUpRight, ChevronRight, FlaskConical, GitBranch, Pin, Plus, Search } from "lucide-react"
+import { BrandMark } from "./brand-mark"
 import Link from "next/link"
 import { useMemo, useState, type ReactNode } from "react"
 
@@ -46,9 +47,10 @@ export function WorkspaceOverview({ workspace, sessions, healthSlot }: {
       <div className="mx-auto grid max-w-[1560px] lg:min-h-dvh lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside data-region="repository-rail" className="min-w-0 border-b border-[var(--border-strong)] bg-[var(--sidebar)] px-4 py-4 sm:px-6 lg:border-r lg:border-b-0 lg:py-7">
           <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <LayoutGrid size={17} aria-hidden="true" /> AgentHub
-            </span>
+            <div className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+              <BrandMark />
+              <span className="truncate">AgentHub</span>
+            </div>
             <ThemeToggle />
           </div>
           <p className="mt-4 text-xs font-medium text-[var(--text-muted)] lg:mt-7">仓库</p>

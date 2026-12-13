@@ -427,6 +427,7 @@ export function WorkspaceShell({
         { ...buildComposerMessageContext(activeContextItems), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
+        conversationMode === "direct" ? "direct" : "coordinated",
       ) } catch (error) {
         // Planning can fail after persistence; recover the immutable binding.
         if (attachmentIds.length) {
@@ -466,6 +467,16 @@ export function WorkspaceShell({
     }, "无法发送消息")
   }
 
+  function handleMentionBot(alias: string) {
+    const coordinator = initialAgents.some(agent => agent.role === "orchestrator" && (agent.mentionAlias ?? agent.role) === alias)
+    const mode = coordinator ? "group" : conversationMode
+    if (coordinator) setConversationMode(mode)
+    setDraft(current => selectComposerMention(current, alias, mode))
+    setView("conversation")
+    setSidebarOpen(false)
+    composerRef.current?.focus()
+  }
+
   if (!workspace) {
     return (
       <section className="m-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
@@ -496,7 +507,7 @@ export function WorkspaceShell({
         <div className="workbench-sidebar min-h-0" hidden={inspectorExpanded}>
           <SessionSidebar onClose={() => setSidebarOpen(false)} agents={initialAgents} isPending={isPending} onCreateSession={handleCreateSession} onSelectSession={selectSession}
             onOrganizeSession={handleOrganizeSession}
-            onMentionAgent={(role) => { setDraft((current) => selectComposerMention(current, role, conversationMode)); setView("conversation"); setSidebarOpen(false); composerRef.current?.focus() }}
+            onMentionAgent={handleMentionBot}
             selectedSessionId={selectedSessionId} sessions={sessions} taskCount={visibleTasks.length} workspace={workspace} />
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
@@ -559,6 +570,7 @@ export function WorkspaceShell({
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <MessageComposer
                 inputRef={composerRef}
+                placeholder={conversationMode === "direct" ? "@ 一个 Bot 后输入任务…" : "交给主控，或 @ 指定参与的 Bot…"}
                 skillSelector={workspace ? <SkillSelector backendUrl={backendUrl} workspaceId={workspace.id}
                   selected={skillOverride.sessionId === selectedSessionId ? skillOverride.ids : null} disabled={isPending}
                   onChange={ids => setSkillOverride({ sessionId: selectedSessionId, ids })} /> : null}
@@ -579,7 +591,10 @@ export function WorkspaceShell({
                   setContextItems((current) => removeContextItem(current, itemId))
                 }
                 onSubmit={handleSendMessage}
-              /><p className="mx-auto mt-2 max-w-3xl text-[10px] text-slate-400">@ 选择 Agent · Enter 发送 · Shift + Enter 换行</p></div> : null}
+              /><p className="mx-auto mt-2 max-w-3xl text-[10px] text-[var(--text-muted)]">
+                {conversationMode === "direct" ? "单 Bot · 从侧栏选择或 @ 一个执行 Bot" : "主控协作 · 主控负责规划与调度，可 @ 指定参与的 Bot"}
+                <span className="hidden sm:inline"> · Enter 发送 · Shift + Enter 换行</span>
+              </p></div> : null}
         </main>
         <div className="workbench-inspector flex min-h-0 min-w-0 flex-col">
           <ArtifactPanel artifactItems={artifactItems} busy={isPending} frameKey={previewFrameKey}

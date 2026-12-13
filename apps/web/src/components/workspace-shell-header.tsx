@@ -1,7 +1,7 @@
 "use client"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowLeft, Menu, PanelRight, Check, Circle, CircleDot, Columns2 } from "lucide-react"
+import { ArrowLeft, Bot, Menu, PanelRight, Check, Circle, CircleDot, Columns2, Workflow } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { WorkbenchStage, WorkspaceView } from "./session-workbench-state"
 import { ThemeToggle } from "./theme-toggle"
@@ -87,14 +87,18 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
   </header>
 }
 export function ConversationModeSwitch({ mode, onModeChange }: { mode: "direct" | "group"; onModeChange: (mode: "direct" | "group") => void }) {
-  return <div className="flex rounded-lg bg-slate-100 p-0.5">
-    {([{ id: "direct", label: "单聊" }, { id: "group", label: "群聊" }] as const).map((item) => <button
+  return <div role="group" aria-label="Bot 执行模式" className="flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
+    {([{ id: "direct", label: "单 Bot", icon: Bot }, { id: "group", label: "主控协作", icon: Workflow }] as const).map((item) => <button
       key={item.id}
+      type="button"
+      aria-label={item.label}
+      title={item.label}
       aria-pressed={mode === item.id}
       onClick={() => onModeChange(item.id)}
-      className={cn("rounded-md px-2.5 py-1.5 text-[11px]", mode === item.id ? "bg-white font-semibold text-slate-800 shadow-sm" : "text-slate-500")}
+      className={cn("flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-md px-2 text-[11px] sm:min-h-8", mode === item.id ? "bg-[var(--surface)] font-semibold text-[var(--foreground)] shadow-sm" : "text-[var(--text-muted)]")}
     >
-      {item.label}
+      <item.icon aria-hidden="true" size={14} />
+      <span className="hidden sm:inline">{item.label}</span>
     </button>)}
   </div>
 }

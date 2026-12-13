@@ -23,6 +23,7 @@ export type ComposerContextItem = {
 }
 
 type MessageComposerProps = {
+  placeholder?: string
   skillSelector?: ReactNode
   attachments?: DraftAttachment[]
   attachmentsBlocked?: boolean
@@ -40,6 +41,7 @@ type MessageComposerProps = {
 }
 
 export function MessageComposer({
+  placeholder = "给 Agent 发消息，输入 @ 选择角色…",
   skillSelector,
   attachments = [],
   attachmentsBlocked = false,
@@ -217,7 +219,7 @@ export function MessageComposer({
               if (!isPending && !attachmentsBlocked && draft.trim()) event.currentTarget.form?.requestSubmit()
             }}
             onChange={(event) => onDraftChange(event.target.value)}
-            placeholder="给 Agent 发消息，输入 @ 选择角色…"
+            placeholder={placeholder}
             value={draft}
           />
           <Button aria-label="发送" title="发送（Enter）" className="h-11 min-w-11 shrink-0 gap-1.5 rounded-lg px-2 sm:px-3"

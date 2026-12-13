@@ -715,6 +715,7 @@ export type ArtifactWorkbenchEditInput = {
 }
 
 export type MessageContextInput = Record<string, unknown>
+export type BotExecutionMode = "direct" | "coordinated"
 
 export async function getBackendHealth(
   backendUrl: string,
@@ -1277,6 +1278,7 @@ export async function createSessionMessage(
   context?: MessageContextInput,
   attachmentIds: string[] = [],
   skillIds: string[] | null = null,
+  botMode?: BotExecutionMode,
 ): Promise<ChatMessage> {
   const body: Record<string, unknown> = {
     contentMd,
@@ -1287,6 +1289,7 @@ export async function createSessionMessage(
   }
   if (attachmentIds.length) body.attachmentIds = attachmentIds
   if (skillIds !== null) body.skillIds = skillIds
+  if (botMode) body.botMode = botMode
   const response = await controlledRequest(fetcher, apiUrl(backendUrl, `/sessions/${sessionId}/messages`), {
     body: JSON.stringify(body),
     headers: { "Content-Type": "application/json" },

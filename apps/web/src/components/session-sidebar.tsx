@@ -72,21 +72,12 @@ export function SessionSidebar({
 
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden border-b border-[var(--border)] bg-[var(--sidebar)] lg:border-b-0 lg:border-r">
-      <div className="shrink-0 p-4 pb-4">
+      <div className="shrink-0 px-3 py-4">
         {onClose ? <button aria-label="关闭会话列表" className="mb-2 ml-auto flex rounded-lg p-1.5 lg:hidden" onClick={onClose}><X size={16} /></button> : null}
-        <div className="rounded-lg bg-transparent">
-          <div className="flex items-start gap-3">
-            <BrandMark />
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-semibold text-slate-950">
-                {workspaceName}
-              </h2>
-            </div>
-          </div>
-        </div>
-
-
-
+        <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-[var(--foreground)]">
+          <BrandMark />
+          <span className="min-w-0 truncate">{workspaceName}</span>
+        </h2>
         <button
           className="mt-5 flex min-h-9 w-full items-center gap-3 rounded-lg bg-[var(--primary)] px-4 text-left text-sm font-semibold text-[var(--primary-foreground)] shadow-sm transition hover:bg-[var(--primary-strong)] disabled:opacity-60"
           disabled={isPending}
@@ -158,7 +149,7 @@ export function SessionSidebar({
               >
                 <span className="flex min-w-0 items-start justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">
+                    <span className="block truncate text-base font-semibold">
                       {session.pinnedAt ? <Pin aria-label="已置顶" size={11} className="mr-1 inline" /> : null}
                       {session.title}
                     </span>

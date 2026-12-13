@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -492,6 +492,7 @@ class MessageRegenerateRequest(BaseModel):
 
 
 class MessageCreateRequest(BaseModel):
+    bot_mode: Literal["direct", "coordinated"] | None = Field(default=None, alias="botMode")
     skill_ids: Optional[list[str]] = Field(default=None, alias="skillIds", max_length=3)
     attachment_ids: list[str] = Field(default_factory=list, alias="attachmentIds", max_length=4)
     content_md: str = Field(alias="contentMd")

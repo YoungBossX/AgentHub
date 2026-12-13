@@ -185,13 +185,30 @@ def _context_handoff_for_task(db: DbSession, task: Task) -> dict[str, Any]:
     }
 
 
+def parse_bot_recipients(
+    db: DbSession, content: str, workspace_id: str | None, mode: str | None,
+) -> ParsedMentions:
+    parsed = parse_mentions(db, content, workspace_id)
+    if mode == "direct":
+        if len(parsed.roles) != 1 or parsed.roles[0] == "orchestrator":
+            raise MentionParseError("单 Bot 模式需要且只能 @ 一个执行 Bot；如需调度，请切换到主控协作。")
+        if _is_explicit_platform_mode_request(content):
+            raise MentionParseError("平台维护必须通过原有审批流程，请切换到主控协作。")
+    elif mode == "coordinated":
+        if "orchestrator" not in parsed.roles:
+            _enabled_agent_or_raise(db, "orchestrator")
+        return replace(parsed, roles=["orchestrator", *(role for role in parsed.roles if role != "orchestrator")])
+    return parsed
+
+
 def plan_for_message(
     db: DbSession,
     message: Message,
     content: str,
 ) -> list[Task]:
     session = db.get(AgentHubSession, message.session_id)
-    parsed = parse_mentions(db, content, session.workspace_id if session else None)
+    mode = json.loads(message.context_json).get("_botMode")
+    parsed = parse_bot_recipients(db, content, session.workspace_id if session else None, mode)
     decision = recognize_intent(content, roles=tuple(parsed.roles))
     _record_intent_decision(db, message, decision)
     tasks = _plan_for_message(db, message, content, parsed=parsed, decision=decision)
@@ -207,6 +224,8 @@ def plan_for_message(
     for task in tasks:
         plan = json.loads(task.plan_json)
         plan["intentDecision"] = evidence
+        if mode in ("direct", "coordinated"):
+            plan["botMode"] = mode
         task.plan_json = json.dumps(plan, separators=(",", ":"))
         db.add(task)
     if tasks:
