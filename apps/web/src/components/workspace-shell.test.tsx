@@ -1004,7 +1004,7 @@ describe("WorkspaceShell", () => {
       />,
     )
 
-    const input = screen.getByPlaceholderText("@orchestrator 为演示应用构建登录页")
+    const input = screen.getByRole("textbox", { name: "消息" })
     fireEvent.change(input, { target: { value: "你好" } })
     fireEvent.submit(input.closest("form")!)
 

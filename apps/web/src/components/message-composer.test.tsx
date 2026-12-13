@@ -20,6 +20,15 @@ describe("自适应消息输入", () => {
     onClearContext: vi.fn(), onDraftChange: vi.fn(), onMoveContextItem: vi.fn(),
     onRemoveContextItem: vi.fn(), onSubmit: vi.fn() }
 
+  it("keeps a one-line editor and both actions together in the input row", () => {
+    const { container } = render(<MessageComposer {...props} onAttach={vi.fn()} />)
+    const text = container.querySelector('[data-region="composer-input-row"] textarea')
+    const row = text?.parentElement
+    expect(text?.getAttribute("rows")).toBe("1")
+    expect(row?.contains(screen.getByRole("button", { name: "添加附件" }))).toBe(true)
+    expect(row?.contains(screen.getByRole("button", { name: "发送" }))).toBe(true)
+  })
+
   it("随恢复、粘贴与清空草稿增高和回缩，同时保留外部焦点引用", () => {
     let contentHeight = 64
     vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(() => contentHeight)

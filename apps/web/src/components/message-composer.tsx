@@ -191,38 +191,39 @@ export function MessageComposer({
       ) : null}
       </div></div></div></div> : null}
       <form
-        className="composer-surface grid gap-2"
+        className="composer-surface"
+        style={{ padding: "6px 8px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border-strong)" }}
         data-region="composer"
         onSubmit={onSubmit}
       >
-        <textarea
-          ref={textarea}
-          aria-label="消息"
-          rows={2}
-          className="min-h-14 min-w-0 w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none placeholder:text-[var(--muted-foreground)]"
-          onCompositionStart={() => { composition.current.active = true }}
-          onCompositionEnd={() => { composition.current = { active: false, endedAt: Date.now() } }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.shiftKey) return
-            if (composition.current.active || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-            event.preventDefault()
-            if (Date.now() - composition.current.endedAt < 500) return
-            if (!isPending && !attachmentsBlocked && draft.trim()) event.currentTarget.form?.requestSubmit()
-          }}
-          onChange={(event) => onDraftChange(event.target.value)}
-          placeholder="@orchestrator 为演示应用构建登录页"
-          value={draft}
-        />
-        <div className="composer-toolbar flex items-center justify-between gap-3">
-          <div className="flex h-10 items-center">
+        <div className="flex min-w-0 items-end gap-1 sm:gap-2" data-region="composer-input-row">
             {onAttach ? <>
               <input ref={fileInput} aria-label="选择附件" type="file" multiple hidden disabled={isPending} accept=".txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.yaml,.yml,.xml,.py,.js,.jsx,.ts,.tsx,.css,.html,.sql,.java,.go,.rs,.c,.cpp,.h,.log,.pdf,.png,.jpg,.jpeg,.webp" onChange={(event) => { const files = Array.from(event.target.files ?? []); const available = Math.max(0, 4 - attachments.length); setAttachmentNotice(files.length > available ? `每条消息最多 4 个附件，本次仅添加前 ${available} 个。` : ""); onAttach(files); event.target.value = "" }} />
-              <button type="button" aria-label="添加附件" title="最多 4 个附件，每个不超过 8 MiB；文本不超过 512 KiB" disabled={isPending || attachments.length >= 4} onClick={() => fileInput.current?.click()} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-30"><Paperclip size={18} /></button>
+              <button type="button" aria-label="添加附件" title="最多 4 个附件，每个不超过 8 MiB；文本不超过 512 KiB" disabled={isPending || attachments.length >= 4} onClick={() => fileInput.current?.click()} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-raised)] disabled:opacity-30"><Paperclip size={17} aria-hidden="true" /></button>
             </> : null}
-          </div>
-          <Button className="h-10 shrink-0 rounded-lg" disabled={isPending || attachmentsBlocked || draft.trim().length === 0} type="submit">
-            <Send aria-hidden="true" size={16} />
-            发送
+          <textarea
+            ref={textarea}
+            aria-label="消息"
+            rows={1}
+            className="block w-0 min-w-0 flex-1 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-[var(--text-muted)]"
+            style={{ minHeight: 44, padding: "10px 2px" }}
+            onCompositionStart={() => { composition.current.active = true }}
+            onCompositionEnd={() => { composition.current = { active: false, endedAt: Date.now() } }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey) return
+              if (composition.current.active || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              event.preventDefault()
+              if (Date.now() - composition.current.endedAt < 500) return
+              if (!isPending && !attachmentsBlocked && draft.trim()) event.currentTarget.form?.requestSubmit()
+            }}
+            onChange={(event) => onDraftChange(event.target.value)}
+            placeholder="给 Agent 发消息，输入 @ 选择角色…"
+            value={draft}
+          />
+          <Button aria-label="发送" title="发送（Enter）" className="h-11 min-w-11 shrink-0 gap-1.5 rounded-lg px-2 sm:px-3"
+            disabled={isPending || attachmentsBlocked || draft.trim().length === 0} type="submit">
+            <Send aria-hidden="true" size={17} />
+            <span className="hidden sm:inline">发送</span>
           </Button>
         </div>
       </form>
