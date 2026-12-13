@@ -1,7 +1,7 @@
 "use client"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { Menu, PanelRight, Check, Circle, CircleDot } from "lucide-react"
+import { ArrowLeft, Menu, PanelRight, Check, Circle, CircleDot } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { WorkbenchStage, WorkspaceView } from "./session-workbench-state"
 import { ThemeToggle } from "./theme-toggle"
@@ -24,8 +24,11 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
           <Menu size={18} />
         </button>
         <div className="min-w-0">
-          <Link href="/" prefetch={false} className="text-xs font-semibold text-slate-600 hover:underline">
-            返回仓库工作区
+          <Link href="/" prefetch={false} aria-label="返回仓库工作区"
+            className="inline-flex min-h-11 min-w-11 max-w-full items-center gap-1 rounded text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-[var(--primary)] sm:min-h-8">
+            <ArrowLeft size={13} aria-hidden="true" className="shrink-0" />
+            <span className="whitespace-nowrap sm:hidden">返回</span>
+            <span className="hidden truncate sm:inline">返回仓库工作区</span>
           </Link>
           <h2 className="mt-1 truncate text-lg font-semibold text-slate-900">{selectedSessionTitle}</h2>
         </div>

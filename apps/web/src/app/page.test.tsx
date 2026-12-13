@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -87,10 +87,50 @@ describe("Home", () => {
 
     expect(screen.getByRole("heading", { name: "AgentHub Demo" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Adjust layout" }).getAttribute("href")).toBe("/?session=s-one")
-    expect(screen.getByText("Old preview").closest("details")).not.toBeNull()
+    expect(screen.queryByRole("link", { name: "Old preview" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /已归档/ }))
+    expect(screen.getByRole("link", { name: "Old preview" }).getAttribute("href")).toBe("/?session=s-archived")
     expect(screen.getByRole("link", { name: "新建任务工作区" }).getAttribute("href")).toBe("/?entry=conversation")
     expect(screen.queryByTestId("workspace-shell")).toBeNull()
     expect(listWorkspaceAgents).not.toHaveBeenCalled()
+  })
+
+  it("surfaces pinned and recent tasks without flooding the first view with smoke sessions", async () => {
+    vi.mocked(listWorkspaceSessions).mockResolvedValueOnce([
+      ...Array.from({ length: 70 }, (_, i) => session(`smoke-${i}`, "Smoke session")),
+      ...Array.from({ length: 12 }, (_, i) => ({ ...session(`recent-${i}`, `Recent ${i}`), updatedAt: new Date(Date.UTC(2026, 10, i + 1)).toISOString() })),
+      { ...session("important", "Keep this visible"), pinnedAt: "2026-05-18T00:00:00Z" },
+    ])
+    render(await Home(params()))
+
+    const pinned = screen.getByRole("region", { name: "置顶任务" })
+    expect(within(pinned).getByRole("link", { name: "Keep this visible" })).toBeTruthy()
+    const recent = screen.getByRole("region", { name: "最近任务" })
+    expect(within(recent).getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(
+      ["Recent 11", "Recent 10", "Recent 9", "Recent 8", "Recent 7", "Recent 6", "Recent 5", "Recent 4"],
+    )
+    expect(screen.queryByRole("link", { name: "Smoke session" })).toBeNull()
+    fireEvent.click(within(recent).getByRole("button", { name: /其余 4 个任务/ }))
+    expect(within(recent).getAllByRole("link")).toHaveLength(12)
+    fireEvent.click(screen.getByRole("button", { name: /测试会话/ }))
+    expect(screen.getAllByRole("link", { name: "Smoke session" })).toHaveLength(8)
+  })
+
+  it("searches collapsed groups by title or branch", async () => {
+    vi.mocked(listWorkspaceSessions).mockResolvedValueOnce([
+      session("visible", "Normal task"),
+      { ...session("archived", "Archived experiment", "2026-05-17T00:00:00Z"), boundBranch: "experiment/a" },
+      session("smoke", "Smoke session"),
+    ])
+    render(await Home(params()))
+    const search = screen.getByRole("searchbox", { name: "搜索任务" })
+    fireEvent.change(search, { target: { value: " EXperiment/A " } })
+    expect(screen.getByRole("link", { name: "Archived experiment" }).getAttribute("href")).toBe("/?session=archived")
+    expect(screen.queryByRole("link", { name: "Normal task" })).toBeNull()
+    fireEvent.change(search, { target: { value: "Smoke session" } })
+    expect(screen.getByRole("link", { name: "Smoke session" })).toBeTruthy()
+    fireEvent.change(search, { target: { value: "no-matching-task" } })
+    expect(screen.getByText("没有匹配的任务")).toBeTruthy()
   })
 
   it("keeps existing session deep links in the command-center", async () => {
