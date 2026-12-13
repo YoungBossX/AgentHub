@@ -4,6 +4,7 @@ import json
 
 from fastapi import HTTPException
 from sqlalchemy import case, func, update
+from sqlalchemy.orm import load_only
 from sqlmodel import Session as DbSession, select
 
 from app.models import Message, Session, Task, TaskRun
@@ -35,14 +36,27 @@ def source_request(db: DbSession, message: Message, messages: dict | None = None
     return source if source and source.session_id == message.session_id and source.sender_type == "user" else None
 
 
-def regeneration_view(db: DbSession, session_id: str, messages: list[Message] | None = None) -> dict:
-    messages = messages if messages is not None else list(db.exec(select(Message).where(Message.session_id == session_id)).all())
-    busy = db.exec(select(TaskRun.id).join(Task, Task.id == TaskRun.task_id)
-                   .where(Task.session_id == session_id, TaskRun.state.in_(ACTIVE_STATES))).first() is not None
-    unfinished = set(db.exec(select(Task.created_by_message_id).where(Task.session_id == session_id,
-                     Task.status.notin_({"completed", "failed", "cancelled", "interrupted"}))).all())
-    preparing = db.exec(select(Message.id).where(Message.session_id == session_id,
-        case((func.json_valid(Message.regeneration_json), func.json_extract(Message.regeneration_json, '$.state')), else_=None) == "preparing").limit(1)).first() is not None
+def regeneration_view(db: DbSession, session_id: str, messages: list[Message], *, source_id: str | None = None) -> dict:
+    # Only unfinished tasks are source-specific. Active runs and preparing
+    # claims must still block competing requests anywhere in this session.
+    active = select(TaskRun.id).join(Task, Task.id == TaskRun.task_id).where(
+        Task.session_id == session_id, TaskRun.state.in_(ACTIVE_STATES),
+    ).exists()
+    claim = select(Message.id).where(
+        Message.session_id == session_id, Message.regeneration_json != "{}",
+        case((func.json_valid(Message.regeneration_json),
+              func.json_extract(Message.regeneration_json, '$.state')), else_=None) == "preparing",
+    ).exists()
+    pending = select(Task.created_by_message_id).where(
+        Task.session_id == session_id, Task.status.notin_({"completed", "failed", "cancelled", "interrupted"}),
+    )
+    if source_id is not None:
+        waiting = pending.where(Task.created_by_message_id == source_id).exists()
+        busy, preparing, blocked = db.exec(select(active, claim, waiting)).one()
+        unfinished = {source_id} if blocked else set()
+    else:
+        busy, preparing = db.exec(select(active, claim)).one()
+        unfinished = set(db.exec(pending).all())
     return {"messages": {row.id: row for row in messages}, "busy": busy, "unfinished": unfinished, "preparing": preparing}
 
 
@@ -64,10 +78,21 @@ def _reason(db: DbSession, message: Message, source: Message, view: dict) -> str
 
 
 def public_regeneration(db: DbSession, message: Message, view: dict | None = None) -> tuple[dict | None, dict | None]:
-    view = view or regeneration_view(db, message.session_id)
+    # Non-user diagnostics can inherit lineage even when they cannot be
+    # regenerated. A user message never inherits its quoted parent's claim.
+    if view:
+        candidates = view["messages"]
+    else:
+        candidates = {message.id: message}
+        if message.sender_type != "user" and message.parent_message_id:
+            parent = db.exec(select(Message).options(load_only(
+                Message.id, Message.session_id, Message.sender_type, Message.regeneration_json,
+            )).where(Message.id == message.parent_message_id, Message.session_id == message.session_id)).first()
+            if parent is not None:
+                candidates[parent.id] = parent
     own = metadata(message)
     if not own and message.sender_type != "user":
-        parent = view["messages"].get(message.parent_message_id)
+        parent = candidates.get(message.parent_message_id)
         if parent and parent.session_id == message.session_id:
             own = metadata(parent)
     public = {key: own[key] for key in ("sourceMessageId", "requestMessageId", "operationId", "kind", "state", "errorCode") if key in own} or None
@@ -77,9 +102,10 @@ def public_regeneration(db: DbSession, message: Message, view: dict | None = Non
         summary = public_group_summary(db, message)
         if summary:
             public["state"] = summary.get("state")
-    source = source_request(db, message, view["messages"])
+    source = source_request(db, message, candidates)
     if source is None:
         return public, None
+    view = view or regeneration_view(db, message.session_id, [message, source], source_id=source.id)
     reason = _reason(db, message, source, view)
     if view["preparing"]:
         reason = "本会话正在准备重新生成，请等待结果。"

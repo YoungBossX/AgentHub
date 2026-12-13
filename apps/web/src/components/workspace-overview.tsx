@@ -3,9 +3,10 @@
 import { Archive, ArrowUpRight, ChevronRight, FlaskConical, GitBranch, Pin, Plus, Search } from "lucide-react"
 import { BrandMark } from "./brand-mark"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useMemo, useState, type ReactNode } from "react"
 
-import type { Workspace, WorkspaceSession } from "@/lib/api"
+import { createWorkspaceSession, type Workspace, type WorkspaceSession } from "@/lib/api"
 import { LocalTime } from "./local-time"
 import { ThemeToggle } from "./theme-toggle"
 
@@ -27,11 +28,14 @@ function groupTasks(tasks: WorkspaceSession[]) {
   return result
 }
 
-export function WorkspaceOverview({ workspace, sessions, healthSlot }: {
-  workspace: Pick<Workspace, "name" | "defaultBranch">
+export function WorkspaceOverview({ backendUrl, workspace, sessions, healthSlot }: {
+  backendUrl: string
+  workspace: Pick<Workspace, "id" | "name" | "defaultBranch">
   sessions: WorkspaceSession[]
   healthSlot: ReactNode
 }) {
+  const router = useRouter()
+  const [creation, setCreation] = useState<"idle" | "pending" | "failed">("idle")
   const [search, setSearch] = useState("")
   const query = search.trim().toLowerCase()
   const groups = useMemo(() => groupTasks(sessions), [sessions])
@@ -41,6 +45,22 @@ export function WorkspaceOverview({ workspace, sessions, healthSlot }: {
   const pinned = find(groups.pinned), recent = find(groups.recent)
   const testing = find(groups.testing), archived = find(groups.archived)
   const total = pinned.length + recent.length + testing.length + archived.length
+
+  async function createTask(button: HTMLButtonElement) {
+    if (creation === "pending") return
+    setCreation("pending")
+    try {
+      const created = await createWorkspaceSession(backendUrl, workspace.id, `会话 ${sessions.length + 1}`)
+      if (!button.isConnected) return
+      if (!created.id?.trim() || created.workspaceId !== workspace.id || sessions.some(task => task.id === created.id)) {
+        setCreation("failed")
+        return
+      }
+      router.push(`/?session=${encodeURIComponent(created.id)}`)
+    } catch {
+      setCreation("failed")
+    }
+  }
 
   return (
     <main className="min-h-dvh bg-[var(--background)] text-[var(--foreground)]" data-region="repository-overview">
@@ -72,11 +92,14 @@ export function WorkspaceOverview({ workspace, sessions, healthSlot }: {
                 {groups.pinned.length + groups.recent.length} 个任务 · 选择一项继续工作
               </p>
             </div>
-            <Link href="/?entry=conversation" prefetch={false}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 text-sm font-semibold text-[var(--primary-foreground)]">
-              <Plus size={16} aria-hidden="true" /> 新建任务工作区
-            </Link>
+            <button type="button" disabled={creation === "pending"} onClick={event => createTask(event.currentTarget)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60">
+              <Plus size={16} aria-hidden="true" /> {creation === "pending" ? "正在创建…" : "新建任务工作区"}
+            </button>
           </header>
+          {creation === "failed" && (
+            <p role="alert" className="mt-3 text-sm text-red-600">无法确认任务工作区已创建，请刷新列表后再试。</p>
+          )}
           <label className="mt-5 flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 focus-within:border-[var(--primary)]">
             <Search size={16} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
             <span className="sr-only">搜索任务</span>

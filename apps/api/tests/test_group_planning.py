@@ -15,7 +15,7 @@ from app.db_engine import create_runtime_engine as create_engine
 from app.custom_agents import CustomAgentInput, save_custom_agent
 from app.external_workspaces import ExternalWorkspaceRegistration, register_external_project_target
 from app.main import app, get_db
-from app.models import Agent, Artifact, Diff, Message, Session, Task, TaskRun, Workspace
+from app.models import Agent, Artifact, Diff, Message, MessageAttachment, Session, Task, TaskRun, Workspace
 from app.planning import MentionParseError, plan_for_message
 from app.run_engine import complete_ready_session_review_tasks, execute_task_run_background
 from app.session_queue import entry_for_task_run
@@ -532,7 +532,7 @@ def test_group_preserves_previous_session_dependency(db):
     assert not evaluate_dependency_readiness(db, tasks[0]).runnable
 
 
-def test_registered_external_target_and_foreign_workspace_rejection(db, tmp_path):
+def activate_external_frontend(db, tmp_path):
     project = tmp_path / "ui"; (project / "src").mkdir(parents=True)
     (project / "src/App.tsx").write_text("export default function App() { return null }", encoding="utf-8")
     (project / "package.json").write_text('{"name":"group-ui"}', encoding="utf-8")
@@ -540,6 +540,60 @@ def test_registered_external_target_and_foreign_workspace_rejection(db, tmp_path
     register_external_project_target(db, workspace, ExternalWorkspaceRegistration(target_id="external-group-ui", name="UI", root_path=str(project), allowed_paths=["src"], project_type="vite-react"))
     session = db.exec(select(Session)).one()
     session.active_frontend_target_id = "external-group-ui"; db.add(session); db.commit()
+    return session
+
+
+def test_direct_custom_target_rejection_preserves_pending_attachment_for_retry(db, tmp_path, monkeypatch):
+    profile = custom(db)
+    session = activate_external_frontend(db, tmp_path)
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
+    client = TestClient(app)
+    base = f"/sessions/{session.id}"
+    upload = client.post(f"{base}/attachments", params={"filename": "note.txt"}, content=b"button")
+    assert upload.status_code == 201
+    attachment_id = upload.json()["id"]
+    payload = {"contentMd": "@ui-expert update demo app button", "botMode": "direct", "attachmentIds": [attachment_id]}
+
+    rejected = client.post(f"{base}/messages", json=payload)
+    assert rejected.status_code == 400
+    assert rejected.json()["detail"] == "Custom Agent does not support the selected task target."
+    assert db.exec(select(Message)).all() == []
+    assert db.exec(select(Task)).all() == []
+    assert db.get(MessageAttachment, attachment_id).message_id is None
+
+    session.active_frontend_target_id = None
+    db.add(session)
+    db.commit()
+    accepted = client.post(f"{base}/messages", json=payload)
+    assert accepted.status_code == 201, accepted.text
+    assert db.get(MessageAttachment, attachment_id).message_id == accepted.json()["id"]
+    plan = json.loads(db.exec(select(Task)).one().plan_json)
+    assert plan["agentProfileId"] == profile.id
+    assert plan["targetId"] == "demo-frontend"
+
+
+def test_legacy_custom_planning_still_checks_the_active_target(db, tmp_path):
+    custom(db)
+    activate_external_frontend(db, tmp_path)
+    with pytest.raises(MentionParseError, match="does not support the selected task target"):
+        plan(db, "@ui-expert update demo app button")
+    assert db.exec(select(Task)).all() == []
+
+
+@pytest.mark.parametrize("request_text", ["explain the button", "review the button"])
+def test_direct_custom_non_assignment_does_not_require_target_access(db, tmp_path, monkeypatch, request_text):
+    custom(db)
+    session = activate_external_frontend(db, tmp_path)
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
+    response = TestClient(app).post(f"/sessions/{session.id}/messages", json={
+        "contentMd": f"@ui-expert {request_text}", "botMode": "direct",
+    })
+    assert response.status_code == 201, response.text
+    assert db.exec(select(Task)).all() == []
+
+
+def test_registered_external_target_and_foreign_workspace_rejection(db, tmp_path):
+    session = activate_external_frontend(db, tmp_path)
     tasks = plan(db, "@frontend @review update heading")
     assert all(json.loads(task.plan_json)["targetId"] == "external-group-ui" for task in tasks)
     assert json.loads(tasks[0].plan_json)["files"] == ["src/App.tsx"]

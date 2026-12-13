@@ -23,7 +23,7 @@ export default async function Home({
   const sessions = workspace ? await listWorkspaceSessions(backendUrl, workspace.id, undefined, "all") : []
   const session = Array.isArray(query.session) ? query.session[0] : query.session
   if (workspace && !session && query.entry !== "conversation") {
-    return <WorkspaceOverview workspace={workspace} sessions={sessions} healthSlot={healthSlot} />
+    return <WorkspaceOverview backendUrl={backendUrl} workspace={workspace} sessions={sessions} healthSlot={healthSlot} />
   }
   const agents = workspace ? await listWorkspaceAgents(backendUrl, workspace.id) : []
 

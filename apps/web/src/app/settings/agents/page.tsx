@@ -6,7 +6,9 @@ import { AgentDirectorySettingsPageClient } from "@/components/agent-directory-s
 import { getDemoWorkspace, getWorkspaceAgentDirectory, listWorkspaceTargets } from "@/lib/api"
 
 export default async function AgentDirectorySettingsPage({ searchParams }: SettingsPageProps) {
-  const returnHref = settingsChatHref((await searchParams).session)
+  const { session } = await searchParams
+  const sourceSessionId = typeof session === "string" ? session : null
+  const returnHref = settingsChatHref(sourceSessionId)
   const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000"
   const workspace = await getDemoWorkspace(backendUrl)
   const directory = workspace
@@ -38,6 +40,7 @@ export default async function AgentDirectorySettingsPage({ searchParams }: Setti
         <AgentDirectorySettingsPageClient
           backendUrl={backendUrl}
           directory={directory}
+          sourceSessionId={sourceSessionId}
           workspace={workspace}
           targets={targets}
         />

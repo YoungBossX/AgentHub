@@ -4,9 +4,10 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { MessageSquarePlus } from "lucide-react"
 import { CustomAgentEditor } from "./custom-agent-editor"
+import { settingsChatHref, workspaceSettingsHref } from "@/lib/settings-navigation"
 import { generateAgentConfiguration, type AgentCreationResult, type AgentCreationTurn, type CustomAgentInput, type TargetProject } from "@/lib/api"
 
-type Props = { backendUrl: string; workspaceId?: string; targets: TargetProject[]; onSaved: () => Promise<void> }
+type Props = { backendUrl: string; workspaceId?: string; sourceSessionId?: string | null; targets: TargetProject[]; onSaved: () => Promise<void> }
 type DraftState = {
   version: 1; history: AgentCreationTurn[]; draft: CustomAgentInput | null; prompt: string
   provenance: AgentCreationResult["provenance"] | null; saved: { id: string; alias: string; enabled: boolean } | null
@@ -52,7 +53,7 @@ export function AgentCreationChat(props: Props) {
   </section>
 }
 
-function CreationConversation({ backendUrl, workspaceId, targets, onSaved }: Props & { workspaceId: string }) {
+function CreationConversation({ backendUrl, workspaceId, sourceSessionId = null, targets, onSaved }: Props & { workspaceId: string }) {
   const storageKey = `agenthub:agent-creation:v1:${backendUrl}:${workspaceId}`
   const [initial] = useState(() => restore(storageKey))
   const [state, setState] = useState(initial.state)
@@ -91,11 +92,11 @@ function CreationConversation({ backendUrl, workspaceId, targets, onSaved }: Pro
     <ol aria-label="Agent 创建对话" className="grid max-h-80 min-w-0 gap-2 overflow-y-auto">
       {state.history.map((turn, index) => <li key={index} className={`min-w-0 rounded-lg border border-[var(--border)] p-3 text-sm [overflow-wrap:anywhere] ${turn.role === "user" ? "ml-4 bg-[var(--surface-muted)]" : "mr-4 bg-[var(--surface)]"}`}><p className="mb-1 text-[10px] font-semibold text-[var(--muted-foreground)]">{turn.role === "user" ? "你" : "配置助手"}</p><p className="whitespace-pre-wrap">{turn.content}</p></li>)}
     </ol>
-    {state.saved ? <div role="status" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm [overflow-wrap:anywhere]">已保存 @{state.saved.alias}，{state.saved.enabled ? "已启用，可返回聊天通过别名指派。" : "尚未启用，可在下方目录中编辑并启用。"} <Link href="/" className="font-semibold text-[var(--primary)] underline">返回聊天</Link></div> : <form className="grid min-w-0 gap-2" onSubmit={(event) => { event.preventDefault(); void generate() }}>
+    {state.saved ? <div role="status" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm [overflow-wrap:anywhere]">已保存 @{state.saved.alias}，{state.saved.enabled ? "已启用，可返回聊天通过别名指派。" : "尚未启用，可在下方目录中编辑并启用。"} <Link href={settingsChatHref(sourceSessionId)} className="font-semibold text-[var(--primary)] underline">返回聊天</Link></div> : <form className="grid min-w-0 gap-2" onSubmit={(event) => { event.preventDefault(); void generate() }}>
       <label className="grid min-w-0 gap-2 text-xs font-semibold">{state.draft ? "补充或调整 Agent 要求" : "描述你想创建的 Agent"}<textarea rows={3} maxLength={4000} disabled={busy || saving} className={`${field} w-full resize-y font-normal`} value={state.prompt} placeholder="例如：创建一个只读前端评审助手，关注可访问性，用中文列出问题和建议。" onChange={(event) => update({ ...state, prompt: event.target.value })} /></label>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[var(--muted-foreground)]">使用运行设置中的 Planner；最近 10 条对话和当前草稿参与生成。</p><button type="submit" disabled={busy || saving || !state.prompt.trim()} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-50">{busy ? "正在生成配置…" : state.draft ? "发送调整要求" : "生成配置草稿"}</button></div>
     </form>}
-    {error ? <p role="alert" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">{error} <Link href="/settings/runtime" className="text-[var(--primary)] underline">检查运行设置</Link></p> : null}
+    {error ? <p role="alert" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">{error} <Link href={workspaceSettingsHref("/settings/runtime", sourceSessionId)} className="text-[var(--primary)] underline">检查运行设置</Link></p> : null}
     {state.provenance ? <p className="text-[10px] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">生成来源：{state.provenance.providerId} · {state.provenance.plannerSource === "real_llm" ? "原生模型" : "测试提供方"} · 输出 {state.provenance.outputSha256?.slice(0, 12)}</p> : null}
     {state.draft && !state.saved ? <>
       <p className="text-xs leading-5 text-[var(--muted-foreground)]">草稿可直接编辑，也可继续对话调整。确认目标和工具权限后，勾选“启用自定义 Agent”并保存即可使用；不勾选则保存为停用状态。</p>

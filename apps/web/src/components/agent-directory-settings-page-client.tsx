@@ -21,6 +21,7 @@ import { McpSettings } from "./mcp-settings"
 type AgentDirectorySettingsPageClientProps = {
   backendUrl?: string
   directory: AgentDirectory | null
+  sourceSessionId?: string | null
   workspace: Workspace | null
   targets?: TargetProject[]
 }
@@ -38,6 +39,7 @@ const FILTERS: Array<{ key: FilterKey; label: string }> = [
 export function AgentDirectorySettingsPageClient({
   backendUrl = "http://127.0.0.1:8000",
   directory,
+  sourceSessionId,
   workspace,
   targets = [],
 }: AgentDirectorySettingsPageClientProps) {
@@ -69,7 +71,7 @@ export function AgentDirectorySettingsPageClient({
     <section className="grid gap-4">
       <SkillSettings key={workspace?.id} backendUrl={backendUrl} workspaceId={workspace?.id} agents={entries} />
       <McpSettings key={`mcp:${workspace?.id}`} backendUrl={backendUrl} workspaceId={workspace?.id} agents={entries} />
-      <AgentCreationChat backendUrl={backendUrl} workspaceId={workspace?.id} targets={targets} onSaved={async () => {
+      <AgentCreationChat backendUrl={backendUrl} workspaceId={workspace?.id} sourceSessionId={sourceSessionId} targets={targets} onSaved={async () => {
         const updated = workspace ? await getWorkspaceAgentDirectory(backendUrl, workspace.id) : null
         if (!updated) throw new Error("目录刷新失败")
         setEntries(updated.entries)

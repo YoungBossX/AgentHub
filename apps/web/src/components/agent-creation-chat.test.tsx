@@ -31,6 +31,7 @@ it("generates without saving, refines actual manual edits, and explicitly saves 
   await screen.findByText(/已保存 @access-review/)
   expect(mocks.save).toHaveBeenCalledWith("http://api", "workspace", expect.objectContaining({ enabled: true, toolPolicy: "claude_read_only" }), undefined)
   expect(props.onSaved).toHaveBeenCalledOnce()
+  expect(screen.getByRole("link", { name: "返回聊天" }).getAttribute("href")).toBe("/")
 })
 
 it("restores edited draft and conversation after remount without an automatic request", async () => {
@@ -77,9 +78,10 @@ it("blocks duplicate sends and edits while pending, and ignores results from a d
 it("does not offer a second create after a successful save whose directory refresh failed", async () => {
   mocks.generate.mockResolvedValue(result); mocks.save.mockResolvedValue({ id: "saved-agent", mentionAlias: "access-review", status: "disabled" })
   const refresh = vi.fn().mockRejectedValue(new Error("offline"))
-  render(<AgentCreationChat {...props} onSaved={refresh} />); open(); describe(); await screen.findByText("检查生成的 Agent 配置")
+  render(<AgentCreationChat {...props} sourceSessionId="chat/1&2" onSaved={refresh} />); open(); describe(); await screen.findByText("检查生成的 Agent 配置")
   fireEvent.click(screen.getByText("保存自定义 Agent")); await screen.findByRole("alert")
   expect(screen.getByText(/已保存 @access-review/)).toBeTruthy()
+  expect(screen.getByRole("link", { name: "返回聊天" }).getAttribute("href")).toBe("/?session=chat%2F1%262")
   expect(screen.queryByText("保存自定义 Agent")).toBeNull()
   expect(mocks.save).toHaveBeenCalledOnce()
 })

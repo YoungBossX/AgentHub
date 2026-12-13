@@ -368,6 +368,29 @@ describe("WorkspaceShell", () => {
     vi.unstubAllGlobals()
   })
 
+  it("sends the first message only to the explicit new session even when another is listed first", async () => {
+    navigationMocks.search = "session=session-2"
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    apiMocks.createSessionMessage.mockResolvedValue({ id: "sent", sessionId: "session-2", contentMd: "New task" })
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents} initialSessions={searchableSessions} workspace={workspace} />)
+    fireEvent.change(screen.getByRole("textbox", { name: "消息" }), { target: { value: "New task" } })
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() => expect(apiMocks.createSessionMessage).toHaveBeenCalledTimes(1))
+    expect(apiMocks.createSessionMessage.mock.calls[0][1]).toBe("session-2")
+    expect(apiMocks.listSessionMessages.mock.calls.every(([, id]) => id === "session-2")).toBe(true)
+  })
+
+  it("does not expose the old composer if the session list has not caught up with creation", async () => {
+    navigationMocks.search = "session=session-2"
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents} initialSessions={initialSessions} workspace={workspace} />)
+    await waitFor(() => expect(apiMocks.listSessionMessages).toHaveBeenCalledWith("http://127.0.0.1:8000", "session-2"))
+    expect(screen.queryByRole("textbox", { name: "消息" })).toBeNull()
+    expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
+  })
+
   it("keeps one EventSource after a message and resumes each session from its own cursor", async () => {
     apiMocks.listSessionMessages.mockResolvedValue([])
     apiMocks.listSessionTasks.mockResolvedValue([])

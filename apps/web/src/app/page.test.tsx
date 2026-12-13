@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import Home from "./page"
-import { listWorkspaceAgents, listWorkspaceSessions, type AgentContact, type WorkspaceSession } from "@/lib/api"
+import { createWorkspaceSession, listWorkspaceAgents, listWorkspaceSessions, type AgentContact, type WorkspaceSession } from "@/lib/api"
+
+const push = vi.hoisted(() => vi.fn())
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
 
 vi.mock("@/components/health-card", () => ({
   HealthCard: () => <aside data-testid="health-card">Backend health</aside>,
@@ -26,6 +29,7 @@ vi.mock("@/components/workspace-shell", () => ({
 }))
 
 vi.mock("@/lib/api", () => ({
+  createWorkspaceSession: vi.fn(),
   getBackendHealth: vi.fn(async () => ({
     database: "ready",
     service: "agenthub-api",
@@ -90,9 +94,45 @@ describe("Home", () => {
     expect(screen.queryByRole("link", { name: "Old preview" })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /已归档/ }))
     expect(screen.getByRole("link", { name: "Old preview" }).getAttribute("href")).toBe("/?session=s-archived")
-    expect(screen.getByRole("link", { name: "新建任务工作区" }).getAttribute("href")).toBe("/?entry=conversation")
+    expect(screen.getByRole("button", { name: "新建任务工作区" })).toBeTruthy()
+    expect(createWorkspaceSession).not.toHaveBeenCalled()
     expect(screen.queryByTestId("workspace-shell")).toBeNull()
     expect(listWorkspaceAgents).not.toHaveBeenCalled()
+  })
+
+  it("creates once before navigating to the returned session, never to the first existing task", async () => {
+    vi.mocked(listWorkspaceSessions).mockResolvedValueOnce([session("old", "Existing task")])
+    let finish!: (created: WorkspaceSession) => void
+    vi.mocked(createWorkspaceSession).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    render(await Home(params()))
+
+    const button = screen.getByRole("button", { name: "新建任务工作区" })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(button.hasAttribute("disabled")).toBe(true)
+    expect(createWorkspaceSession).toHaveBeenCalledTimes(1)
+    expect(createWorkspaceSession).toHaveBeenCalledWith(process.env.BACKEND_URL ?? "http://127.0.0.1:8000", "workspace-1", "会话 2")
+    expect(push).not.toHaveBeenCalled()
+    expect(screen.queryByTestId("workspace-shell")).toBeNull()
+
+    finish(session("new&task", "会话 2"))
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/?session=new%26task"))
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the overview available after failure and rejects a reused session ID", async () => {
+    const old = session("old", "Existing task")
+    vi.mocked(listWorkspaceSessions).mockResolvedValueOnce([old])
+    vi.mocked(createWorkspaceSession).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(old)
+    render(await Home(params()))
+    const button = screen.getByRole("button", { name: "新建任务工作区" })
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      fireEvent.click(button)
+      expect(await screen.findByRole("alert")).toBeTruthy()
+      expect(button.hasAttribute("disabled")).toBe(false)
+      expect(createWorkspaceSession).toHaveBeenCalledTimes(attempt)
+      expect(push).not.toHaveBeenCalled()
+    }
   })
 
   it("surfaces pinned and recent tasks without flooding the first view with smoke sessions", async () => {

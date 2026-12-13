@@ -9,7 +9,7 @@ from app.dependencies import get_db
 from app.attachments import bind_message_attachments, metadata_for_messages
 from app.models import Message, Task, utc_now
 from app.models import Session as AgentHubSession
-from app.planning import MentionParseError, parse_bot_recipients, plan_for_message
+from app.planning import MentionParseError, plan_for_message, preflight_bot_message
 from app.repositories import (
     create_session_message,
     get_session,
@@ -142,14 +142,6 @@ def create_message(
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
 
-    if request.bot_mode is not None:
-        if request.sender_type != "user":
-            raise HTTPException(status_code=400, detail="Only user messages may select a Bot execution mode.")
-        try:
-            parse_bot_recipients(db, request.content_md, session.workspace_id, request.bot_mode)
-        except MentionParseError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
     message = Message(
         session_id=session.id,
         sender_type=request.sender_type,
@@ -160,6 +152,14 @@ def create_message(
         stream_state=request.stream_state,
         context_json=json.dumps(request.context, separators=(",", ":")),
     )
+    if request.bot_mode is not None:
+        if request.sender_type != "user":
+            raise HTTPException(status_code=400, detail="Only user messages may select a Bot execution mode.")
+        try:
+            preflight_bot_message(db, message, session.workspace_id, request.bot_mode)
+        except MentionParseError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     from app.skills import SkillError, message_selection
 
     context = dict(request.context)

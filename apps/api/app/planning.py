@@ -20,7 +20,7 @@ from app.memory_snapshots import (
     ensure_session_memory_snapshot,
     memory_snapshot_metadata,
 )
-from app.models import Message, Task
+from app.models import AgentProfileDraft, Message, Task
 from app.models import Session as AgentHubSession
 from app.planner_providers import PlannerProviderError, resolve_planner_provider
 from app.intent_decisions import IntentDecision, boundary_reply, decision_from_outcome, routing_text
@@ -201,6 +201,45 @@ def parse_bot_recipients(
     return parsed
 
 
+def _review_requested_from_writer(parsed: ParsedMentions, decision: IntentDecision) -> bool:
+    return decision.request_type == "review" and any(role in {"frontend", "backend"} for role in parsed.roles)
+
+
+def _resolve_direct_custom_assignment(
+    db: DbSession, message: Message, content: str, parsed: ParsedMentions,
+) -> tuple[AgentProfileDraft, str] | None:
+    from app.agent_profile_drafts import supported_targets_for_draft
+    from app.target_registry import DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID
+
+    role = parsed.roles[0]
+    custom_id = parsed.profile_ids.get(role)
+    if not custom_id:
+        return None
+    session = _session_for_message(db, message)
+    try:
+        profile = require_custom_agent(db, session.workspace_id, custom_id)
+    except CustomAgentError as exc:
+        raise MentionParseError(str(exc)) from exc
+    active = _active_external_target_for_role(db, message, "backend" if role == "backend" else "frontend")
+    if role == "review" and active is None:
+        active = _active_external_target_for_role(db, message, "backend")
+    default_id = DEMO_BACKEND_TARGET_ID if role == "backend" else DEMO_FRONTEND_TARGET_ID
+    target_id = active.target_id if active else default_id
+    if target_id not in supported_targets_for_draft(profile) or _is_explicit_platform_mode_request(content):
+        raise MentionParseError("Custom Agent does not support the selected task target.")
+    return profile, target_id
+
+
+def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> None:
+    """Reject invalid assignments before binding uploads; planning still rechecks live policy."""
+    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode)
+    if mode != "direct" or not parsed.profile_ids:
+        return
+    decision = recognize_intent(message.content_md, roles=tuple(parsed.roles))
+    if decision.allows_rule_fallback and not _review_requested_from_writer(parsed, decision):
+        _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
+
+
 def plan_for_message(
     db: DbSession,
     message: Message,
@@ -261,9 +300,7 @@ def _plan_for_message(
     if decision.request_type == "no_action" or decision.route == "clarify":
         _create_orchestrator_boundary_message(db, message, boundary_reply(decision))
         return []
-    if (decision.route == "reply" and routed_role != "orchestrator") or (
-        decision.request_type == "review" and any(role in {"frontend", "backend"} for role in parsed.roles)
-    ):
+    if (decision.route == "reply" and routed_role != "orchestrator") or _review_requested_from_writer(parsed, decision):
         _create_orchestrator_boundary_message(db, message, boundary_reply(decision))
         return []
     if len(parsed.roles) > 1:
@@ -445,25 +482,15 @@ def _plan_for_message(
         return _create_direct_assignment_tasks(db, message, "review", existing_tasks=existing_tasks)
 
     if routed_role in {"frontend", "backend", "qa", "review"}:
-        custom_id = parsed.profile_ids.get(routed_role)
-        profile = require_custom_agent(db, session.workspace_id, custom_id) if custom_id and session else None
-        if profile is not None:
-            from app.agent_profile_drafts import supported_targets_for_draft
-            from app.target_registry import DEMO_FRONTEND_TARGET_ID, DEMO_BACKEND_TARGET_ID
-
-            active = _active_external_target_for_role(db, message, "backend" if routed_role == "backend" else "frontend")
-            if routed_role == "review" and active is None:
-                active = _active_external_target_for_role(db, message, "backend")
-            target_id = active.target_id if active else (DEMO_BACKEND_TARGET_ID if routed_role == "backend" else DEMO_FRONTEND_TARGET_ID)
-            if target_id not in supported_targets_for_draft(profile) or _is_explicit_platform_mode_request(content):
-                raise MentionParseError("Custom Agent does not support the selected task target.")
+        assignment = _resolve_direct_custom_assignment(db, message, content, parsed)
         tasks = _create_direct_assignment_tasks(
             db,
             message,
             routed_role,
             existing_tasks=existing_tasks,
         )
-        if profile is not None:
+        if assignment is not None:
+            profile, target_id = assignment
             for task in tasks:
                 plan = json.loads(task.plan_json)
                 plan.update({"agentProfileId": profile.id, "agentProfileDisplayName": profile.display_name, "agentMentionAlias": profile.mention_alias})
