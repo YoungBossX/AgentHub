@@ -1,14 +1,14 @@
 "use client"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowLeft, Menu, PanelRight, Check, Circle, CircleDot } from "lucide-react"
+import { ArrowLeft, Menu, PanelRight, Check, Circle, CircleDot, Columns2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { WorkbenchStage, WorkspaceView } from "./session-workbench-state"
 import { ThemeToggle } from "./theme-toggle"
-export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, view, onViewChange, artifactCount, onToggleSidebar, onToggleInspector }: {
+export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, view, onViewChange, artifactCount, onToggleSidebar, onToggleInspector, onReviewDiff }: {
   conversationMode: "direct" | "group"; healthSlot?: ReactNode; onModeChange: (mode: "direct" | "group") => void
   selectedSessionTitle: string; taskCount: number; stages: WorkbenchStage[]; view: WorkspaceView
-  onViewChange: (view: WorkspaceView) => void; artifactCount: number; onToggleSidebar: () => void; onToggleInspector: () => void
+  onViewChange: (view: WorkspaceView) => void; artifactCount: number; onToggleSidebar: () => void; onToggleInspector: () => void; onReviewDiff?: () => void
 }) {
   return <header
     className="shrink-0 border-b border-[var(--border)] bg-white px-5 pt-4"
@@ -68,17 +68,21 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
     </ol>
     <nav
       aria-label="工作台视图"
-      className="mt-2 flex gap-6"
+      className="mt-2 flex gap-3 overflow-x-auto sm:gap-6"
     >
       {([{ id: "conversation", label: "对话", count: null }, { id: "process", label: "执行过程", count: taskCount }, { id: "results", label: "成果", count: artifactCount }] as const).map((tab) => <button
         key={tab.id}
         aria-pressed={view === tab.id}
         onClick={() => onViewChange(tab.id)}
-        className={cn("border-b-2 py-3 text-xs font-medium", view === tab.id ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-slate-500 hover:text-slate-900")}
+        className={cn("shrink-0 border-b-2 py-3 text-xs font-medium", view === tab.id ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-slate-500 hover:text-slate-900")}
       >
         {tab.label}
         {tab.count !== null ? <span className="ml-1.5 rounded bg-slate-100 px-1.5 text-[10px] text-slate-500">{tab.count}</span> : null}
       </button>)}
+      {onReviewDiff && <button type="button" onClick={onReviewDiff}
+        className="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-3 text-xs font-semibold text-[var(--primary)]">
+        <Columns2 size={14} aria-hidden="true" /> 审阅 Diff
+      </button>}
     </nav>
   </header>
 }

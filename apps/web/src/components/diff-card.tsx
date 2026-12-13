@@ -14,6 +14,7 @@ import { useTheme } from "./theme-toggle"
 
 type DiffCardProps = {
   diff: DiffArtifact
+  initiallyExpanded?: boolean
 }
 
 type ParsedFileDiff = {
@@ -23,15 +24,42 @@ type ParsedFileDiff = {
   rows: PatchRow[]
 }
 
-export function DiffCard({ diff }: DiffCardProps) {
+type ReviewNote = { path: string; anchor: string; body: string }
+type ReviewDraft = { version: string; artifactId: string; notes: ReviewNote[]; editing?: ReviewNote }
+
+export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
   const theme = useTheme()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(initiallyExpanded)
+  const [review, setReview] = useState<ReviewDraft | null>(null)
+  const quote = useCodeQuote()
   const [sideBySide, setSideBySide] = useState(false)
   const parsedFiles = useMemo(() => parseUnifiedDiff(diff.patchText), [diff.patchText])
   const [selectedPath, setSelectedPath] = useState(diff.changedFiles[0] ?? "")
   const selectedFile =
     parsedFiles.find((file) => file.path === selectedPath) ?? parsedFiles[0] ?? null
   const filesChanged = diff.stats.filesChanged || diff.changedFiles.length
+  const stale = Boolean(review && (review.version !== diff.patchText || review.artifactId !== diff.artifactId))
+  const fileNotes = review?.notes.filter((note) => note.path === selectedFile?.path) ?? []
+  const editing = review?.editing?.path === selectedFile?.path ? review?.editing : undefined
+  const batch = fileNotes.map((note) => `${note.anchor}：${note.body}`).join("\n")
+
+  function startNote(anchor: string) {
+    if (!selectedFile || stale) return
+    const path = selectedFile.path
+    setReview((prior) => ({
+      version: diff.patchText, artifactId: diff.artifactId, notes: prior?.notes ?? [],
+      editing: prior?.notes.find((note) => note.path === path && note.anchor === anchor) ?? { path, anchor, body: "" },
+    }))
+  }
+
+  function saveNote() {
+    if (!editing || !editing.body.trim() || stale) return
+    setReview((prior) => prior && {
+      ...prior, editing: undefined,
+      notes: [...prior.notes.filter((note) => note.anchor !== editing.anchor || note.path !== editing.path),
+        { ...editing, body: editing.body.trim() }],
+    })
+  }
 
   return (
     <article className="chat-outline diff-surface min-w-0 bg-white p-3">
@@ -125,9 +153,42 @@ export function DiffCard({ diff }: DiffCardProps) {
                   scrollBeyondLastLine: false,
                 }}
                 theme={theme === "dark" ? "vs-dark" : "vs"}
-                loading={<PatchView artifactId={diff.artifactId} file={selectedFile} />}
+                loading={<PatchView artifactId={diff.artifactId} file={selectedFile} onNote={quote && !stale ? startNote : undefined} />}
               />
-              </> : <PatchView artifactId={diff.artifactId} file={selectedFile} />}
+              </> : <PatchView artifactId={diff.artifactId} file={selectedFile} onNote={quote && !stale ? startNote : undefined} />}
+              {stale ? <div className="space-y-2 border-t border-[var(--border-strong)] p-3 text-xs">
+                <p role="status">Diff 已更新，旧评注不会带入新版本。</p>
+                <button type="button" className="underline" onClick={() => setReview(null)}>清除旧评注</button>
+              </div> : <>
+                {editing ? <div className="space-y-2 border-t border-[var(--border-strong)] p-3 text-xs">
+                  <p>{editing.anchor}</p>
+                  <textarea aria-label="评注意见" rows={2} maxLength={400} value={editing.body}
+                    onChange={(event) => {
+                      const body = event.target.value
+                      setReview((prior) => prior?.editing ? { ...prior, editing: { ...prior.editing, body } } : prior)
+                    }}
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] p-2" />
+                  <div className="flex gap-2">
+                    <Button type="button" className="h-8 px-2 text-xs" disabled={!editing.body.trim()} onClick={saveNote}>保存评注</Button>
+                    <Button type="button" className="h-8 px-2 text-xs" variant="secondary"
+                      onClick={() => setReview((prior) => prior && { ...prior, editing: undefined })}>取消</Button>
+                  </div>
+                </div> : null}
+                {fileNotes.length && quote ? <div className="space-y-2 border-t border-[var(--border-strong)] p-3 text-xs">
+                  <ul className="space-y-1">
+                    {fileNotes.map((note) => <li key={note.anchor} className="flex min-w-0 items-baseline gap-2">
+                      <span className="min-w-0 flex-1 break-words">{note.anchor}：{note.body}</span>
+                      <button type="button" className="shrink-0 underline"
+                        onClick={() => setReview((prior) => prior && { ...prior, notes: prior.notes.filter((item) => item !== note) })}>删除</button>
+                    </li>)}
+                  </ul>
+                  <Button type="button" className="h-8 px-2 text-xs" variant="secondary" disabled={Array.from(batch).length > MAX_QUOTED_CODE_CHARS}
+                    onClick={() => quote({ artifactId: diff.artifactId, path: selectedFile.path, text: batch })}>
+                    把 {fileNotes.length} 条评注带入对话
+                  </Button>
+                  <p>{Array.from(batch).length > MAX_QUOTED_CODE_CHARS ? "评注过长，请拆成多批。" : "只填入会话草稿，不会自动发送。"}</p>
+                </div> : null}
+              </>}
             </div>
           ) : (
             <pre className="max-h-80 overflow-auto rounded-md bg-slate-950 p-3 text-xs leading-5 text-slate-50">
@@ -172,7 +233,7 @@ function readPatchRows(patch: string): PatchRow[] {
   })
 }
 
-function PatchView({ artifactId, file }: { artifactId: string; file: ParsedFileDiff }) {
+function PatchView({ artifactId, file, onNote }: { artifactId: string; file: ParsedFileDiff; onNote?: (anchor: string) => void }) {
   const quote = useCodeQuote()
   return <div aria-label="代码补丁" className="max-h-96 overflow-auto whitespace-pre bg-white py-2 font-mono text-[11px] leading-5">
     {file.rows.map((row, index) => {
@@ -187,6 +248,8 @@ function PatchView({ artifactId, file }: { artifactId: string; file: ParsedFileD
         {quote && line !== undefined && Array.from(excerpt).length <= MAX_QUOTED_CODE_CHARS ? (
           <button type="button" aria-label={`引用${label}`} className="rounded px-1 underline" onClick={() => quote({ artifactId, path: file.path, text: excerpt })}>引用</button>
         ) : null}
+        {onNote && line !== undefined ? <button type="button" aria-label={`评注${label}`}
+          className="rounded px-1 underline" onClick={() => onNote(label)}>评注</button> : null}
       </div>
     })}
   </div>

@@ -84,4 +84,28 @@ describe("DiffCard", () => {
     })
   })
 
+  it("collects line review notes as one explicit, version-bound conversation draft", () => {
+    const quote = vi.fn()
+    const element = (diff = sampleDiffArtifact) => <CodeQuoteContext.Provider value={quote}><DiffCard diff={diff} /></CodeQuoteContext.Provider>
+    const view = render(element())
+    fireEvent.click(screen.getByRole("button", { name: "展开 Diff" }))
+    for (const [line, note] of [[4, "Check headline wording"], [5, "Keep the old button text"]]) {
+      fireEvent.click(screen.getByRole("button", { name: `评注新文件第 ${line} 行` }))
+      fireEvent.change(screen.getByRole("textbox", { name: "评注意见" }), { target: { value: note } })
+      fireEvent.click(screen.getByRole("button", { name: "保存评注" }))
+    }
+    expect(quote).not.toHaveBeenCalled()
+    const draft = screen.getByRole("button", { name: "把 2 条评注带入对话" })
+    fireEvent.click(draft)
+    expect(quote).toHaveBeenCalledTimes(1)
+    expect(quote).toHaveBeenCalledWith(expect.objectContaining({
+      artifactId: sampleDiffArtifact.artifactId, path: "apps/demo/src/App.tsx",
+      text: expect.stringMatching(/新文件第 4 行[\s\S]*Check headline wording[\s\S]*新文件第 5 行[\s\S]*Keep the old button text/),
+    }))
+    view.rerender(element({ ...sampleDiffArtifact, patchText: sampleDiffArtifact.patchText.replace("Welcome back", "New revision") }))
+    expect(screen.getByText(/Diff 已更新/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /带入对话/ })).toBeNull()
+    expect(quote).toHaveBeenCalledTimes(1)
+  })
+
 })

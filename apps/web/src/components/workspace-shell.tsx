@@ -155,6 +155,9 @@ export function WorkspaceShell({
   }, [evidenceArtifactItems, workbenchArtifacts, visibleTasks, workbenchSessionId, selectedSessionId])
   const activeContextItems = contextSessionId === selectedSessionId ? contextItems : []
   const selectedArtifact = artifactItems.find((artifact) => artifact.id === selectedArtifactId) ?? null
+  const reviewDiff = [selectedArtifact, ...artifactItems.slice().reverse()].find(
+    (item) => item?.kind === "diff" && item.artifact.status === "ready" && item.artifact.patchText.trim(),
+  )
   const inspector = useInspectorState(selectedSessionId, Boolean(selectedArtifact))
   const { collapsed: inspectorCollapsed, overlay: inspectorOpen, expanded: inspectorExpanded } = inspector
   const selectedPreview = selectedArtifact?.kind === "preview" ? selectedArtifact.artifact : null
@@ -500,6 +503,11 @@ export function WorkspaceShell({
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
             selectedSessionTitle={selectedSession?.title ?? "未选择会话"} taskCount={visibleTasks.length} stages={stages}
             view={view} onViewChange={setView} artifactCount={artifactItems.length}
+            onReviewDiff={reviewDiff ? () => {
+              setSidebarOpen(false)
+              setView("conversation")
+              selectArtifact(reviewDiff.id)
+            } : undefined}
             onToggleSidebar={() => setSidebarOpen((open) => !open)} onToggleInspector={() => { if (window.matchMedia("(min-width: 1200px)").matches) inspector.toggleDesktop(); else inspector.toggleMobile() }} />
           {syncError ? <div className="mx-5 mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{syncError}</div> : null}
           <ConversationScroll sessionId={selectedSessionId} active={view === "conversation"} historical={history.historical} loading={history.loading} messages={visibleMessages}>

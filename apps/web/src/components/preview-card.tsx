@@ -607,7 +607,7 @@ function ArtifactDetail({
   onStopPreview?: (previewId: string) => void
 }) {
   if (item.kind === "diff") {
-    return <DiffCard diff={item.artifact} />
+    return <DiffCard key={item.id} diff={item.artifact} initiallyExpanded />
   }
 
   if (item.kind === "deployment") {
