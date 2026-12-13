@@ -1,4 +1,5 @@
 "use client"
+import Link from "next/link"
 import type { ReactNode } from "react"
 import { Menu, PanelRight, Check, Circle, CircleDot } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -23,7 +24,9 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
           <Menu size={18} />
         </button>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-wide text-slate-400">AgentHub / 工作台</p>
+          <Link href="/" prefetch={false} className="text-xs font-semibold text-slate-600 hover:underline">
+            返回仓库工作区
+          </Link>
           <h2 className="mt-1 truncate text-lg font-semibold text-slate-900">{selectedSessionTitle}</h2>
         </div>
       </div>

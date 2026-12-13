@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import Home from "./page"
-import type { AgentContact } from "@/lib/api"
+import { listWorkspaceAgents, listWorkspaceSessions, type AgentContact, type WorkspaceSession } from "@/lib/api"
 
 vi.mock("@/components/health-card", () => ({
   HealthCard: () => <aside data-testid="health-card">Backend health</aside>,
@@ -60,11 +60,41 @@ vi.mock("@/lib/api", () => ({
   listWorkspaceSessions: vi.fn(async () => []),
 }))
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+const params = (value: Record<string, string | string[]> = {}) => ({
+  searchParams: Promise.resolve(value),
+})
+
+function session(id: string, title: string, archivedAt: string | null = null): WorkspaceSession {
+  return {
+    id, title, archivedAt, workspaceId: "workspace-1", sessionType: "group",
+    status: "active", boundBranch: "main", worktreePath: "fixture",
+    createdAt: "2026-05-16T00:00:00Z", updatedAt: "2026-05-16T00:00:00Z", lastMessageAt: null,
+  }
+}
 
 describe("Home", () => {
-  it("lets the workspace shell own the command-center page structure", async () => {
-    render(await Home())
+  it("starts with repository task workspaces without preloading agent contacts", async () => {
+    vi.mocked(listWorkspaceSessions).mockResolvedValueOnce([
+      session("s-one", "Adjust layout"),
+      session("s-archived", "Old preview", "2026-05-17T00:00:00Z"),
+    ])
+    render(await Home(params()))
+
+    expect(screen.getByRole("heading", { name: "AgentHub Demo" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Adjust layout" }).getAttribute("href")).toBe("/?session=s-one")
+    expect(screen.getByText("Old preview").closest("details")).not.toBeNull()
+    expect(screen.getByRole("link", { name: "新建任务工作区" }).getAttribute("href")).toBe("/?entry=conversation")
+    expect(screen.queryByTestId("workspace-shell")).toBeNull()
+    expect(listWorkspaceAgents).not.toHaveBeenCalled()
+  })
+
+  it("keeps existing session deep links in the command-center", async () => {
+    render(await Home(params({ session: "s-one" })))
 
     const workspaceShell = screen.getByTestId("workspace-shell")
 
@@ -74,5 +104,10 @@ describe("Home", () => {
     expect(screen.getByTestId("health-card")).toBeTruthy()
     expect(screen.getByTestId("health-slot")).toBeTruthy()
     expect(screen.getByTestId("agent-count").textContent).toBe("1")
+  })
+
+  it("keeps an explicit path to the existing conversation and session creator", async () => {
+    render(await Home(params({ entry: "conversation" })))
+    expect(screen.getByTestId("workspace-shell")).toBeTruthy()
   })
 })

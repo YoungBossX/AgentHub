@@ -9,7 +9,7 @@ from threading import Lock
 from typing import AsyncIterator, DefaultDict, Optional
 from uuid import UUID
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, tuple_
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session as DbSession
 from sqlmodel import func, select
@@ -193,6 +193,36 @@ def publish_task_run_event(db: DbSession, event: TaskRunEvent) -> None:
         publish_event(session_id, event)
 
 
+def _bounded_replay_ids(
+    db: DbSession,
+    session_id: str,
+    after: tuple[datetime, str],
+    through: tuple[datetime, str],
+    limit: int,
+) -> list[str] | None:
+    # The existing created_at index can range-scan a recent global prefix.
+    # Deliberately do not filter by Session in SQL here: SQLite can otherwise
+    # start at Task and walk a long TaskRun's event history before sorting.
+    # Only read IDs and ownership for the prefix, never unrelated payloads.
+    budget = 4 * limit
+    key = tuple_(TaskRunEvent.created_at, TaskRunEvent.id)
+    candidates = db.exec(
+        select(TaskRunEvent.id, Task.session_id)
+        .select_from(TaskRunEvent)
+        .join(TaskRun)
+        .join(Task)
+        .where(key > after, key <= through)
+        .order_by(TaskRunEvent.created_at, TaskRunEvent.id)
+        .limit(budget)
+    ).all()
+    ids = [event_id for event_id, owner in candidates if owner == session_id]
+    if len(ids) >= limit or len(candidates) < budget:
+        return ids[:limit]
+    # A busy unrelated Session may fill the prefix. A short result would
+    # incorrectly signal end-of-stream, so fall back to the scoped query.
+    return None
+
+
 def list_session_events(
     db: DbSession,
     session_id: str,
@@ -201,14 +231,24 @@ def list_session_events(
     through: str | None = None,
     limit: int | None = None,
 ) -> list[TaskRunEvent]:
+    lower = parse_session_cursor(after) if after is not None else None
+    upper = parse_session_cursor(through) if through is not None else None
+    if limit is not None and limit < 1:
+        raise ValueError("Session event replay limit must be positive")
+    order = (TaskRunEvent.created_at, TaskRunEvent.id)
+    if lower is not None and upper is not None:
+        if lower >= upper:
+            return []
+        if limit is not None and limit <= 128:
+            ids = _bounded_replay_ids(db, session_id, lower, upper, limit)
+            if ids is not None:
+                return db.exec(select(TaskRunEvent).where(TaskRunEvent.id.in_(ids)).order_by(*order)).all() if ids else []
+
     statement = (
-        select(TaskRunEvent)
-        .join(TaskRun)
-        .join(Task)
-        .where(Task.session_id == session_id)
+        select(TaskRunEvent).join(TaskRun).join(Task).where(Task.session_id == session_id)
     )
-    if after is not None:
-        created_at, event_id = parse_session_cursor(after)
+    if lower is not None:
+        created_at, event_id = lower
         statement = statement.where(
             or_(
                 TaskRunEvent.created_at > created_at,
@@ -218,8 +258,8 @@ def list_session_events(
                 ),
             )
         )
-    if through is not None:
-        created_at, event_id = parse_session_cursor(through)
+    if upper is not None:
+        created_at, event_id = upper
         statement = statement.where(
             or_(
                 TaskRunEvent.created_at < created_at,
@@ -229,10 +269,8 @@ def list_session_events(
                 ),
             )
         )
-    statement = statement.order_by(TaskRunEvent.created_at, TaskRunEvent.id)
+    statement = statement.order_by(*order)
     if limit is not None:
-        if limit < 1:
-            raise ValueError("Session event replay limit must be positive")
         statement = statement.limit(limit)
     return db.exec(statement).all()
 
