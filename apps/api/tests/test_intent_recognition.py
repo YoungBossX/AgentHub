@@ -208,3 +208,23 @@ def test_positive_chinese_request_is_not_lost(content, value):
     assert (decision.request_type, decision.route) == ("change", "continue")
     assert dict(decision.parameters) == {"targetText": value}
     assert "@backend" not in routing_text(content)
+
+
+@pytest.mark.parametrize("command, expected", [
+    ("change the button to View Orchard in the demo app", "View Orchard"),
+    ("change the heading to Orchard in the Demo App.", "Orchard"),
+    ('change the button to "View Orchard" in the demo app', "View Orchard"),
+    ('change the button to "View Orchard in the demo app"', "View Orchard in the demo app"),
+    ("change the button to Show me in the dashboard", "Show me in the dashboard"),
+])
+def test_demo_scope_after_english_copy(command, expected):
+    intent = parse_frontend_intent(command)
+    assert intent is not None and intent.target_text == expected
+    decision = recognize_intent(command, roles=("frontend",))
+    assert decision.parameters == (("targetText", expected),)
+
+
+def test_scope_is_not_permission_to_discard_extra_requirements():
+    text = 'change the button to "View Orchard" in the demo app and add a phone field'
+    assert parse_frontend_intent(text) is None
+    assert recognize_intent(text, roles=("frontend",)).route != "continue"

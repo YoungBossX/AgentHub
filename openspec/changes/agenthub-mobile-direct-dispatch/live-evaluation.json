@@ -1,0 +1,47 @@
+{
+  "base": "2535999",
+  "date": "2026-12-14",
+  "scope": "paired Edge mobile viewport, loopback server, no desktop start endpoint, isolated synthetic Demo, before target text correction",
+  "missingTargetMarker": {
+    "browser": "159.0.4402.55",
+    "desktopStarts": 0,
+    "dispatch": "queued",
+    "newDiff": null,
+    "diffVisibleMs": null,
+    "lastState": "failed",
+    "lastError": "TASK_RUN_NO_CHANGES",
+    "lastSeconds": 20.29,
+    "totalRuns": 1,
+    "completedVisible": null,
+    "preservedHeadingAndUpdatedLabel": false,
+    "launches": 1,
+    "targetText": "View Orchard in the demo app",
+    "requestedText": "View Orchard",
+    "events": {
+      "run.claimed": 1,
+      "session_queue.enqueued": 1
+    }
+  },
+  "withTargetMarker": {
+    "browser": "159.0.4402.55",
+    "desktopStarts": 0,
+    "dispatch": "queued",
+    "newDiff": true,
+    "diffVisibleMs": 33505,
+    "lastState": "completed",
+    "lastError": null,
+    "lastSeconds": 25.22,
+    "totalRuns": 1,
+    "completedVisible": true,
+    "preservedHeadingAndUpdatedLabel": false,
+    "launches": 1,
+    "targetText": "View Orchard in the demo app",
+    "requestedText": "View Orchard",
+    "events": {
+      "artifact.diff.ready": 1,
+      "run.claimed": 1,
+      "session_queue.enqueued": 1
+    },
+    "diffSha256": "b1e393f97f13288c97cf78ddb99ce3f534a65abafc32b26539022f655f9785f0"
+  }
+}

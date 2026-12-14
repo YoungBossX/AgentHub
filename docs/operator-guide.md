@@ -117,4 +117,6 @@ headers = {
 
 测试采用隔离 SQLite、Git、可控子进程、模拟平台和模拟主机。见 [验收记录](../openspec/changes/agenthub-remote-mobile/verification.md)。Edge 使用手机视口与内存响应，未调用真实模型、外部账号、SSH 或手机。未验证生产网络、客户端版本兼容性及跨设备连接。
 
-后续单独授权的[真实 CLI 与本机手机链路测评](evidence/remote-mobile/live-evaluation.json) 覆盖 Codex、Claude Code 和真实回环服务。手机提示已生成任务时请检查运行状态。若任务停在 pending 且计划未开启自动执行，需在桌面启动。
+后续单独授权的[真实 CLI 与本机手机链路测评](evidence/remote-mobile/live-evaluation.json) 覆盖 Codex、Claude Code 和真实回环服务。该次测评的单 Bot 计划曾需桌面手动启动。9.1 修复后，在手机确认发送给单个 Bot 的内置 Demo 前端或后端修改任务，符合原有自动执行条件时直接入队。依赖或写入锁暂未释放时，调度器会重新检查。手机会显示排队与等待状态。停用设备授权可阻止后续手机操作，已确认提交的任务需单独中断。
+
+不会批量启动修复前的待办，也不会扩大只读、外部项目、平台维护或审批计划的权限。英文按钮或标题改字命令末尾的 in the demo app 表示作用范围。若文案本身包含这几个词，请把整段文案放在引号内。

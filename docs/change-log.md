@@ -1,5 +1,13 @@
 # AgentHub 变更日志
 
+## 2026-12-14 · V1 9.1.1 Demo 按钮与标题的英文范围解析
+
+- 英文改字指令末尾的 in the demo app 不再混入目标文字。保留引号内原文和其他需求的规划边界。 [验收记录](../openspec/changes/agenthub-mobile-demo-copy/verification.md)
+
+## 2026-12-14 · V1 9.1 手机单 Bot 任务自动启动
+
+- 仅对已授权手机确认后新建的单 Bot Demo 写任务开启自动入队。等待前置任务和目标锁时重新调度，防止重复创建运行。保留桌面、只读、审批及历史任务边界。 [验收记录](../openspec/changes/agenthub-mobile-direct-dispatch/verification.md)
+
 ## 2026-12-14 · V1 真实 CLI 与本机手机链路复测
 
 - [独立测评数据](evidence/remote-mobile/live-evaluation.json) 在最初离线验收后追加。仅构造 Demo，Codex 和 Claude Code 各启动两次。首轮编码和绑定 Diff 审查共 30.00 秒。签名 PR 事件通过自定义 CLI 调用 Claude 分析静态结果，重复投递没有重复计费调用。

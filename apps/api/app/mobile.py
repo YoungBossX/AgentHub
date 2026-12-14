@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlmodel import select
 
 from app.dependencies import get_db
+from app.mobile_dispatch import request_start
 from app.models import Artifact, Diff, Session, Task, TaskRun
 from app.operations import Strict, options
 from app.operator_tools import checked
@@ -131,8 +132,11 @@ def perform(request: Action, background: BackgroundTasks, response: Response, db
         if not request.text.strip():
             raise HTTPException(400)
         sent = messages.create_message(sid, MessageCreateRequest(contentMd=checked(request.text)), background, db)
-        planned = db.exec(select(Task.id).where(Task.session_id == sid, Task.created_by_message_id == sent.id)).all()
-        return {"sent": sent.id, "planned": len(planned)}
+        planned = db.exec(select(Task).where(Task.session_id == sid, Task.created_by_message_id == sent.id)).all()
+        dispatch = request_start(db, planned[0]) if len(planned) == 1 else None
+        if dispatch == "queued":
+            messages.schedule_task_run_execution(background)
+        return {"sent": sent.id, "planned": len(planned), "dispatch": dispatch}
     if action in ("approve", "deny"):
         # Acquire SQLite's write lock before comparing the exact approval shown on the phone.
         db.rollback()

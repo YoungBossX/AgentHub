@@ -1,0 +1,16 @@
+{
+  "adapter": "scripted_mock",
+  "codeChange": "9.1.1",
+  "targetText": "View Orchard",
+  "diffSha256": "10511ed7c73954f2698144956855a89e6986dae52cad00ba9d3244ed6821f6c7",
+  "browser": "159.0.4402.55",
+  "dispatch": "queued",
+  "totalRuns": 1,
+  "desktopStarts": 0,
+  "lastState": "completed",
+  "newDiff": true,
+  "diffVisibleMs": 5505,
+  "preservedHeadingAndUpdatedLabel": true,
+  "completedVisible": true,
+  "revocationObserved": true
+}

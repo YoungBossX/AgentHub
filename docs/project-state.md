@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-14 · V1 手机提交的安全单 Bot Demo 修改可直接入队。[实测记录](../openspec/changes/agenthub-mobile-direct-dispatch/verification.md)保留了自动启动与按钮文案偏差的原始结果。详见[移动端操作说明](operator-guide.md#手机扫码)。
+
 2026-12-14 · V1 本地开发进度见[变更日志](change-log.md)和[扩展指南](operator-guide.md)。
 阶段 6.5 至 9 已完成本轮限定范围的离线验收。[测试数据](evidence/remote-mobile/verification.json)仅反映本地测试。
 自动化、扩展分析、远程主机与手机控制默认关闭。实际平台、主机和手机互通仍需独立验证。

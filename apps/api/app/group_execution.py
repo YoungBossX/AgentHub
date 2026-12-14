@@ -137,12 +137,20 @@ def has_pending_automatic_groups(db: DbSession) -> bool:
 async def group_execution_loop() -> None:
     """Wake persisted automatic work; terminal attempts still require user retry."""
     from app.db import engine
-    from app.run_engine import BoundedRunDispatcher
+    from app.run_engine import BoundedRunDispatcher, _run_sync_execution_step
+    from app.mobile_dispatch import enqueue_waiting
 
     while True:
         try:
             with DbSession(engine) as db:
-                if has_pending_automatic_groups(db):
+                try:
+                    mobile_ready = await _run_sync_execution_step(lambda: enqueue_waiting(db))
+                except Exception:
+                    # Unavailable optional mobile configuration must not block group work.
+                    db.rollback()
+                    logger.warning("Mobile dispatch unavailable; group scheduling continues.")
+                    mobile_ready = False
+                if mobile_ready or has_pending_automatic_groups(db):
                     await BoundedRunDispatcher().run_until_idle(db)
                 else:
                     from app.group_summaries import reconcile_group_summaries

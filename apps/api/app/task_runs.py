@@ -136,6 +136,7 @@ def create_task_run(
     retry_metadata: Optional[dict[str, Any]] = None,
     automatic_group: bool = False,
     fresh_native: bool = False,
+    automatic_mobile: bool = False,
 ) -> TaskRun:
     task = _task_or_raise(db, task_id)
     session = _session_or_raise(db, task.session_id)
@@ -218,17 +219,27 @@ def create_task_run(
     except AgentSelectionError as exc:
         raise TaskRunLifecycleError(str(exc)) from exc
     _recover_terminal_target_locks_before_run_creation(db)
-    # Automatic groups can be woken by HTTP, multiple dispatchers and restart.
+    # Groups and mobile assignments can be woken by HTTP, dispatchers and restart.
     # Serialize their initial creation, including a concurrent manual start.
     # Retry/fallback retains its explicit lifecycle and is never auto-created.
-    group = _plan_json(task).get("groupAssignment")
-    if (automatic_group or (isinstance(group, dict) and group.get("execution") == "automatic")) and not (retry_of_run_id or fallback_from_run_id):
+    plan = _plan_json(task)
+    group = plan.get("groupAssignment")
+    serialize_start = (automatic_group or automatic_mobile or plan.get("mobileDispatch")
+                       or (isinstance(group, dict) and group.get("execution") == "automatic"))
+    if serialize_start and not (retry_of_run_id or fallback_from_run_id):
         db.execute(
             update(AgentHubSession).where(AgentHubSession.id == session.id)
             .values(updated_at=AgentHubSession.updated_at)
             .execution_options(synchronize_session=False)
         )
         db.refresh(task)
+        if automatic_mobile:
+            from app.mobile_dispatch import authorized
+
+            db.refresh(session)
+            if not authorized(db, task):
+                db.rollback()
+                raise TaskRunLifecycleError("Mobile automatic execution authorization changed.")
         if automatic_group:
             from app.group_execution import automatic_group_task
 
@@ -237,7 +248,8 @@ def create_task_run(
                 raise TaskRunLifecycleError("Group automatic execution authorization changed.")
         if db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is not None:
             db.rollback()
-            raise TaskRunLifecycleError("Group task already has an attempt; use its explicit retry action.")
+            label = "Mobile task" if plan.get("mobileDispatch") else "Group task"
+            raise TaskRunLifecycleError(f"{label} already has an attempt; use its explicit retry action.")
     _ensure_scheduler_allows_run_creation(db, task)
 
     # Freeze the canonical baseline against the join coordinator's SQLite

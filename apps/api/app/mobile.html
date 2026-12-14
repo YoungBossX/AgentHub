@@ -39,8 +39,10 @@ async function perform(action, label, values) {
     const receipt = await call(action, {...values, confirmed:true})
     if (action === "send") {
       input.value = ""
-      document.querySelector("#receipt").textContent = receipt.planned ?
-        "已生成 " + receipt.planned + " 个任务" : "消息已送达，未生成执行任务，请查看桌面会话。"
+      const state = {queued:"任务已入队，将自动执行。", waiting_dependency:"等待前置任务完成后自动启动。",
+        waiting_target_lock:"等待工作区释放后自动启动。", blocked:"任务受阻，请在桌面查看详情。"}
+      document.querySelector("#receipt").textContent = state[receipt.dispatch] || (receipt.planned ?
+        "已生成 " + receipt.planned + " 个任务，请查看下方进度。" : "消息已送达，未生成执行任务，请查看桌面会话。")
     }
   } catch { alert("未确认操作结果，请核对进度，避免重复提交。") }
   finally { pending = false; await refresh() }
@@ -57,7 +59,9 @@ async function refresh() {
     for (const item of data.items) {
       const card = add(main, "article", "")
       add(card, "h2", item.title)
-      add(card, "p", item.state)
+      const states = {pending:"等待启动", queued:"已排队", waiting_dependency:"等待前置任务",
+        waiting_target_lock:"等待工作区释放", blocked:"任务受阻，请在桌面查看详情"}
+      add(card, "p", states[item.state] || item.state)
       if (item.diff) {
         const details = add(card, "details", "")
         details.dataset.run = item.run

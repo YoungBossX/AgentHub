@@ -297,6 +297,14 @@ def parse_app_contract_intent(content: str) -> Optional[AppContractIntent]:
     return None
 
 
+def _copy_value(match: re.Match, value: str) -> str:
+    # A terminal scope is outside the literal. Quoted copy ending in the same
+    # words keeps its closing quote, and additional clauses stay visible.
+    if match.re is CHANGE_TO_PATTERN and match.group("english_target"):
+        return re.sub(r"[ \t]+in[ \t]+the[ \t]+demo[ \t]+app[.!?。！？]*\Z", "", value.rstrip(), flags=re.I)
+    return value
+
+
 def parse_followup_change(content: str) -> Optional[FollowupChange]:
     if not request_boundary(content).allows_rule_mutation or _quoted_target_route(content) is not None:
         return None
@@ -306,7 +314,7 @@ def parse_followup_change(content: str) -> Optional[FollowupChange]:
         return None
 
     raw_target = (match.group("english_target") or match.group("chinese_target") or "").lower()
-    target_text = _clean_target_text(match.group("value"))
+    target_text = _clean_target_text(_copy_value(match, match.group("value")))
     if not target_text:
         return None
 
@@ -343,7 +351,7 @@ def _quoted_target_route(content: str) -> str | None:
         return None
     # Inspect the complete remaining request, including newline constraints
     # which the single-line rule match deliberately does not consume.
-    value = normalized[match.start("value"):].strip()
+    value = _copy_value(match, normalized[match.start("value"):].strip())
     if not value.startswith(('"', "'", '“', '‘', '「', '『')):
         return None
     quoted = QUOTED.match(value)
