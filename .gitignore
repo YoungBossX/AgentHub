@@ -156,6 +156,11 @@ docs/images/showcase/*
 !docs/evidence/
 docs/evidence/*
 !docs/evidence/current-diff-handoff.json
+!docs/evidence/session-files/
+docs/evidence/session-files/*
+!docs/evidence/session-files/smoke.mjs
+!docs/evidence/session-files/verification.json
+!docs/evidence/session-files/README.md
 !docs/evidence/native-qa-evaluation/
 docs/evidence/native-qa-evaluation/*
 !docs/evidence/native-qa-evaluation/*.json

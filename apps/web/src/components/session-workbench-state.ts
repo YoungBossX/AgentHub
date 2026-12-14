@@ -1,7 +1,7 @@
 import type { ArtifactPanelItem } from "./preview-card"
 import type { SessionTask } from "@/lib/api"
 
-export type WorkspaceView = "conversation" | "process" | "results" | "git"
+export type WorkspaceView = "conversation" | "process" | "results" | "git" | "monitor" | "files"
 export type StageState = "pending" | "ready" | "active" | "failed"
 export type WorkbenchStage = { label: string; state: StageState; detail: string }
 

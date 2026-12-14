@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-14",
+  "project": "AgentHub",
+  "branch": "V1",
+  "baseCommit": "d44d05b",
+  "includesLocalChanges": [
+    "6.2",
+    "6.3",
+    "6.4"
+  ],
+  "environment": {
+    "os": "Windows",
+    "python": "3.12.7",
+    "git": "2.47.0.windows.1"
+  },
+  "web": {
+    "scope": "all Web Vitest tests",
+    "workers": 4,
+    "files": 66,
+    "passed": 479,
+    "failed": 0,
+    "elapsedSeconds": 23.98,
+    "fileExplorerComponentTests": 4,
+    "layoutMigrationTestsAddedIn6_4": 1
+  },
+  "api": {
+    "scope": "selected suites only",
+    "passed": 50,
+    "failed": 0,
+    "skipped": 0,
+    "elapsedSeconds": 67.32,
+    "bySuite": {
+      "test_session_files": 12,
+      "test_user_code_edits": 26,
+      "test_source_archive": 4,
+      "test_session_git": 8
+    },
+    "explorerCases": [
+      "test_first_session_current_sources_and_foreign_binding",
+      "test_filtered_sources_and_direct_reads",
+      "test_only_explicit_apply_writes_and_records_user_origin[edit]",
+      "test_only_explicit_apply_writes_and_records_user_origin[create]",
+      "test_only_explicit_apply_writes_and_records_user_origin[move]",
+      "test_only_explicit_apply_writes_and_records_user_origin[copy]",
+      "test_only_explicit_apply_writes_and_records_user_origin[delete]",
+      "test_reject_stale_conflicting_or_unowned_operations",
+      "test_proposals_stay_bound_when_applied_through_edit_history[ignore]",
+      "test_proposals_stay_bound_when_applied_through_edit_history[copy_input]",
+      "test_proposals_stay_bound_when_applied_through_edit_history[archive]",
+      "test_proposals_stay_bound_when_applied_through_edit_history[destination]"
+    ]
+  },
+  "browser": {
+    "browser": "Edge",
+    "version": "159.0.4402.55",
+    "node": "v22.23.5",
+    "fixture": "FastAPI TestClient, SQLite and temporary Git worktree",
+    "viewports": [
+      [
+        1520,
+        800
+      ],
+      [
+        390,
+        780
+      ]
+    ],
+    "filePanelAt390": {
+      "client": 390,
+      "scroll": 390
+    },
+    "initialRequests": 0,
+    "requests": [
+      "/sessions/a/files",
+      "/sessions/a/files",
+      "/sessions/a/files/prepare",
+      "/sessions/a/code-edits/{id}/apply",
+      "/sessions/a/files",
+      "/sessions/a/files"
+    ],
+    "noWriteBeforeConfirmation": true,
+    "sourcePreserved": true,
+    "copiedBytesVerified": true,
+    "pageErrors": 0
+  },
+  "limits": [
+    "Single local Demo fixture",
+    "No live model calls",
+    "No production HTTP server or load testing",
+    "No measured user productivity or performance gain"
+  ]
+}

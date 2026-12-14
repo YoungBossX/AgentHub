@@ -143,10 +143,13 @@ def _state(db, artifact, state, reason):
 
 
 def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=None, content=None,
-                 expected_sha256=None, expected_binding=None):
+                 expected_sha256=None, expected_binding=None, expected_changes=None, file_guard=None):
     if str(UUID(operation_id)) != operation_id:
         raise UserPatchError("An operation requires a canonical UUID.")
-    request_hash = _hash([session_id, source_id, patch, path, content, expected_sha256, expected_binding])
+    identity = [session_id, source_id, patch, path, content, expected_sha256, expected_binding]
+    if file_guard is not None:
+        identity.append(file_guard)
+    request_hash = _hash(identity)
     _reserve(db, session_id)
     existing = db.get(Artifact, operation_id)
     if existing:
@@ -170,12 +173,17 @@ def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=No
             patch = render_text_patch(changes)
         else:
             changes = prepare_text_patch(patch, read_file=files.read, permits=target.permits_path)
+            if file_guard is not None and (head != file_guard["head"] or changes != expected_changes):
+                raise UserPatchConflict("File changed during preparation.")
             patch = render_text_patch(changes)
         snapshots = [{"path": item.path, "before": text_bytes(item.before) if item.before is not None else None,
                       "after": text_bytes(item.after) if item.after is not None else None,
                       "mode": stat.S_IMODE((root / item.path).stat().st_mode) if item.before is not None else 0o644}
                      for item in changes]
-    snapshot = json.dumps({"binding": binding, "changes": snapshots}, ensure_ascii=True)
+    evidence = {"binding": binding, "changes": snapshots}
+    if file_guard is not None:
+        evidence["fileGuard"] = file_guard
+    snapshot = json.dumps(evidence, ensure_ascii=True)
     source = db.get(Artifact, source_id)
     artifact = Artifact(id=operation_id, task_run_id=source.task_run_id, artifact_type=USER_EDIT_TYPE,
                         title="用户代码修改", status="prepared", meta_json=json.dumps({
@@ -214,6 +222,9 @@ def apply_edit(db, session_id, operation_id):
             raise UserPatchConflict("Target or repository version changed.")
         changes = _changes(snapshot)
         with UserEditFiles(root) as files:
+            if "fileGuard" in snapshot:
+                from app.session_files import recheck_proposal
+                recheck_proposal(db, db.get(Session, session_id), WorktreeService(), files, changes, snapshot["fileGuard"])
             for change in changes:
                 if not target.permits_path(change.path) or files.read(change.path, write=True) != change.before:
                     raise UserPatchConflict("Source changed after preparation; no files were written.")

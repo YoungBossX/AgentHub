@@ -344,6 +344,7 @@ function deferred<T>() {
 
 describe("WorkspaceShell", () => {
   beforeEach(() => {
+    localStorage.clear()
     vi.resetAllMocks()
     MockEventSource.instances = []
     navigationMocks.search = "session=session-1"
@@ -366,6 +367,65 @@ describe("WorkspaceShell", () => {
     vi.useRealTimers()
     cleanup()
     vi.unstubAllGlobals()
+  })
+
+  it("keeps a single composer, event stream and task list when splitting the workbench", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} })
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(960)
+    const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(540)
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    try {
+      render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+        initialSessions={searchableSessions} workspace={workspace} />)
+      const input = screen.getByRole("textbox", { name: "消息" }) as HTMLTextAreaElement
+      fireEvent.change(input, { target: { value: "未发送草稿" } })
+      await waitFor(() => expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1))
+      fireEvent.click(screen.getByRole("button", { name: "向右分屏" }))
+      expect(screen.getByRole("region", { name: "会话执行事件" })).toBeTruthy()
+      expect(screen.getByRole("region", { name: "对话消息" })).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "向下分屏" }))
+      expect(screen.getByRole("region", { name: "会话成果" })).toBeTruthy()
+      expect(screen.getByRole("textbox", { name: "消息" })).toBe(input)
+      expect(input.value).toBe("未发送草稿")
+      expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1)
+      expect(MockEventSource.instances).toHaveLength(1)
+      expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
+    } finally {
+      width.mockRestore()
+      height.mockRestore()
+    }
+  })
+
+  it("reuses the Session stream in Bot observation and reveals the existing task without starting a run", async () => {
+    const now = "2026-12-14T10:10:00Z"
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listTaskRunPreviews.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([{
+      id: "watch", title: "观察任务", sessionId: "session-1", intentType: "frontend_change",
+      assignedAgentId: "agent-frontend", assignedAgentRole: "frontend", priority: 1, dependsOnTaskIds: [],
+      createdAt: now, updatedAt: now, status: "active", planJson: {},
+      taskRuns: [{ id: "watch-run", taskId: "watch", sessionId: "session-1", agentId: "agent-frontend",
+        adapterType: "codex", state: "streaming", createdAt: now, updatedAt: now, startedAt: now, metricsJson: {} }],
+    }])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+      initialSessions={searchableSessions} workspace={workspace} />)
+    fireEvent.click(screen.getByRole("button", { name: "Bot 观察" }))
+    const monitor = within(screen.getByRole("region", { name: "多 Bot 同屏观察" }))
+    expect(await monitor.findByText("观察任务")).toBeTruthy()
+    const data = JSON.stringify({ id: "evt", taskRunId: "watch-run", eventType: "message.delta",
+      createdAt: now, cursor: "evt", payload: { text: "PRIVATE_DELTA" } })
+    await act(async () => MockEventSource.instances[0].onmessage?.(new MessageEvent("message", { data })))
+    expect(monitor.getByText("Agent 输出更新")).toBeTruthy()
+    expect(monitor.queryByText(/PRIVATE_DELTA/)).toBeNull()
+    const target = document.getElementById("task-watch")!
+    target.scrollIntoView = vi.fn()
+    fireEvent.click(monitor.getByRole("button", { name: "查看任务" }))
+    await waitFor(() => expect(target.scrollIntoView).toHaveBeenCalledOnce())
+    expect(screen.getByRole("region", { name: "会话执行事件" })).toBeTruthy()
+    expect(MockEventSource.instances).toHaveLength(1)
+    expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1)
+    expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
   })
 
   it("sends the first message only to the explicit new session even when another is listed first", async () => {

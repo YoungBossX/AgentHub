@@ -9,6 +9,7 @@ export function visualEvent(value: unknown, sessionId: string): SessionVisualEve
   if (!value || typeof value !== "object") return null
   const record = value as Record<string, unknown>
   if (!["id", "taskRunId", "eventType", "createdAt"].every((key) => typeof record[key] === "string" && (record[key] as string).length < 160)) return null
+  if (record.sessionId != null && record.sessionId !== sessionId) return null
   const timestamp = record.createdAt as string
   const instant = parseApiTimestamp(timestamp)
   if (!record.id || !record.taskRunId || !record.eventType || !instant) return null
@@ -19,7 +20,15 @@ export function visualEvent(value: unknown, sessionId: string): SessionVisualEve
   return { id: record.id as string, sessionId, taskRunId: record.taskRunId as string, eventType: record.eventType as string, createdAt: timestamp, state }
 }
 
-const labels: Record<string, string> = { "session_queue.enqueued": "进入会话队列", "session_queue.ready": "队列任务就绪", "session_queue.running": "队列开始执行", "session_queue.advanced": "会话队列推进", "run.claimed": "任务已派发", "run.dispatch_received": "执行器已接单", "run.claim_released": "执行器释放任务", "task.heartbeat": "执行心跳", "task.checkpoint.created": "保存执行前快照", queued: "任务进入队列", "task.state": "运行状态更新", "message.delta": "Agent 输出更新", "task.scope_validated": "作用域检查", "task.completion_validation": "文件输出验收", completed: "运行完成", error: "运行错误", "approval.requested": "请求审批", "approval.resolved": "审批已处理", "provider.health_checked": "执行器可用性检查" }
+const labels: Record<string, string> = { "session_queue.enqueued": "进入会话队列", "session_queue.ready": "队列任务就绪", "session_queue.running": "队列开始执行", "session_queue.advanced": "会话队列推进", "run.claimed": "任务已派发", "run.dispatch_received": "执行器已接单", "run.claim_released": "执行器释放任务", "task.heartbeat": "执行心跳", "task.checkpoint.created": "保存执行前快照", queued: "任务进入队列", "task.state": "运行状态更新", "message.delta": "Agent 输出更新", "task.scope_validated": "作用域检查", "task.completion_validation": "文件输出验收", completed: "运行完成", error: "运行错误", "approval.requested": "请求审批", "approval.resolved": "审批已处理", "provider.health_checked": "执行器可用性检查",
+    "skills.loaded": "技能载入调用指令", "skills.skipped": "技能未载入", "mcp.connected": "MCP 连接已建立",
+    "mcp.tool.completed": "MCP 工具执行结果", "artifact.diff.ready": "代码变更已生成",
+    "artifact.review.ready": "评审记录已生成", "task.stale": "执行超时",
+}
+
+export function eventLabel(type: string) {
+  return Object.hasOwn(labels, type) ? labels[type] : "运行事件"
+}
 
 export function SessionEventTimeline({ events, tasks }: { events: SessionVisualEvent[]; tasks: SessionTask[] }) {
   const runs = new Map(tasks.flatMap((task) => task.taskRuns.map((run) => [run.id, task.title] as const)))
@@ -47,7 +56,7 @@ export function SessionEventTimeline({ events, tasks }: { events: SessionVisualE
                 <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${event.eventType === "error" ? "bg-red-500" : "bg-[var(--primary)]"}`} />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium">
-                    {event.eventType === "skills.loaded" ? "技能载入调用指令" : event.eventType === "skills.skipped" ? "技能未载入" : event.eventType === "mcp.connected" ? "MCP 连接已建立" : event.eventType === "mcp.tool.completed" ? "MCP 工具执行结果" : labels[event.eventType] ?? "运行事件"}
+                    {eventLabel(event.eventType)}
                     {event.state ? ` · ${statusLabel(event.state)}` : ""}
                   </p>
                   <p className="mt-1 truncate text-[11px] text-[var(--muted-foreground)]">

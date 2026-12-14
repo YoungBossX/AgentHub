@@ -29,11 +29,14 @@ import {
 } from "react"
 
 import { ArtifactPanel } from "@/components/artifact-panel"
+import { SessionFiles } from "./session-files"
+import { BotMonitor } from "./bot-monitor"
 import { SessionGit } from "./session-git"
 import { SessionSourceArchive } from "./session-source-archive"
 import { SessionProgress, SessionResults } from "./session-overview"
 import { SessionGuidance } from "./session-guidance"
-import { sessionStages, type WorkspaceView } from "./session-workbench-state"
+import { LazyTab, WorkspacePanes, useWorkspacePanes } from "./workspace-panes"
+import { sessionStages } from "./session-workbench-state"
 import { SessionEventTimeline, type SessionVisualEvent } from "./session-event-timeline"
 import { WorkspaceHeader } from "@/components/workspace-shell-header"
 import { WorkbenchLayout } from "@/components/workbench-layout"
@@ -126,7 +129,9 @@ export function WorkspaceShell({
   const [conversationMode, setConversationMode] = useState<"direct" | "group">("group")
   const [previewFrameKey, setPreviewFrameKey] = useState(0)
 
-  const [view, setView] = useState<WorkspaceView>("conversation")
+  const panes = useWorkspacePanes(workspace?.id ?? "none", selectedSessionId)
+  const { activate: setView, visible } = panes
+  const lead = visible.includes("conversation") ? "conversation" : visible.find(v => v === "process" || v === "results")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [eventsBySession, setEventsBySession] = useState<Record<string, SessionVisualEvent[]>>({})
   const onVisualEvent = useCallback((event: SessionVisualEvent) => {
@@ -493,6 +498,21 @@ export function WorkspaceShell({
     )
   }
 
+  function revealTask(taskId: string) {
+    setView("process")
+    requestAnimationFrame(() => document.getElementById("task-" + taskId)?.scrollIntoView({ block: "start", behavior: "smooth" }))
+  }
+  const guidance = selectedSession && <div className="mx-auto max-w-4xl">
+    <SessionGuidance tasks={visibleTasks} artifacts={artifactItems} messages={history.latestMessages}
+      onNavigate={(next, taskId) => {
+        if (taskId && next === "process") return revealTask(taskId)
+        setView(next)
+        if (next === "conversation") requestAnimationFrame(() => composerRef.current?.focus())
+      }} />
+  </div>
+  const jumpToDialogue = dialogueGroups.length > 0 && <button type="button"
+    className="mb-3 text-xs font-semibold text-[var(--primary)]" onClick={() => setView("conversation")}>查看协作消息</button>
+
   return (
     <CodeEditProvider backendUrl={backendUrl} sessionId={selectedSessionId}>
     <ReviewRepairContext.Provider value={{ backendUrl, sessionId: selectedSessionId, revision: artifactRefreshVersion,
@@ -528,7 +548,7 @@ export function WorkspaceShell({
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
             selectedSessionTitle={selectedSession?.title ?? "未选择会话"} taskCount={visibleTasks.length} stages={stages}
-            view={view} onViewChange={setView} artifactCount={artifactItems.length}
+            panes={panes} artifactCount={artifactItems.length}
             onReviewDiff={reviewDiff ? () => {
               setSidebarOpen(false)
               setView("conversation")
@@ -536,66 +556,90 @@ export function WorkspaceShell({
             } : undefined}
             onToggleSidebar={() => setSidebarOpen((open) => !open)} onToggleInspector={() => { if (window.matchMedia("(min-width: 1200px)").matches) inspector.toggleDesktop(); else inspector.toggleMobile() }} />
           {syncError ? <div className="mx-5 mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{syncError}</div> : null}
-          {view === "git" && <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            {selectedSession ? <SessionGit key={selectedSession.id} sessionId={selectedSession.id} backendUrl={backendUrl} archived={!!selectedSession.archivedAt} />
-              : <p className="text-sm">请先选择会话。</p>}
-          </div>}
-          <div hidden={view === "git"} className={view === "git" ? "hidden" : "contents"}>
-          <ConversationScroll sessionId={selectedSessionId} active={view === "conversation"} historical={history.historical} loading={history.loading} messages={visibleMessages}>
-            {selectedSession ? <div className="mx-auto max-w-4xl"><SessionGuidance tasks={visibleTasks} artifacts={artifactItems} messages={history.latestMessages} onNavigate={(next, taskId) => {
-              setView(next)
-              requestAnimationFrame(() => { if (taskId) document.getElementById(`task-${taskId}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); else if (next === "conversation") composerRef.current?.focus() })
-            }} /></div> : null}
-            {dialogueGroups.map(group => <WorkerDialogue key={group.groupId} backendUrl={backendUrl}
-              sessionId={group.sessionId} groupId={group.groupId} title={group.members.values().next().value ?? "动态协作"}
-              onChange={refreshSelectedTasks} />)}
-            <div className="mx-auto max-w-3xl" hidden={view !== "conversation"}>
-              {selectedSession?.archivedAt ? <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs"><span>会话已归档 · 历史保留，不中断任务</span><button type="button" disabled={isPending} onClick={() => handleOrganizeSession(selectedSession.id, { archived: false })} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1">恢复会话</button></div> : null}
-              <ChatThread backendUrl={backendUrl} agents={initialAgents} messages={visibleMessages} history={history} onQuoteMessage={handleQuoteMessage} onRetryGroupSummary={handleRetryGroupSummary} onPinMessage={handlePinMessage} onRegenerateMessage={regeneration.run} actionsPending={isPending || regeneration.pending} selectedSession={selectedSession} taskCount={visibleTasks.length}
-                taskListSlot={<><SessionProgress tasks={visibleTasks} agents={initialAgents} onOpenProcess={() => setView("process")} />{artifactItems.length ? <SessionResults compact artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} /> : null}</>} />
-            </div>
-            <div className="mx-auto max-w-4xl space-y-5" hidden={view !== "process"}>
-              {selectedSession && visibleTasks.length ? (
-                <TaskCardList
-                      onIntegrationChange={refreshSelectedTasks}
-                      showGroupHistory={view === "process"}
-                      compact
-                      agents={initialAgents}
-                      key={selectedSessionId}
-                      artifactRefreshKey={artifactRefreshVersion}
-                      backendUrl={backendUrl}
-                      busy={isPending}
-                      onApproveRun={handleApproveTaskRun}
-                      onArtifactsChange={handleArtifactsChange}
-                      onArtifactError={reportArtifactError}
-                      onCreateDeploy={handleCreateDeployment}
-                      onCreateReview={handleCreateReview}
-                      onCreateRun={handleCreateTaskRun}
-                      onDenyRun={handleDenyTaskRun}
-                      onForceCodexFailure={handleForceCodexFailure}
-                      onInterruptRun={handleInterruptTaskRun}
-                      onOpenPreview={handleOpenPreview}
-                      onApprovePlan={handleApprovePlan}
-                      onRejectPlan={handleRejectPlan}
-                      onRequestClarification={handleRequestPlanClarification}
-                      onRetryRun={handleRetryTaskRun}
-                      onRetryWithFallback={handleRetryTaskRunWithFallback}
-                      onSelectArtifact={selectArtifact}
-                      onStartPreview={handleStartPreview}
-                      onUseArtifactContext={handleUseArtifactContext}
-                      selectedArtifactId={selectedArtifactId}
-                      tasks={visibleTasks}
-                    />
-              ) : <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400">发送需求后，这里会展示任务依赖与执行过程。</div>}
-              <SessionEventTimeline events={selectedSessionId ? eventsBySession[selectedSessionId] ?? [] : []} tasks={visibleTasks} />
-            </div>
-            <div className="mx-auto max-w-3xl" hidden={view !== "results"}>
-              {selectedSession && view === "results" && <SessionSourceArchive key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id} />}
-              <SessionResults artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} />
-            </div>
-          </ConversationScroll>
-          </div>
-          {view !== "git" && selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
+          <WorkspacePanes controller={panes}>
+            {{
+              conversation: (
+                <ConversationScroll sessionId={selectedSessionId} active={visible.includes("conversation")} historical={history.historical} loading={history.loading} messages={visibleMessages}>
+                  {lead === "conversation" && guidance}
+                  {dialogueGroups.map(group => <WorkerDialogue key={group.groupId} backendUrl={backendUrl}
+                    sessionId={group.sessionId} groupId={group.groupId} title={group.members.values().next().value ?? "动态协作"}
+                    onChange={refreshSelectedTasks} />)}
+                  <div className="mx-auto max-w-3xl">
+                    {selectedSession?.archivedAt ? <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs"><span>会话已归档 · 历史保留，不中断任务</span><button type="button" disabled={isPending} onClick={() => handleOrganizeSession(selectedSession.id, { archived: false })} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1">恢复会话</button></div> : null}
+                    <ChatThread backendUrl={backendUrl} agents={initialAgents} messages={visibleMessages} history={history} onQuoteMessage={handleQuoteMessage} onRetryGroupSummary={handleRetryGroupSummary} onPinMessage={handlePinMessage} onRegenerateMessage={regeneration.run} actionsPending={isPending || regeneration.pending} selectedSession={selectedSession} taskCount={visibleTasks.length}
+                      taskListSlot={<><SessionProgress tasks={visibleTasks} agents={initialAgents} onOpenProcess={() => setView("process")} />{artifactItems.length ? <SessionResults compact artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} /> : null}</>} />
+                  </div>
+                </ConversationScroll>
+              ),
+              process: (
+                <div className="min-h-0 flex-1 overflow-auto p-5">
+                  {lead === "process" && <>{guidance}{jumpToDialogue}</>}
+                  <div className="mx-auto max-w-4xl space-y-5">
+                    {selectedSession && visibleTasks.length ? (
+                      <TaskCardList
+                            onIntegrationChange={refreshSelectedTasks}
+                            showGroupHistory={visible.includes("process")}
+                            compact
+                            agents={initialAgents}
+                            key={selectedSessionId}
+                            artifactRefreshKey={artifactRefreshVersion}
+                            backendUrl={backendUrl}
+                            busy={isPending}
+                            onApproveRun={handleApproveTaskRun}
+                            onArtifactsChange={handleArtifactsChange}
+                            onArtifactError={reportArtifactError}
+                            onCreateDeploy={handleCreateDeployment}
+                            onCreateReview={handleCreateReview}
+                            onCreateRun={handleCreateTaskRun}
+                            onDenyRun={handleDenyTaskRun}
+                            onForceCodexFailure={handleForceCodexFailure}
+                            onInterruptRun={handleInterruptTaskRun}
+                            onOpenPreview={handleOpenPreview}
+                            onApprovePlan={handleApprovePlan}
+                            onRejectPlan={handleRejectPlan}
+                            onRequestClarification={handleRequestPlanClarification}
+                            onRetryRun={handleRetryTaskRun}
+                            onRetryWithFallback={handleRetryTaskRunWithFallback}
+                            onSelectArtifact={selectArtifact}
+                            onStartPreview={handleStartPreview}
+                            onUseArtifactContext={handleUseArtifactContext}
+                            selectedArtifactId={selectedArtifactId}
+                            tasks={visibleTasks}
+                          />
+                    ) : <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400">发送需求后，这里会展示任务依赖与执行过程。</div>}
+                    <SessionEventTimeline events={selectedSessionId ? eventsBySession[selectedSessionId] ?? [] : []} tasks={visibleTasks} />
+                  </div>
+                </div>
+              ),
+              results: (
+                <div className="min-h-0 flex-1 overflow-auto p-5">
+                  {lead === "results" && <>{guidance}{jumpToDialogue}</>}
+                  <div className="mx-auto max-w-3xl">
+                    {selectedSession && visible.includes("results") && <SessionSourceArchive key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id} />}
+                    <SessionResults artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} />
+                  </div>
+                </div>
+              ),
+              files: selectedSession && panes.layout.tabs.includes("files") && (
+                <LazyTab key={selectedSession.id} visible={visible.includes("files")}>
+                  <SessionFiles backendUrl={backendUrl} sessionId={selectedSession.id} />
+                </LazyTab>
+              ),
+              monitor: panes.layout.tabs.includes("monitor") && selectedSession && (
+                <BotMonitor key={selectedSession.id} visible={visible.includes("monitor")} sessionId={selectedSession.id} tasks={visibleTasks}
+                  agents={initialAgents} events={eventsBySession[selectedSession.id] ?? []} artifacts={artifactItems}
+                  onTask={revealTask} onDiff={selectArtifact} />
+              ),
+              git: (
+                <div className="min-h-0 flex-1 overflow-auto p-5">
+                  {selectedSession ? (panes.layout.tabs.includes("git") && <LazyTab visible={visible.includes("git")}>
+                    <SessionGit key={selectedSession.id} sessionId={selectedSession.id} backendUrl={backendUrl} archived={!!selectedSession.archivedAt} />
+                  </LazyTab>) : <p className="text-sm">请先选择会话。</p>}
+                </div>
+              ),
+            }}
+          </WorkspacePanes>
+          {panes.layout.tree !== "git" && !(panes.size.width < 560 && panes.layout.active === "git") && selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
