@@ -1,3 +1,4 @@
+import { ParallelJoin } from "./parallel-join"
 import { Disclosure } from "./disclosure"
 
 import { TaskDependencyGraph } from "./task-dependency-graph"
@@ -28,7 +29,9 @@ export function overlappingRuns(tasks: SessionTask[]) {
   return pairs
 }
 
-export function DagSummary({ tasks, agents = [] }: { tasks: SessionTask[]; agents?: AgentContact[] }) {
+export function DagSummary({ tasks, agents = [], backendUrl, fetcher, onChange }: {
+  tasks: SessionTask[]; agents?: AgentContact[]; backendUrl?: string; fetcher?: typeof fetch; onChange?: () => void
+}) {
   const children = (id: string) => tasks.filter((task) => task.dependsOnTaskIds.includes(id))
   const hasFork = tasks.some((task) => children(task.id).length > 1) ||
     tasks.filter((task) => task.dependsOnTaskIds.length === 0).length > 1
@@ -40,6 +43,8 @@ export function DagSummary({ tasks, agents = [] }: { tasks: SessionTask[]; agent
     <section aria-label="DAG execution summary" className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
       <h3 className="font-semibold text-slate-900">任务依赖图 · {hasFork || hasJoin ? "Fork / Join" : "串行依赖链"}</h3>
       <p className="mt-1 text-slate-600">依赖就绪不等于已并发；并行组仅为提示，执行仍受队列、锁、审批和 provider 容量约束。</p>
+      {tasks.filter(t => t.planJson.parallelGroup).map(t => <ParallelJoin key={t.id} anchor={t} tasks={tasks}
+        backendUrl={backendUrl} fetcher={fetcher} onChange={onChange} />)}
       <TaskDependencyGraph tasks={tasks} agents={agents} />
       <Disclosure className="mt-3" summaryClassName="cursor-pointer font-medium text-slate-600" summary={<>依赖与集成详情</>}>
       <ul className="mt-2 grid gap-2">

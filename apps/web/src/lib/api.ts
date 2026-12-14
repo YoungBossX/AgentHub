@@ -397,6 +397,7 @@ export type GroupSummary = {
   evidence?: {
     inputFingerprint: string
     outcome: string
+    integration?: { artifactId: string; mergeCommit: string; targets: { targetId: string; checks: string[] }[] }
     tasks: {
       taskId: string; title: string; displayName: string; mentionAlias?: string; state: string
       runId: string | null; adapterType: string | null; attemptCount: number
@@ -436,6 +437,7 @@ export type SessionTask = {
 }
 
 export type IntegrationDiagnostic = {
+  combinedValidation?: { targetId: string; status: string; checks: string[] }[]
   artifactId: string
   artifactType: string
   status: string

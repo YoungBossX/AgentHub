@@ -25,6 +25,12 @@ describe("group summary receipts", () => {
     expect(screen.getByText(/只读 Diff 快照（非评审修改）/)).toBeTruthy()
     expect(screen.getByText(/本次汇总未运行测试/)).toBeTruthy()
   })
+  it("separates integration checks from the no-tool summary", () => {
+    const integration = { artifactId: "i", mergeCommit: "abc123", targets: [{ targetId: "demo-frontend", checks: ["check", "build", "test"] }] }
+    render(<GroupSummaryCard summary={{ ...receipt, evidence: { ...receipt.evidence!, integration } }} />)
+    expect(screen.getByText(/联合验证通过/).textContent).toContain("check / build / test")
+    expect(screen.getByText(/本次汇总未运行测试/)).toBeTruthy()
+  })
   it("discloses deterministic source and scripted review", () => {
     render(<GroupSummaryCard summary={{ ...receipt, source: "deterministic", interpretation: null, evidence: { ...receipt.evidence!, tasks: [{ ...receipt.evidence!.tasks[0], reviews: [{ artifactId: "review-1", status: "warning", source: "scripted_advisory", summary: "Advisory" }] }] } }} />)
     expect(screen.getByText("确定性执行记录")).toBeTruthy()

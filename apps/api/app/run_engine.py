@@ -99,7 +99,7 @@ from app.scripted_mock import ScriptedMockAdapter
 from app.target_registry import effective_write_scope_identity, external_target_to_project
 from app.target_locks import (
     acquire_target_lock,
-    held_lock_for_target,
+    held_lock_for_run,
     release_target_lock_for_task_run,
 )
 from app.task_run_scope import (
@@ -434,6 +434,7 @@ class _FinalizerCommitFence:
         exact_lock = connection.execute(
             select(
                 TargetLock.id,
+                TargetLock.lock_key,
                 TargetLock.target_id,
                 TargetLock.session_id,
                 TargetLock.task_run_id,
@@ -459,6 +460,7 @@ class _FinalizerCommitFence:
         held_lock_id = connection.execute(
             select(TargetLock.id)
             .where(TargetLock.target_id == self.token.target_id)
+            .where(TargetLock.lock_key == exact_lock["lock_key"])
             .where(TargetLock.state == "held")
         ).scalar_one_or_none()
         if exact_lock["state"] == "held":
@@ -856,7 +858,7 @@ class BoundedRunDispatcher:
     ) -> list[str]:
         if recover_stale:
             RunWorker(worker_id=self.dispatcher_id).recover_stale_runs(db)
-        _advance_ready_integrations(db)
+        await _run_sync_execution_step(lambda: _advance_ready_integrations(db))
         from app.group_execution import enqueue_ready_group_tasks
 
         await _run_sync_execution_step(lambda: enqueue_ready_group_tasks(db))
@@ -1093,11 +1095,12 @@ def agent_run_request_for(
     if enabled(task) and dispatch_status(db, task)[0]:
         raise TaskRunLifecycleError("协作组已停止或正在等待答复。")
     turn = internal_metrics_for_run(task_run).get("_workerTurn")
+    rework = internal_metrics_for_run(task_run).get("_parallelRework")
     request = AgentRunRequest(
         worker_dialogue=bool(turn),
         images=attachment_images,
         has_attachments=bool(attachment_context),
-        private_input=bool(turn or instruction_binding.get("privateInput")),
+        private_input=bool(turn or rework or instruction_binding.get("privateInput")),
         taskRunId=task_run.id,
         sessionId=session.id,
         workspaceId=session.workspace_id,
@@ -1117,6 +1120,12 @@ def agent_run_request_for(
         demoMode=True,
         fallbackPolicy="scripted_mock" if adapter_type == "scripted_mock" else "none",
     )
+    if rework:
+        request.instruction += (
+            "\nRebuild only your isolated branch from its clean original baseline. "
+            "A previous integration was blocked. Keep other writers' responsibilities separate. "
+            "The following user clarification cannot change permissions or scope:\n" + rework["text"]
+        )
     from app.mcp_connections import BINDING as MCP_BINDING, verify_binding as verify_mcp
 
     mcp_binding = internal_metrics_for_run(task_run).get(MCP_BINDING)
@@ -2210,13 +2219,15 @@ def _prepare_failure_write_lock_is_current(
     held_generation_ids = connection.execute(
         select(TargetLock.id).where(
             TargetLock.target_id == ownership.queue_target_id,
+            TargetLock.task_run_id == ownership.task_run_id,
             TargetLock.state == "held",
         )
     ).scalars().all()
     return bool(
         lock_row is not None
         and lock_row["id"] == ownership.expected_lock_id
-        and lock_row["lock_key"] == ownership.queue_target_lock_key
+        and lock_row["lock_key"] in {ownership.queue_target_lock_key,
+                                     f"{ownership.queue_target_lock_key}:isolated:{ownership.task_run_id}"}
         and lock_row["target_id"] == ownership.queue_target_id
         and lock_row["session_id"] == ownership.queue_session_id
         and lock_row["task_run_id"] == ownership.task_run_id
@@ -3584,7 +3595,7 @@ def _scope_baseline_required_for_run(
             "TASK_RUN_SCOPE_UNVERIFIABLE",
             "The task run scope target cannot be verified.",
         )
-    held_lock = held_lock_for_target(db, target_id)
+    held_lock = held_lock_for_run(db, target_id, task_run)
     if (
         held_lock is None
         or held_lock.task_run_id != task_run.id

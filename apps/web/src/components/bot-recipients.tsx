@@ -29,12 +29,17 @@ function supportsDialogue(bots: AgentContact[], modes: Selection) {
   return bots.length >= 2 && bots.some(bot => ["frontend", "backend"].includes(modes[bot.id] ?? bot.role))
 }
 
-export function botContext(agents: AgentContact[], draft: string, modes: Selection, dialogue = false) {
+function supportsParallel(bots: AgentContact[], modes: Selection) {
+  return bots.filter(bot => ["frontend", "backend"].includes(modes[bot.id] ?? bot.role)).length >= 2
+}
+
+export function botContext(agents: AgentContact[], draft: string, modes: Selection, dialogue = false, parallel = false) {
   const entries = selected(agents, draft).map(bot => [
     bot.mentionAlias!, { profileId: bot.id, mode: modes[bot.id] ?? bot.role },
   ])
   const enabled = dialogue && supportsDialogue(selected(agents, draft), modes)
-  return entries.length ? { botBindings: Object.fromEntries(entries), ...(enabled ? { interactiveGroup: true } : {}) } : {}
+  const isolated = parallel && !enabled && supportsParallel(selected(agents, draft), modes)
+  return entries.length ? { botBindings: Object.fromEntries(entries), ...(enabled ? { interactiveGroup: true } : isolated ? { parallelGroup: true } : {}) } : {}
 }
 
 function validTeam(team: Team) {
@@ -43,8 +48,9 @@ function validTeam(team: Team) {
     new Set(team.ids).size === team.ids.length
 }
 
-export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue }: {
+export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue, parallel, onParallel }: {
   workspaceId: string; agents: AgentContact[]; draft: string; group: boolean
+  parallel?: boolean; onParallel?: (enabled: boolean) => void
   dialogue?: boolean; onDialogue?: (enabled: boolean) => void
   modes: Selection; setModes: (value: Selection) => void; onDraft: (value: string) => void
 }) {
@@ -105,6 +111,13 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
         <input type="checkbox" checked={!!dialogue} onChange={e => onDialogue(e.target.checked)} />
         动态协作 · 允许提问和委派（最多 6 个任务）
       </label>}
+      {group && onParallel && supportsParallel(current, modes) && <label className="inline-flex items-center gap-1">
+        <input type="checkbox" checked={!!parallel} onChange={e => onParallel(e.target.checked)} />
+        并行开发 · 独立工作树
+      </label>}
+      {group && parallel && supportsParallel(current, modes) && <p className="w-full text-slate-500">
+        仅限干净的内置 Demo 会话。请写明各 Bot 的独立分工。同一 CLI 依次运行，验证合并结果后更新会话。与动态协作二选一。
+      </p>}
       {multiple.map(bot => <label key={bot.id} className="inline-flex items-center gap-1">@{bot.mentionAlias}
         <select aria-label={"@" + bot.mentionAlias + " 本次执行范围"} className="rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-1"
           value={modes[bot.id] ?? bot.role} onChange={e => setModes({ ...modes, [bot.id]: e.target.value })}>

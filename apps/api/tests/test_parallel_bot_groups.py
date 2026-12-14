@@ -1,0 +1,351 @@
+"""Same-target Bot groups. Only CLI streams are simulated in the offline workflow."""
+import asyncio
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+from sqlmodel import select
+
+from app.claude_code_adapter import ClaudeCodeAdapter
+from app.codex_adapter import CodexAdapter
+from app.group_execution import enqueue_ready_group_tasks
+from app.group_summaries import capture_group_evidence
+from app.models import Artifact, Message, Session, Task, TaskRun, TargetLock
+from app.planning import plan_for_message
+from app.provider_gateway import ProviderHealthResult
+from app.run_engine import BoundedRunDispatcher
+from app.task_runs import retry_task_run
+from test_bot_identities import pair
+from test_codex_adapter import FakeCodexProcess
+from test_group_auto_execution import runtime
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+
+def prepare(source):
+    root = source.parents[2]
+    platform = Path(__file__).resolve().parents[3]
+    for name in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
+        shutil.copyfile(platform / name, root / name)
+    for name in git(platform, "ls-files", "apps/demo").splitlines():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(platform / name, root / name)
+    git(root, "add", ".")
+    git(root, "commit", "-m", "Demo validation fixture")
+    return root
+
+
+def group(db, *, reviewer=False, **options):
+    msg = Message(session_id=db.exec(select(Session)).one().id, sender_type="user",
+                  content_md="@alpha @bravo " + ("@qa " if reviewer else "") + "update the demo app heading and styles independently",
+                  context_json=json.dumps({"parallelGroup": True, "_botMode": "coordinated", **options}))
+    db.add(msg)
+    db.commit()
+    return plan_for_message(db, msg, msg.content_md)
+
+
+def simulate(monkeypatch, mode="pass", expected=2):
+    starts = []
+    both = asyncio.Event()
+
+    class Output(FakeCodexProcess):
+        async def stdout_lines(self):
+            await asyncio.wait_for(both.wait(), timeout=18)
+            async for value in super().stdout_lines():
+                yield value
+
+    class Runner:
+        def __init__(self, codex):
+            self.codex = codex
+
+        def start(self, command, cwd, **kwargs):
+            starts.append((self.codex, cwd))
+            if len(starts) == expected:
+                both.set()
+            src = cwd / "apps/demo/src"
+            if self.codex or mode == "conflict":
+                path = src / "App.tsx"
+                copy = "Alpha" if self.codex else "Bravo"
+                path.write_text(path.read_text(encoding="utf-8").replace("Launchpad", copy), encoding="utf-8")
+            elif mode != "fail" or len(starts) > 2:
+                with (src / "styles.css").open("a", encoding="utf-8") as f:
+                    f.write("\n/* Bravo */\n")
+            answer = {"type": "turn.completed"} if self.codex else {"type": "result", "subtype": "success", "result": "OK"}
+            return Output(stdout=json.dumps(answer) + "\n")
+
+    def health(self, provider):
+        return ProviderHealthResult(provider_id=provider.provider_id, adapter_type=provider.adapter_type,
+                                    status="healthy", available=True, reason="fixture")
+
+    monkeypatch.setattr("app.provider_gateway.ProviderHealthProbe._check_cli_provider", health)
+    monkeypatch.setattr("app.run_engine.CodexAdapter", lambda: CodexAdapter(process_runner=Runner(True)))
+    monkeypatch.setattr("app.run_engine.ClaudeCodeAdapter",
+                        lambda **kw: ClaudeCodeAdapter(process_runner=Runner(False), **kw))
+    return starts
+
+
+def run_group(db):
+    asyncio.run(BoundedRunDispatcher().run_until_idle(db))
+    db.expire_all()
+    runs = db.exec(select(TaskRun).order_by(TaskRun.created_at)).all()
+    print([(r.state, r.error_code) for r in runs])
+    assert not db.exec(select(TargetLock).where(TargetLock.state == "held")).all()
+    return runs
+
+
+def test_same_target_parallel_group(runtime, monkeypatch):
+    db, source = runtime
+    root = prepare(source)
+    pair(db)
+    tasks = group(db)
+    starts = simulate(monkeypatch)
+    assert len(enqueue_ready_group_tasks(db)) == 2, [(t.status, json.loads(t.plan_json).get("scheduler")) for t in tasks]
+    runs = run_group(db)
+    assert len(starts) == 2 and len(set(p for _, p in starts)) == 2
+    assert all(r.state == "completed" for r in runs)
+    assert max(r.started_at for r in runs) < min(r.ended_at for r in runs)
+    assert "Alpha" in (source / "App.tsx").read_text(encoding="utf-8"), json.loads(tasks[-1].plan_json).get("integration")
+    assert "Bravo" in (source / "styles.css").read_text(encoding="utf-8")
+    assert not git(root, "status", "--porcelain")
+    evidence = capture_group_evidence(db, tasks[0].created_by_message_id)
+    assert evidence["outcome"] == "completed"
+    assert evidence["integration"]["mergeCommit"] == git(root, "rev-parse", "HEAD")
+    assert evidence["integration"]["targets"] == [{"targetId": "demo-frontend", "checks": ["check", "build", "test"]}]
+    receipt = db.exec(select(Artifact).where(Artifact.artifact_type == "integration")).one()
+    meta = json.loads(receipt.meta_json)
+    meta["combinedValidation"] = []
+    receipt.meta_json = json.dumps(meta)
+    db.add(receipt)
+    db.commit()
+    from app.dag_integration import integration_for_run
+    assert integration_for_run(db, runs[0]) is None
+    assert capture_group_evidence(db, tasks[0].created_by_message_id) is None
+
+
+@pytest.mark.parametrize("mode", ["conflict", "invalid"])
+def test_blocked_join_never_promotes(runtime, monkeypatch, mode):
+    from app.dag_integration import IntegrationError
+
+    db, source = runtime
+    root = prepare(source)
+    before = git(root, "rev-parse", "HEAD")
+    pair(db)
+    tasks = group(db)
+    starts = simulate(monkeypatch, mode)
+    if mode == "invalid":
+        def reject(*args):
+            raise IntegrationError("Combined checks failed")
+        monkeypatch.setattr("app.dag_integration.validate_combined", reject)
+    runs = run_group(db)
+    assert len(starts) == 2 and all(r.state == "completed" for r in runs)
+    assert git(root, "rev-parse", "HEAD") == before and not git(root, "status", "--porcelain")
+    conflicts = db.exec(select(Artifact).where(Artifact.artifact_type == "conflict")).all()
+    assert len(conflicts) == 1
+    if mode == "conflict":
+        assert "apps/demo/src/App.tsx" in json.loads(conflicts[0].meta_json)["conflictingFiles"]
+    evidence = capture_group_evidence(db, tasks[0].created_by_message_id)
+    assert evidence["outcome"] != "completed" and evidence["tasks"][-1]["errorCode"] == "INTEGRATION_BLOCKED"
+    assert not asyncio.run(BoundedRunDispatcher().run_until_idle(db))
+    if mode == "conflict":
+        from fastapi.testclient import TestClient
+        from app.main import app, get_db
+
+        app.dependency_overrides[get_db] = lambda: db
+        monkeypatch.setattr("app.routes.task_runs.schedule_task_run_execution", lambda *_: None)
+        try:
+            client = TestClient(app)
+            path = f"/tasks/{tasks[1].id}/integration/rework"
+            data = {"previousRunId": runs[1].id, "conflictId": conflicts[0].id, "text": "Only edit styles"}
+            assert client.post(path, json={**data, "conflictId": "stale"}).status_code == 409
+            response = client.post(path, json=data)
+            assert response.status_code == 200, response.text
+            assert client.post(path, json=data).status_code == 409
+        finally:
+            app.dependency_overrides.pop(get_db)
+        reruns = simulate(monkeypatch, expected=1)
+        updated = run_group(db)
+        assert len(reruns) == 1 and reruns[-1][0] is False and len(updated) == 3
+        assert updated[-1].state == "completed"
+        assert capture_group_evidence(db, tasks[0].created_by_message_id)["outcome"] == "completed"
+
+
+def test_retry_only_failed_branch(runtime, monkeypatch):
+    db, source = runtime
+    root = prepare(source)
+    pair(db)
+    first, second = group(db)
+    starts = simulate(monkeypatch, "fail")
+    runs = run_group(db)
+    assert [r.state for r in runs] == ["completed", "failed"]
+    assert not git(root, "status", "--porcelain")
+    previous = runs[1]
+    retried = retry_task_run(db, previous.id)
+    assert retried.worktree_path != previous.worktree_path
+    runs = run_group(db)
+    assert len(starts) == 3 and len([r for r in runs if r.task_id == first.id]) == 1
+    assert runs[-1].state == "completed" and runs[-1].task_id == second.id
+    assert capture_group_evidence(db, first.created_by_message_id)["outcome"] == "completed"
+
+
+def test_parallel_rejects_dirty_baseline_and_mixed_modes(runtime):
+    from app.planning_intents import MentionParseError
+    db, source = runtime
+    pair(db)
+    for flags in ({"interactiveGroup": True}, {"groupExecution": "manual"}):
+        with pytest.raises(MentionParseError):
+            group(db, **flags)
+    (source / "draft.txt").write_text("user work", encoding="utf-8")
+    with pytest.raises(MentionParseError, match="Git"):
+        group(db)
+    assert not db.exec(select(Task)).all()
+    assert (source / "draft.txt").read_text() == "user work"
+
+
+def test_same_provider_keeps_fifo_and_unrelated_lock_blocked(runtime):
+    from app.session_queue import queue_gate_for_task_run
+    from app.target_locks import acquire_target_lock
+    from test_custom_agents import save
+
+    db, _ = runtime
+    for name in ["alpha", "bravo"]:
+        save(db, mention_alias=name)
+    tasks = group(db)
+    ids = enqueue_ready_group_tasks(db)
+    assert len(ids) == 2
+    assert not queue_gate_for_task_run(db, ids[1]).runnable
+    def take(run_id):
+        return acquire_target_lock(db, session_id=tasks[0].session_id, task_run_id=run_id,
+                                   worker_id="test", target_id="demo-frontend", lease_expires_at=None)
+    assert take(ids[0]).acquired
+    assert not take(ids[1]).acquired
+    assert not take("unrelated-writer").acquired
+
+
+def test_review_waits_for_combined_result(runtime, monkeypatch):
+    db, source = runtime
+    prepare(source)
+    pair(db)
+    tasks = group(db, reviewer=True)
+    assert set(json.loads(tasks[-1].depends_on_task_ids)) == {tasks[0].id, tasks[1].id}
+    assert len(enqueue_ready_group_tasks(db)) == 2
+    simulate(monkeypatch)
+    runs = run_group(db)
+    assert len(runs) == 3 and runs[-1].task_id == tasks[-1].id
+    assert runs[-1].started_at > max(r.ended_at for r in runs[:2])
+    from app.native_reviews import capture_native_review_binding
+    binding = capture_native_review_binding(db, runs[-1])
+    refs = binding["handoffDiff"]["parallelSources"]
+    assert [r["taskId"] for r in refs] == [t.id for t in tasks[:2]]
+    assert "Alpha" in binding["handoffPatch"] and "Bravo" in binding["handoffPatch"]
+    assert all(r.state == "completed" for r in runs)
+    assert capture_group_evidence(db, tasks[0].created_by_message_id)["outcome"] == "completed"
+
+
+def test_delayed_scheduler_refresh_cannot_erase_join(runtime):
+    from sqlmodel import Session as DbSession
+    from app.scheduler import apply_scheduler_decision, evaluate_scheduler_readiness
+
+    db, _ = runtime
+    pair(db)
+    anchor = group(db)[-1]
+    with DbSession(db.get_bind()) as stale_db:
+        stale = stale_db.get(Task, anchor.id)
+        decision = evaluate_scheduler_readiness(stale_db, stale)
+        anchor.status = "completed"
+        marker = {"status": "blocked", "artifactId": "conflict"}
+        anchor.plan_json = json.dumps({**json.loads(anchor.plan_json), "integration": marker})
+        db.add(anchor)
+        db.commit()
+        apply_scheduler_decision(stale_db, stale, decision)
+        db.refresh(anchor)
+        assert json.loads(anchor.plan_json).get("integration") == marker
+        assert anchor.status == "completed"
+
+
+def test_parallel_planner_preserves_explicit_independence(runtime, monkeypatch):
+    from app.planner_contracts import planner_conversation_system_prompt
+    from app.planning_intents import MentionParseError
+    from test_group_planning import native_provider
+
+    db, _ = runtime
+    pair(db)
+    def sequential(value):
+        value["planDraft"]["tasks"][1]["dependsOn"] = ["1-frontend-frontend_change"]
+    captured = native_provider(db, monkeypatch, mutate=sequential)
+    with pytest.raises(MentionParseError, match="依赖"):
+        group(db)
+    assignments = captured[0]["explicitGroupAssignments"]
+    assert "independently" in planner_conversation_system_prompt(group_assignments=assignments)
+    assert not db.exec(select(Task)).all()
+
+
+def test_combined_backend_validation():
+    from app.dag_integration import validate_combined
+
+    result, = validate_combined(Path(__file__).resolve().parents[3], {"demo-backend"})
+    assert result["status"] == "passed" and result["checks"] == ["check", "test"]
+
+
+def test_unsupported_validation_backend_rejected_before_dispatch(runtime, monkeypatch):
+    from app.planning_intents import MentionParseError
+    db, _ = runtime
+    pair(db)
+    monkeypatch.setattr("app.validation_policy.resolve_backend_settings", lambda: {"backend": "docker"})
+    with pytest.raises(MentionParseError, match="原生联合验证"):
+        group(db)
+    assert not db.exec(select(Task)).all()
+
+
+def test_tampered_sibling_cannot_overlap(runtime):
+    from app.execution_worktrees import can_overlap_writes
+    db, _ = runtime
+    pair(db)
+    group(db)
+    left, right = [db.get(TaskRun, rid) for rid in enqueue_ready_group_tasks(db)]
+    assert can_overlap_writes(db, left, right)
+    right.worktree_path = left.worktree_path
+    assert not can_overlap_writes(db, left, right)
+    db.rollback()
+
+
+def test_http_retry_join_only_without_restarting_writers(runtime, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app, get_db
+    from app import dag_integration
+
+    db, source = runtime
+    root = prepare(source)
+    base = git(root, "rev-parse", "HEAD")
+    writers = pair(db)
+    path = f"/sessions/{db.exec(select(Session)).one().id}"
+    starts = simulate(monkeypatch)
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
+    monkeypatch.setattr("app.routes.messages.schedule_task_run_execution", lambda *_: None)
+    monkeypatch.setattr("app.routes.task_runs.schedule_task_run_execution", lambda *_: None)
+    client = TestClient(app)
+    response = client.post(path + "/messages", json={
+        "contentMd": "@alpha @bravo update demo app heading and styles independently",
+        "botMode": "coordinated",
+        "context": {"parallelGroup": True, "botBindings": {
+            p.mention_alias: {"profileId": p.id, "mode": "frontend"} for p in writers}},
+    })
+    assert response.status_code == 201, response.text
+    with monkeypatch.context() as unavailable:
+        unavailable.setattr(dag_integration, "validate_combined", lambda *_: [])
+        run_group(db)
+    assert len(starts) == 2 and git(root, "rev-parse", "HEAD") == base
+    tasks = client.get(path + "/tasks").json()
+    anchor = next(t for t in tasks if t["id"] == t["planJson"]["groupAssignment"]["parallel"]["joinId"])
+    assert anchor["planJson"]["integration"]["status"] == "blocked"
+    assert any(r["artifactType"] == "conflict" for r in anchor["integrationArtifacts"])
+    result = client.post("/tasks/" + anchor["id"] + "/integration/retry")
+    assert result.status_code == 200 and result.json()["status"] == "ready"
+    updated = next(t for t in client.get(path + "/tasks").json() if t["id"] == anchor["id"])
+    receipt = next(r for r in updated["integrationArtifacts"] if r["verified"])
+    assert receipt["combinedValidation"][0]["checks"] == ["check", "build", "test"]
+    assert len(db.exec(select(TaskRun)).all()) == len(starts) == 2
+    assert git(root, "rev-parse", "HEAD") == receipt["mergeCommit"] != base

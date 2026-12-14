@@ -28,7 +28,12 @@ export function GroupSummaryCard({ summary, onRetry }: { summary: GroupSummary; 
       </div> : null}
       {summary.state === "completed" ? <p className="whitespace-pre-wrap">{summary.interpretation?.summary ?? "未配置原生协调模型，以下为确定性执行记录。"}</p> : null}
       {summary.interpretation?.nextSteps.length ? <ul className="list-disc pl-5">{summary.interpretation.nextSteps.map((step, index) => <li key={index}>{step}</li>)}</ul> : null}
-      <p className="text-xs text-[var(--text-muted)]">本次汇总未运行测试；评审通过仅表示静态评审结论。</p>
+      {evidence?.integration ? <p className="text-xs text-emerald-700">
+        合并前联合验证通过 · {evidence.integration.mergeCommit.slice(0, 10)} · {evidence.integration.targets.map(t => t.targetId + " " + t.checks.join(" / ")).join(" · ")}
+      </p> : null}
+      {evidence?.tasks.some(task => task.errorCode === "INTEGRATION_BLOCKED") ?
+        <p className="text-xs text-amber-800">合并受阻。请在执行过程查看冲突文件、重试合并或选择一个 Bot 返工。</p> : null}
+      <p className="text-xs text-[var(--text-muted)]">本次汇总未运行测试，评审通过仅表示静态评审结论。</p>
       <Disclosure className="rounded border border-[var(--border)] p-2" summaryClassName="cursor-pointer text-xs font-medium" summary={<>运行与制品依据 · {evidence?.tasks.length ?? 0} 个任务</>}>
 
         <div className="mt-2 space-y-2">

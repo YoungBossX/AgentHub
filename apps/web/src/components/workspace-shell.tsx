@@ -136,6 +136,7 @@ export function WorkspaceShell({
     })
   }, [])
 
+  const [parallelSession, setParallelSession] = useState<string | null>(null)
   const [dialogueSession, setDialogueSession] = useState<string | null>(null)
   const botModes = botScopes.session === selectedSessionId ? botScopes.modes : {}
   const visibleDraft = repairDraft && repairDraft.sessionId !== selectedSessionId ? "" : draft
@@ -431,7 +432,7 @@ export function WorkspaceShell({
         selectedSessionId,
         content,
         fetch,
-        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
+        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
         conversationMode === "direct" ? "direct" : "coordinated",
@@ -454,6 +455,7 @@ export function WorkspaceShell({
       attachments.sent(sessionId, attachmentIds)
       if (selectedSessionIdRef.current === sessionId) setRepairDraft(current => current === repairDraft ? null : current)
       if (selectedSessionIdRef.current === sessionId) setSkillOverride({ sessionId, ids: null })
+      setParallelSession(current => current === sessionId ? null : current)
       setDialogueSession(current => current === sessionId ? null : current)
       if (selectedSessionIdRef.current === sessionId) setBotScopes({ session: sessionId, modes: {} })
       if (selectedSessionIdRef.current === sessionId) setDraft((current) => current.trim() === content ? "" : current)
@@ -546,6 +548,7 @@ export function WorkspaceShell({
             <div className="mx-auto max-w-4xl space-y-5" hidden={view !== "process"}>
               {selectedSession && visibleTasks.length ? (
                 <TaskCardList
+                      onIntegrationChange={refreshSelectedTasks}
                       showGroupHistory={view === "process"}
                       compact
                       agents={initialAgents}
@@ -586,7 +589,14 @@ export function WorkspaceShell({
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
-                dialogue={dialogueSession === selectedSession.id} onDialogue={enabled => setDialogueSession(enabled ? selectedSession.id : null)}
+                dialogue={dialogueSession === selectedSession.id} onDialogue={enabled => {
+                  setDialogueSession(enabled ? selectedSession.id : null)
+                  if (enabled) setParallelSession(null)
+                }}
+                parallel={parallelSession === selectedSession.id} onParallel={enabled => {
+                  setParallelSession(enabled ? selectedSession.id : null)
+                  if (enabled) setDialogueSession(null)
+                }}
                 setModes={modes => setBotScopes({ session: selectedSession.id, modes })} onDraft={setDraft} />
               <MessageComposer
                 inputRef={composerRef}

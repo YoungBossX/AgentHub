@@ -86,6 +86,21 @@ def acquire_target_lock(
             "Target write lock lease is expired.",
         )
 
+    from app.execution_worktrees import (can_overlap_writes, parallel_writer,
+                                         validate_execution_worktree, ExecutionWorktreeError)
+
+    run = db.get(TaskRun, task_run_id)
+    task = db.get(Task, run.task_id) if run else None
+    scoped = task is not None and parallel_writer(task)
+    if scoped:
+        try:
+            binding = validate_execution_worktree(db, run)
+            if binding["targetId"] != target_id or binding["sessionId"] != session_id:
+                raise ExecutionWorktreeError("Parallel lock ownership changed.")
+        except ExecutionWorktreeError as exc:
+            db.rollback()
+            return TargetLockAcquireResult(False, None, None, str(exc))
+        lock_key = f"{lock_key}:isolated:{task_run_id}"
     next_lock_id = new_id()
     released_result = db.execute(
         update(TargetLock)
@@ -108,6 +123,22 @@ def acquire_target_lock(
         )
         .execution_options(synchronize_session=False)
     )
+    # The conditional UPDATE above already owns SQLite's writer reservation,
+    # even on the insert path. Check sibling locks before publishing either
+    # outcome. No separate pre-lock may block a competing lease CAS.
+    for other in db.exec(select(TargetLock).where(
+        TargetLock.target_id == target_id, TargetLock.state == LOCK_HELD,
+        TargetLock.lock_key != lock_key,
+    ).execution_options(populate_existing=True)).all():
+        holder = db.get(TaskRun, other.task_run_id) if other.task_run_id else None
+        if (scoped and holder and other.session_id == session_id
+                and other.lock_key == f"target:{target_id}:write:isolated:{holder.id}"
+                and can_overlap_writes(db, run, holder)):
+            continue
+        blocker = other.task_run_id
+        db.rollback()
+        return TargetLockAcquireResult(False, other, blocker, f"Waiting for target write lock: {target_id}.")
+
     if released_result.rowcount == 1:
         lock = _commit_acquired_target_lock(
             db,
@@ -264,7 +295,7 @@ def release_target_lock_for_task_run(
         result = db.execute(
             update(TargetLock)
             .where(TargetLock.id == expected_lock_id)
-            .where(TargetLock.lock_key == lock_key)
+            .where(TargetLock.lock_key.in_([lock_key, f"{lock_key}:isolated:{task_run_id}"]))
             .where(TargetLock.target_id == target_id)
             .where(TargetLock.session_id == session_id)
             .where(TargetLock.task_run_id == task_run_id)
@@ -336,6 +367,23 @@ def _publish_staged_lock_event(
         publish_task_run_event(db, event)
     except Exception:
         db.rollback()
+
+
+def held_locks_for_target(db: DbSession, target_id: str) -> list[TargetLock]:
+    locks = db.exec(select(TargetLock).where(
+        TargetLock.target_id == target_id, TargetLock.state == LOCK_HELD,
+    ).execution_options(populate_existing=True)).all()
+    return [lock for lock in locks if _lock_lease_is_current(lock, utc_now())]
+
+
+def held_lock_for_run(db: DbSession, target_id: str, run: TaskRun) -> Optional[TargetLock]:
+    from app.execution_worktrees import parallel_writer
+
+    task = db.get(Task, run.task_id)
+    if task and parallel_writer(task):
+        lock = lock_for_key(db, f"{target_lock_key_for_target(target_id)}:isolated:{run.id}")
+        return lock if lock and lock.state == LOCK_HELD and _lock_lease_is_current(lock, utc_now()) else None
+    return held_lock_for_target(db, target_id)
 
 
 def held_lock_for_target(db: DbSession, target_id: str) -> Optional[TargetLock]:

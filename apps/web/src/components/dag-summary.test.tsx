@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { DagSummary, overlappingRuns } from "./dag-summary"
 import type { SessionTask, TaskRun } from "@/lib/api"
 
@@ -105,4 +105,26 @@ describe("DAG summary", () => {
     render(<DagSummary tasks={[node]} />)
     expect(screen.queryByText(/已验证集成/)).toBeNull()
   })
+})
+
+it("ties conflict rework to the selected branch, prior run and conflict", async () => {
+  const tasks = [task("a"), task("b")]
+  const parallel = { writers: ["a", "b"], joinId: "b" }
+  for (const t of tasks) {
+    t.planJson = { parallelGroup: "g", groupAssignment: { parallel }, agentMentionAlias: t.id, integration: { artifactId: "conflict" } }
+    t.taskRuns = [run(t.id, null, null)]
+  }
+  tasks[1].integrationArtifacts = [{ artifactId: "conflict", artifactType: "conflict", status: "blocked",
+    createdAt: "", verified: false, conflictingFiles: ["App.tsx"] }]
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ taskRunId: "new" }))
+  render(<DagSummary tasks={tasks} backendUrl="http://localhost" fetcher={fetcher} />)
+  expect(screen.getByText("合并受阻")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("选择返工分支"), { target: { value: "a" } })
+  fireEvent.change(screen.getByLabelText("修订指令"), { target: { value: "调整样式" } })
+  fireEvent.click(screen.getByRole("button", { name: "仅重做所选分支" }))
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
+  const [url, request] = fetcher.mock.calls[0]
+  expect(url).toBe("http://localhost/tasks/a/integration/rework")
+  expect(JSON.parse(String(request?.body))).toEqual({ previousRunId: "run-a", conflictId: "conflict", text: "调整样式" })
+  expect(new Headers(request?.headers).get("x-agenthub-control")).toBe("local-workspace")
 })

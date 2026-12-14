@@ -10,7 +10,7 @@ from sqlmodel import Session as DbSession, select
 
 from app.execution_worktrees import (
     ExecutionWorktreeError, _git, _repository_identity,
-    requires_integration, validate_execution_worktree,
+    requires_integration, validate_execution_worktree, parallel_group, parallel_writer,
 )
 from app.events import stage_task_run_event
 from app.models import Artifact, Diff, Session, SessionQueueEntry, TargetLock, Task, TaskRun, utc_now
@@ -45,16 +45,30 @@ def latest_run(db: DbSession, task_id: str):
 def _dependencies(db: DbSession, join: Task) -> list[TaskRun]:
     from app.scheduler import dependency_ids_for_task
 
+    # A group without a reviewer still needs a join. Its last writer owns the
+    # integration receipt, not a synthetic worker or a dependency on itself.
+    group = parallel_group(join)
+    if group and join.id != group["joinId"]:
+        return []
+    ids = group["writers"] if group else dependency_ids_for_task(join)
     runs = []
-    for task_id in dependency_ids_for_task(join):
+    for task_id in ids:
         task = db.get(Task, task_id)
         if task is None or task.session_id != join.session_id or task.status != "completed":
             return []
+        if group and (parallel_group(task) != group or not parallel_writer(task)
+                      or task.created_by_message_id != join.created_by_message_id):
+            return []
         run = latest_run(db, task.id)
+        if group and (not run or not requires_integration(run) or run.base_ref != group["base"]):
+            return []
         if run is not None:
             if run.state != "completed":
                 return []
             if requires_integration(run):
+                # Other tasks must not merge a subset of a parallel group.
+                if parallel_writer(task) and not group:
+                    return []
                 runs.append(run)
     return sorted(runs, key=lambda run: (db.get(Task, run.task_id).priority, run.task_id))
 
@@ -169,6 +183,8 @@ def integration_for_run(db: DbSession, run: TaskRun, *, delivery: bool = False):
             join = db.get(Task, metadata["joinTaskId"])
             if join is None or [item.id for item in _dependencies(db, join)] != metadata["sourceRunIds"]:
                 continue
+            if parallel_group(join) and not _verified_group_inputs(db, join, metadata):
+                continue
             for item in metadata.get("inputs", []):
                 diff = db.get(Diff, item["diffId"])
                 if diff is None or hashlib.sha256(diff.patch_text.encode("utf-8")).hexdigest() != item["patchSha256"]:
@@ -184,6 +200,35 @@ def integration_for_run(db: DbSession, run: TaskRun, *, delivery: bool = False):
         except (ExecutionWorktreeError, IntegrationError, KeyError, ValueError):
             continue
     return None
+
+
+def _verified_group_inputs(db: DbSession, join: Task, meta: dict) -> bool:
+    from app.automatic_validation import profile_for_target, required_command_kinds
+    from app.scheduler import target_id_for_task
+
+    group = parallel_group(join)
+    inputs = meta.get("inputs") or []
+    if (meta.get("sourceHead") != group["base"]
+            or [i["taskId"] for i in inputs] != group["writers"]
+            or [i["taskRunId"] for i in inputs] != meta["sourceRunIds"]):
+        return False
+    for item in inputs:
+        diff = db.get(Diff, item["diffId"])
+        artifact = db.get(Artifact, diff.artifact_id) if diff else None
+        if (not artifact or artifact.status != "ready" or artifact.task_run_id != item["taskRunId"]
+                or diff.base_ref != group["base"] or item["baseCommit"] != group["base"]
+                or target_id_for_task(db.get(Task, item["taskId"]), db) != item["targetId"]):
+            return False
+    receipts = meta.get("combinedValidation") or []
+    if [receipt["targetId"] for receipt in receipts] != sorted({i["targetId"] for i in inputs}):
+        return False
+    for receipt in receipts:
+        profile = profile_for_target(receipt["targetId"])
+        if (not profile or receipt["profile"] != profile or receipt["status"] != "passed"
+                or receipt["checks"] != list(required_command_kinds(profile))
+                or not receipt.get("sourceFingerprint") or not receipt.get("policyFingerprint")):
+            return False
+    return True
 
 
 def delivery_worktree_path(db: DbSession, run: TaskRun) -> str:
@@ -247,13 +292,54 @@ def _record_conflict(db, join, session, runs, reason, source_head, *, candidate=
     plan = _json(join.plan_json)
     plan["integration"] = {"status": "blocked", "artifactId": artifact.id, "reason": reason}
     join.plan_json = json.dumps(plan)
-    join.status = "blocked"
+    if not parallel_group(join):
+        join.status = "blocked"
     db.add(join)
     stage_task_run_event(db, task_run_id=runs[-1].id, event_type="artifact.conflict.ready",
                          payload_json=json.dumps({"artifactId": artifact.id, "joinTaskId": join.id, "reason": reason}))
     db.commit()
     db.refresh(artifact)
     return artifact
+
+
+def require_rework(db, task: Task, previous: str, conflict_id: str) -> None:
+    """Check the current conflict under the same writer reservation as run creation."""
+    group = parallel_group(task)
+    if not parallel_writer(task):
+        raise IntegrationError("请选择并行组中的编码分支。")
+    join = db.get(Task, group["joinId"], populate_existing=True)
+    record = db.get(Artifact, conflict_id, populate_existing=True)
+    if (not join or not record or record.artifact_type != "conflict"
+            or _json(join.plan_json).get("integration", {}).get("artifactId") != conflict_id):
+        raise IntegrationError("此冲突已失效，请刷新后重试。")
+    ids = [run.id for run in _dependencies(db, join)]
+    if previous not in ids or _json(record.meta_json).get("sourceRunIds") != ids:
+        raise IntegrationError("该组已重新派发或有新结果。")
+
+
+def validate_combined(path: Path, targets: set[str]) -> list[dict]:
+    import threading
+    from app.automatic_validation import (BACKEND_PROFILE, profile_for_target, validate_copy,
+                                          resolve_backend_settings, required_command_kinds)
+    from app.backend_validation import validate_backend_copy
+
+    if resolve_backend_settings()["backend"] != "native":
+        raise IntegrationError("Parallel integration requires native validation; no backend fallback.")
+    receipts = []
+    for target in sorted(targets):
+        profile = profile_for_target(target)
+        validator = validate_backend_copy if profile == BACKEND_PROFILE else validate_copy
+        result = validator(path, threading.Event())
+        commands = result["commands"]
+        if (result["status"] != "passed" or not profile
+                or tuple(c["kind"] for c in commands) != required_command_kinds(profile)
+                or any(c["status"] != "passed" for c in commands)):
+            raise IntegrationError(f"Combined validation failed for {target}.")
+        receipts.append({"targetId": target, "profile": profile, "status": "passed",
+                         "sourceFingerprint": result["sourceFingerprint"],
+                         "policyFingerprint": result["policyFingerprint"],
+                         "checks": [c["kind"] for c in commands]})
+    return receipts
 
 
 def integrate_join(bind, join_id: str, *, retry: bool = False):
@@ -299,6 +385,11 @@ def integrate_join(bind, join_id: str, *, retry: bool = False):
         inputs = []
         try:
             _assert_idle(db, session.id)
+            group = parallel_group(join)
+            if group and source_head != group["base"] and not (
+                candidate and source_head == _json(candidate.meta_json)["mergeCommit"]
+            ):
+                raise IntegrationError("Parallel group baseline changed; refusing promotion.")
             patches = _patches(db, runs)
             inputs = _source_inputs(patches)
             if candidate is None:
@@ -354,6 +445,30 @@ def integrate_join(bind, join_id: str, *, retry: bool = False):
                     raise IntegrationError("Join evidence changed before promotion.")
             elif _json(candidate.meta_json).get("inputs") != inputs:
                 raise IntegrationError("Prepared integration input evidence changed.")
+            if group:
+                meta = _validate_candidate(session, candidate)
+                targets = {item["targetId"] for item in inputs}
+                # Never hold SQLite's writer reservation during build/tests.
+                path = Path(meta["worktreePath"])
+                db.commit()
+                try:
+                    receipts = validate_combined(path, targets)
+                except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+                    receipts = []
+                db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+                db.refresh(candidate)
+                db.refresh(join)
+                db.refresh(session)
+                if candidate.status == "ready":
+                    return candidate
+                if (candidate.status != "prepared" or _validate_candidate(session, candidate) != meta
+                        or _source_inputs(_patches(db, _dependencies(db, join))) != inputs):
+                    raise IntegrationError("Integration inputs changed during combined validation.")
+                _assert_idle(db, session.id)
+                if not receipts:
+                    raise IntegrationError("Combined validation failed or unavailable. Check the Demo source and validation environment.")
+                meta["combinedValidation"] = receipts
+                candidate.meta_json = json.dumps(meta)
             _promote_candidate(session, candidate)
             candidate.status = "ready"
             candidate.updated_at = utc_now()
@@ -383,8 +498,17 @@ def integrate_ready_joins(db: DbSession, *, session_id: str | None = None) -> li
     from app.scheduler import dependency_ids_for_task
 
     tasks = db.exec(select(Task)).all()
-    join_ids = [task.id for task in tasks if dependency_ids_for_task(task)
-                and task.status != "completed" and (session_id is None or task.session_id == session_id)]
+    join_ids = []
+    for task in tasks:
+        if session_id is not None and task.session_id != session_id:
+            continue
+        group = parallel_group(task)
+        if group:
+            if (group["joinId"] == task.id and task.status == "completed"
+                    and _json(task.plan_json).get("integration", {}).get("status") != "ready"):
+                join_ids.append(task.id)
+        elif dependency_ids_for_task(task) and task.status != "completed":
+            join_ids.append(task.id)
     ready = []
     db.commit()
     for join_id in join_ids:
@@ -399,7 +523,7 @@ def integration_diagnostics(db: DbSession, join: Task, *, records: list[Artifact
     """Read-only UI projection; historical ready records are not current authority."""
     from app.scheduler import dependency_ids_for_task
 
-    if not dependency_ids_for_task(join):
+    if not dependency_ids_for_task(join) and parallel_group(join).get("joinId") != join.id:
         return []
     if records is None:
         records = _records(db, join.id)
@@ -414,7 +538,7 @@ def integration_diagnostics(db: DbSession, join: Task, *, records: list[Artifact
             "verified": verified is not None and verified.id == record.id,
             **{key: value for key, value in _json(record.meta_json).items() if key in {
                 "sourceRunIds", "mergeCommit", "sourceHead", "changedFiles",
-                "conflictingFiles", "reason", "recovery", "inputs",
+                "conflictingFiles", "reason", "recovery", "inputs", "combinedValidation",
             }},
         }
         for record in records

@@ -157,6 +157,23 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
         or row["errorCode"] == "GROUP_PREPARATION_REJECTED" for row in rows
     ):
         return None
+    integration = {}
+    group = plan.get("groupAssignment", {}).get("parallel")
+    if group and all(row["state"] == "completed" for row in rows if row["taskId"] in group["writers"]):
+        from app.dag_integration import integration_for_run, latest_run
+
+        anchor = db.get(Task, group["joinId"])
+        artifact = integration_for_run(db, latest_run(db, anchor.id))
+        if artifact:
+            meta = _json(artifact.meta_json)
+            integration = {"integration": {"artifactId": artifact.id, "mergeCommit": meta["mergeCommit"],
+                "targets": [{"targetId": r["targetId"], "checks": r["checks"]}
+                            for r in meta["combinedValidation"]]}}
+        else:
+            if _json(anchor.plan_json).get("integration", {}).get("status") != "blocked":
+                return None
+            next(row for row in rows if row["taskId"] == anchor.id)["errorCode"] = "INTEGRATION_BLOCKED"
+            missing = True
     errors = any(row["errorCode"] for row in rows)
     if not has_attempt and not errors:
         return None
@@ -168,7 +185,7 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
     outcome = "completed" if complete else "partial_failure" if failures and any(row["state"] == "completed" for row in rows) else "failed" if failures else "awaiting_action"
     evidence = filter_protected_values(redact_process_evidence({"schemaVersion": SUMMARY_SCHEMA, "groupId": group_id,
         "sessionId": plan_message.session_id, "originalRequest": db.get(Message, group_id).content_md[:3000],
-        "outcome": outcome, "tasks": rows, "validation": "not_run",
+        "outcome": outcome, "tasks": rows, "validation": "not_run", **integration,
         "promptSha256": state["policy"]["promptSha256"], "policyFingerprint": _digest(state["policy"])}))
     if len(json.dumps(evidence, ensure_ascii=False)) > 48 * 1024:
         raise ValueError("Group summary evidence exceeds its bounded budget.")

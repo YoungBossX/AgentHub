@@ -89,9 +89,23 @@ def create_explicit_group_tasks(
             pid and profiles[pid].adapter_type in ("codex", "claude_code") for _, pid in writers
         )):
             raise MentionParseError("动态协作需要自动执行和至少一个自定义编码 Bot。")
+        parallel = context.get("parallelGroup") is True
+        if parallel:
+            from app.execution_worktrees import BUILTIN_WRITE_TARGETS, parallel_baseline
+            if interactive or execution != "automatic" or len(writers) < 2 or any(
+                not pid or profiles[pid].adapter_type not in {"codex", "claude_code"}
+                or writer_targets[role].target_id not in BUILTIN_WRITE_TARGETS for role, pid in writers
+            ):
+                raise MentionParseError("并行开发需要至少两个内置 Demo 编码 Bot，不能同时开启动态协作或手动执行。")
+            from app.validation_policy import resolve_backend_settings
+
+            if resolve_backend_settings()["backend"] != "native":
+                raise MentionParseError("并行开发暂仅支持原生联合验证，请先检查验证后端。")
+            base = parallel_baseline(session)
         tasks = []
         write_ids = []
         previous = existing_tasks[-1].id if existing_tasks else None
+        upstream = previous
         assignments = [(role, pid, writer_targets[role]) for role, pid in writers]
         assignments.extend((role, pid, target) for role, pid in reviewers for target in review_targets)
         if len(assignments) > 6:
@@ -128,8 +142,9 @@ def create_explicit_group_tasks(
                 plan.update({"agentProfileId": profile.id, "agentProfileDisplayName": profile.display_name, "agentMentionAlias": profile.mention_alias})
             task.plan_json = json.dumps(plan, separators=(",", ":"))
             dependencies = list(write_ids) if not is_writer else []
-            if previous and previous not in dependencies:
-                dependencies.append(previous)
+            predecessor = upstream if parallel and is_writer else previous
+            if predecessor and predecessor not in dependencies:
+                dependencies.append(predecessor)
             task.depends_on_task_ids = json.dumps(dependencies, separators=(",", ":"))
             agent = _enabled_agent_or_raise(db, "qa" if role == "review" else role)
             validate_agent_selection(db, task, agent, selected_profile=profile_for_draft(profile) if profile else None)
@@ -174,6 +189,9 @@ def create_explicit_group_tasks(
                 raise MentionParseError("Bot 配置在规划期间发生了变化，请重新发送。")
             validate_agent_selection(db, task, agent, selected_profile=profile_for_draft(profile) if profile else None)
 
+        if parallel and any(set(json.loads(t.depends_on_task_ids)).intersection(write_ids)
+                            for t in tasks if t.id in write_ids):
+            raise MentionParseError("规划器要求写任务按依赖执行，请关闭并行开发后重试。")
         specs = []
         keys = {}
         for index, task in enumerate(tasks):
@@ -202,6 +220,8 @@ def create_explicit_group_tasks(
         group = {"id": message.id, "participants": participants, "coordinationSource": native["plannerSource"] if native else "deterministic", "execution": execution}
         reply_id = Message(session_id=message.session_id, sender_type="orchestrator", content_md="").id
         dialogue = {}
+        if parallel:
+            group["parallel"] = {"writers": write_ids, "base": base, "joinId": write_ids[-1]}
         if interactive:
             from app.worker_dialogue import KEY
 
@@ -212,6 +232,8 @@ def create_explicit_group_tasks(
             group["plannerEvidence"] = native
         for index, task in enumerate(tasks):
             plan = json.loads(task.plan_json)
+            if parallel and task.id in write_ids:
+                plan.update(executionMode="isolated_write", parallelGroup=message.id)
             plan.update({"taskGraph": graph, "taskKey": task_key(index, specs[index]), "groupAssignment": group})
             task.plan_json = json.dumps(plan, separators=(",", ":"))
             db.add(task)
@@ -221,11 +243,14 @@ def create_explicit_group_tasks(
             "就绪任务将自动启动；失败、中断或审批阻塞时暂停后续任务，重试成功后继续。"
             if execution == "automatic" else "请依次启动就绪任务。"
         )
+        arrangement = "写任务依次执行，评审等待全部写任务完成，并分别绑定对应目标。"
+        if parallel:
+            arrangement = "独立工作树并行开发，受执行容量限制。合并验证通过后才启动评审。"
         reply = Message(
             id=reply_id,
             session_id=message.session_id, sender_type="orchestrator", sender_id=coordinator.id,
             message_kind="plan", parent_message_id=message.id,
-            content_md=f"已为 {labels} 创建 {len(tasks)} 个任务。{coordination}。写任务依次执行，评审等待全部写任务完成，并分别绑定对应目标。{execution_hint}",
+            content_md=f"已为 {labels} 创建 {len(tasks)} 个任务。{coordination}。{arrangement}{execution_hint}",
             context_json=json.dumps({**dialogue, STATE_KEY: {"schemaVersion": SUMMARY_SCHEMA, "taskIds": [task.id for task in tasks],
                 "policy": summary_policy, "execution": execution, "status": "waiting"}}, ensure_ascii=False),
         )

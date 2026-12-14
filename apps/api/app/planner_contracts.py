@@ -185,6 +185,15 @@ def planner_conversation_system_prompt(agent_system_prompt: object = None, group
         if isinstance(agent_system_prompt, str) and agent_system_prompt.strip()
         else ""
     )
+    parallel = isinstance(group_assignments, list) and any(
+        isinstance(item, dict) and item.get("parallelGroup") is True for item in group_assignments
+    )
+    ordering = (
+        "Writers work independently from the same baseline. Give each alias a distinct scope with "
+        "disjoint edits and no writer-to-writer dependencies. Reviews follow combined validation. "
+        "If the work requires sequential writes, return a clarification. "
+        if parallel else "The server retains serial write/review dependencies. "
+    )
     return preferences + (
         "You are AgentHub's Conversation Router and llm_v1 planning engine. "
         "Return ONLY one JSON object. Do not include Markdown fences, "
@@ -241,8 +250,9 @@ def planner_conversation_system_prompt(agent_system_prompt: object = None, group
             "preserving its role, targetId and intentType. Do not omit, add or replace participants. "
             "At most 6 tasks; review is also a valid role. Do not create a separate orchestrator task "
             "or projectSetup. Keep task risk low or medium and requiresApproval false; otherwise "
-            "return a non-task clarification/refusal. The server retains serial write/review dependencies. "
-            "Validation command entries must exactly match a provided projectAnalyzer checkCommand, "
+            "return a non-task clarification/refusal. "
+            + ordering
+            + "Validation command entries must exactly match a provided projectAnalyzer checkCommand, "
             "testCommand or buildCommand, without explanatory suffixes. Use separate prose for other checks. "
             if group_assignments else
             "Create at most 4 tasks. Use only these roles: orchestrator, frontend, backend, qa. "

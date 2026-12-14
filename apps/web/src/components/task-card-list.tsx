@@ -37,6 +37,7 @@ import {
 } from "../lib/api"
 
 type TaskCardListProps = {
+  onIntegrationChange?: () => void
   showGroupHistory?: boolean
   compact?: boolean
   agents?: AgentContact[]
@@ -72,6 +73,7 @@ type TaskCardListProps = {
 }
 
 export function TaskCardList({
+  onIntegrationChange,
   showGroupHistory = true,
   compact = false,
   agents = [],
@@ -274,7 +276,7 @@ export function TaskCardList({
 
   return (
     <>
-    <DagSummary tasks={tasks} agents={agents} />
+    <DagSummary tasks={tasks} agents={agents} backendUrl={backendUrl} fetcher={fetcher} onChange={onIntegrationChange} />
     <ol className="relative grid gap-3.5 pl-8 before:absolute before:bottom-5 before:left-3 before:top-5 before:w-px before:bg-[var(--border-strong)]">
       {tasks.map((task, index) => {
         const group = groups.get(task.id)

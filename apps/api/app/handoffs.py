@@ -142,7 +142,7 @@ def review_write_dependency(db: DbSession, task: Task, target_id: str | None) ->
     """An explicit group reviewer takes the write dependency for its own target."""
     if not target_id or _json_dict(task.plan_json).get("target") != "explicit_group_review":
         return None
-    # Writers are serialized in plan order. Review the final writer for this target.
+    # Keep the last writer as the primary artifact link, including for parallel reviews.
     for dependency_id in reversed(dependency_ids_for_task(task)):
         dependency = db.get(Task, dependency_id)
         if (dependency is not None and dependency.session_id == task.session_id
@@ -153,8 +153,44 @@ def review_write_dependency(db: DbSession, task: Task, target_id: str | None) ->
 
 
 def review_handoff_diff(db: DbSession, task: Task, dependency: Task) -> tuple[dict[str, Any], Diff] | None:
-    handoff = next((note for note in handoff_context_for_task(db, task)
-                    if note["fromTaskId"] == dependency.id), None)
+    upstream = review_handoff_inputs(db, task, dependency)
+    return (upstream[0], upstream[1][-1]) if upstream else None
+
+
+def review_handoff_inputs(db: DbSession, task: Task, dependency: Task) -> tuple[dict, list[Diff]] | None:
+    from app.dag_integration import integration_for_run, latest_run
+    from app.execution_worktrees import parallel_group
+
+    notes = handoff_context_for_task(db, task)
+    group = parallel_group(task)
+    if not group:
+        single = _review_source(db, notes, dependency.id)
+        return (single[0], [single[1]]) if single else None
+
+    run = latest_run(db, dependency.id)
+    integration = integration_for_run(db, run) if run else None
+    if not integration:
+        return None
+    meta = _json_dict(integration.meta_json)
+    target = target_id_for_task(task, db)
+    refs, diffs = [], []
+    for item in meta["inputs"]:
+        if item["targetId"] != target:
+            continue
+        source = _review_source(db, notes, item["taskId"])
+        if not source or any(source[0][key] != item[key] for key in ("taskRunId", "diffId", "patchSha256")):
+            return None
+        refs.append(source[0])
+        diffs.append(source[1])
+    if not refs or refs[-1]["taskId"] != dependency.id or meta["joinTaskId"] != group["joinId"]:
+        return None
+    return ({**refs[-1], "parallelSources": refs, "integrationArtifactId": integration.id,
+             "mergeCommit": meta["mergeCommit"]}, diffs)
+
+
+def _review_source(db: DbSession, notes: list[dict], task_id: str) -> tuple[dict, Diff] | None:
+    handoff = next((note for note in notes
+                    if note["fromTaskId"] == task_id), None)
     if handoff is None:
         return None
     run_id = handoff["fromTaskRunId"]
@@ -179,7 +215,7 @@ def review_handoff_diff(db: DbSession, task: Task, dependency: Task) -> tuple[di
     files = _json_list(diff.changed_files_json)
     if not files or files != _json_list(version.changed_files_json) or not diff.patch_text.strip():
         return None
-    return ({"handoffArtifactId": handoff["artifactId"], "taskId": dependency.id, "taskRunId": run_id,
+    return ({"handoffArtifactId": handoff["artifactId"], "taskId": task_id, "taskRunId": run_id,
              "artifactId": artifact.id, "versionId": version.id, "version": version.version,
              "diffId": diff.id, "patchSha256": hashlib.sha256(diff.patch_text.encode("utf-8")).hexdigest(),
              "changedFiles": files}, diff)

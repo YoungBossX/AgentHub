@@ -14,17 +14,22 @@ const fixture = [
   'import React, { useState } from "react"',
   'import { createRoot } from "react-dom/client"',
   'import { CustomAgentEditor } from "@/components/custom-agent-editor"',
+  'import { ParallelJoin } from "@/components/parallel-join"',
   'import { WorkerDialogue } from "@/components/worker-dialogue"',
   'import { BotRecipients, botContext } from "@/components/bot-recipients"',
   'const targets = ["frontend","backend"].map(type => ({ targetId:"demo-"+type, name:type, allowedAgents:[type,"review","qa"] }))',
   'const agents = ["alpha","bravo"].map(alias => ({ id:"id-"+alias, displayName:"Designer", mentionAlias:alias, contactType:"custom", status:"available", role:"frontend", supportedModes:["frontend","backend"] }))',
   'function Check() {',
+  '  const [parallel, setParallel] = useState(false)',
+  '  const writers = ["alpha", "bravo"].map(id => ({ id, title:id, createdByMessageId:"g", planJson:{agentMentionAlias:id}, taskRuns:[{id:"run-"+id, state:"completed"}] }))',
+  '  const anchor = {...writers[1], planJson:{groupAssignment:{parallel:{writers:["alpha","bravo"],joinId:"bravo"}},integration:{artifactId:"cf"}},integrationArtifacts:[{artifactType:"conflict",artifactId:"cf",conflictingFiles:["App.tsx"]}]}',
   '  const [dialogue, setDialogue] = useState(false)',
   '  const [modes, setModes] = useState({}), [draft, setDraft] = useState("task")',
   '  return <><CustomAgentEditor backendUrl={location.origin} workspaceId="local" targets={targets} editing={null} onSaved={async()=>{}} onCancel={()=>{}} />',
-  '  <BotRecipients workspaceId="local" agents={agents} draft={draft} group dialogue={dialogue} onDialogue={setDialogue} modes={modes} setModes={setModes} onDraft={setDraft}/>',
+  '  <BotRecipients workspaceId="local" agents={agents} draft={draft} group dialogue={dialogue} onDialogue={setDialogue} parallel={parallel} onParallel={setParallel} modes={modes} setModes={setModes} onDraft={setDraft}/>',
+  '  {parallel && <ParallelJoin anchor={anchor} tasks={writers} backendUrl={location.origin}/>} ',
   '  {dialogue && <WorkerDialogue backendUrl={location.origin} sessionId="s" groupId="g" title="Demo" onChange={()=>{}}/>}',
-  '  <output>{JSON.stringify({draft,...botContext(agents,draft,modes,dialogue)})}</output></>',
+  '  <output>{JSON.stringify({draft,...botContext(agents,draft,modes,dialogue,parallel)})}</output></>',
   '}',
   'createRoot(document.getElementById("root")).render(<Check/>)',
 ].join("\n")
@@ -43,7 +48,7 @@ const browser = await chromium.launch({ channel: process.platform === "win32" ? 
 try {
   const page = await browser.newPage({ serviceWorkers: "block" })
   page.setDefaultTimeout(10000)
-  const errors = [], saved = [], answers = []
+  const errors = [], saved = [], answers = [], reworks = []
   const inbox = {
     revision: 1, stopped: false, waiting: { a: { kind:"question", runId:"r" } },
     tasks: [{ id:"a", alias:"alpha", title:"Demo", writer:true, state:"interrupted", runId:"r" }],
@@ -57,6 +62,10 @@ try {
     if (req.url() === origin + "/workspaces/local/custom-agents" && req.method() === "POST") {
       saved.push(req.postDataJSON())
       return route.fulfill({ status:201, json:{ id:"id-alpha" } })
+    }
+    if (req.url() === origin + "/tasks/alpha/integration/rework" && req.method() === "POST") {
+      reworks.push({ body: req.postDataJSON(), control: req.headers()["x-agenthub-control"] })
+      return route.fulfill({ json:{ taskRunId:"next" } })
     }
     if (req.url() === origin + "/sessions/s/groups/g/dialogue") {
       if (req.method() === "POST") {
@@ -98,6 +107,16 @@ try {
   const result = JSON.parse(await page.locator("output").innerText())
   assert.equal(result.draft, "@alpha @bravo task")
   assert.deepEqual(result.botBindings, { alpha:{ profileId:"id-alpha", mode:"frontend" }, bravo:{ profileId:"id-bravo", mode:"backend" } })
+  const parallel = page.getByLabel(/并行开发 · 独立工作树/)
+  await parallel.check()
+  assert.equal(JSON.parse(await page.locator("output").innerText()).parallelGroup, true)
+  await page.getByText("App.tsx").waitFor()
+  await page.getByLabel("选择返工分支").selectOption("alpha")
+  await page.getByLabel("修订指令").fill("仅修改标题")
+  await click("仅重做所选分支")
+  await page.getByText("修订分支已排队").waitFor()
+  assert.deepEqual(reworks, [{ body:{ previousRunId:"run-alpha", conflictId:"cf", text:"仅修改标题" }, control:"local-workspace" }])
+  await parallel.uncheck()
   await page.getByLabel(/动态协作 · 允许提问/).check()
   assert.equal(JSON.parse(await page.locator("output").innerText()).interactiveGroup, true)
   await page.getByLabel(/等待答复 · 标题用什么/).fill("欢迎")
@@ -106,7 +125,7 @@ try {
   assert.deepEqual(answers, [{ body:{ revision:1, kind:"answer", taskId:"a", runId:"r", text:"欢迎" }, control:"local-workspace" }])
   assert.equal(saved.length, 1)
   assert.deepEqual(errors, [])
-  console.log("Bot configuration, scoped targets, saved group reload independent IDs and worker answer controls passed.")
+  console.log("Bot configuration, scoped targets, saved group reload independent IDs, parallel branch rework and worker answer controls passed.")
 } finally {
   await browser.close()
 }

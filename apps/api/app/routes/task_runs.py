@@ -3,6 +3,7 @@ import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
@@ -44,6 +45,36 @@ from app.task_runs import (
 
 
 router = APIRouter()
+
+
+class ReworkBranch(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+    conflictId: str = Field(min_length=1, max_length=64)
+    previousRunId: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1, max_length=1200, pattern=r"^[^\x00]*$")
+
+
+@router.post("/tasks/{task_id}/integration/rework")
+def rework_branch(task_id: str, action: ReworkBranch, background_tasks: BackgroundTasks,
+                  db: DbSession = Depends(get_db)):
+    from app.execution_worktrees import parallel_writer
+    from app.process_environment import redact_process_evidence
+    from app.planning_intents import _is_unsupported_broad_request, _is_explicit_platform_mode_request
+
+    task = db.get(Task, task_id)
+    if not task or not parallel_writer(task):
+        raise HTTPException(status_code=404, detail="未找到并行分支。")
+    if _is_unsupported_broad_request(action.text.lower()) or _is_explicit_platform_mode_request(action.text):
+        raise HTTPException(status_code=400, detail="修订指令超出目标范围。")
+    try:
+        run = create_task_run(db, task.id, retry_of_run_id=action.previousRunId,
+                              retry_metadata={"_parallelRework": {
+                                  "conflictId": action.conflictId, "text": redact_process_evidence(action.text)}})
+    except TaskRunLifecycleError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    schedule_task_run_execution(background_tasks)
+    return {"taskRunId": run.id}
 
 
 @router.post("/tasks/{task_id}/integration/retry")

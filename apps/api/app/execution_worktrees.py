@@ -81,6 +81,39 @@ def _repository_identity(source: Path) -> tuple[str, Path]:
     return base, common
 
 
+def parallel_baseline(session: Session) -> str:
+    from app.planning_intents import MentionParseError
+
+    try:
+        source = Path(session.worktree_path)
+        base, _ = _repository_identity(source)
+        if _git(source, "status", "--porcelain", "--untracked-files=all"):
+            raise ExecutionWorktreeError("Dirty worktree")
+        return base
+    except ExecutionWorktreeError as exc:
+        raise MentionParseError("并行开发需要干净的 Git 会话工作树，请先处理改动或使用新会话。") from exc
+
+
+def parallel_group(task: Task) -> dict:
+    plan = _object(task.plan_json)
+    group = plan.get("groupAssignment")
+    if (not isinstance(group, dict) or group.get("id") != task.created_by_message_id
+            or plan.get("planner") != "explicit_group_v1"):
+        return {}
+    return group.get("parallel") or {}
+
+
+def parallel_writer(task: Task) -> bool:
+    return isolation_requested(task) and task.id in parallel_group(task).get("writers", [])
+
+
+def parallel_siblings(first: Task, second: Task) -> bool:
+    return (first.id != second.id and first.session_id == second.session_id
+            and first.created_by_message_id == second.created_by_message_id
+            and parallel_writer(first) and parallel_writer(second)
+            and parallel_group(first) == parallel_group(second))
+
+
 def allocate_execution_worktree(
     db: DbSession, *, task: Task, session: Session, run_id: str,
     target_id: Optional[str], access_mode: str, previous_run_id: Optional[str] = None,
@@ -102,6 +135,8 @@ def allocate_execution_worktree(
         base, _ = _repository_identity(source)
         if _git(source, "status", "--porcelain", "--untracked-files=all"):
             raise ExecutionWorktreeError("Session worktree is dirty; retaining serial execution.")
+        if parallel_writer(task) and base != parallel_group(task)["base"]:
+            raise ExecutionWorktreeError("Parallel group baseline changed.")
         if retry_isolated:
             prior = validate_execution_worktree(db, previous)
             if previous.task_id != task.id or prior["baseCommit"] != base:
@@ -109,7 +144,7 @@ def allocate_execution_worktree(
         if destination.exists():
             raise ExecutionWorktreeError("Execution worktree destination already exists.")
     except ExecutionWorktreeError as exc:
-        if retry_isolated:
+        if retry_isolated or parallel_writer(task):
             raise
         return None, str(exc)
 
@@ -168,9 +203,17 @@ def can_overlap_writes(db: DbSession, left: TaskRun, right: TaskRun) -> bool:
         second = validate_execution_worktree(db, right)
     except ExecutionWorktreeError:
         return False
+    a, b = db.get(Task, left.task_id), db.get(Task, right.task_id)
+    siblings = parallel_siblings(a, b)
+    if parallel_writer(a) or parallel_writer(b):
+        if not siblings or first["baseCommit"] != parallel_group(a)["base"]:
+            return False
+        # Native providers have one slot each. Same-provider writers keep FIFO.
+        if _object(left.metrics_json).get("adapterType") == _object(right.metrics_json).get("adapterType"):
+            return False
     return (
         first["sessionId"] == second["sessionId"]
         and first["baseCommit"] == second["baseCommit"]
-        and first["targetId"] != second["targetId"]
+        and (first["targetId"] != second["targetId"] or siblings)
         and first["worktreePath"] != second["worktreePath"]
     )

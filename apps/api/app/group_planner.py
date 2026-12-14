@@ -34,6 +34,7 @@ def apply_native_group_plan(db, message, session, tasks, targets):
             raise LLMPlannerError("Selected custom Planner provider is disabled.")
         return None
 
+    parallel = json.loads(message.context_json).get("parallelGroup") is True
     assignments = []
     for task in tasks:
         plan = json.loads(task.plan_json)
@@ -44,6 +45,7 @@ def apply_native_group_plan(db, message, session, tasks, targets):
             "profileId": plan.get("agentProfileId"),
             "mentionAlias": plan.get("agentMentionAlias", role),
             "readOnly": role in {"qa", "review"},
+            **({"parallelGroup": True} if parallel else {}),
         })
     conversation = create_llm_conversation_outcome(db, message, provider=provider, group_assignments=assignments)
     if conversation.outcome["outcomeType"] != "task_plan":

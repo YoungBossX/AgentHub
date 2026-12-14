@@ -252,6 +252,25 @@ def create_task_run(
     if pending_user_edit(db, session.id):
         db.rollback()
         raise TaskRunLifecycleError("Resolve the interrupted user code edit before starting another run.")
+    from app.execution_worktrees import parallel_writer
+
+    if parallel_writer(task):
+        from app.dag_integration import latest_run, require_rework
+        latest = latest_run(db, task.id)
+        previous = retry_of_run_id or fallback_from_run_id
+        if previous and (not latest or latest.id != previous):
+            db.rollback()
+            raise TaskRunLifecycleError("并行分支已有更新的执行记录。")
+        rework = (retry_metadata or {}).get("_parallelRework")
+        if rework:
+            try:
+                require_rework(db, task, previous, rework["conflictId"])
+            except ValueError as exc:
+                db.rollback()
+                raise TaskRunLifecycleError(str(exc)) from exc
+        elif latest and latest.state not in RETRYABLE_STATES:
+            db.rollback()
+            raise TaskRunLifecycleError("仅可重试当前失败的并行分支。")
     now = utc_now()
     run_id = str(uuid4())
     worktree_path = _worktree_path_for_task(db, task, session)
@@ -967,6 +986,7 @@ def metrics_for_run(task_run: TaskRun) -> dict[str, Any]:
     metrics.pop("skillBinding", None)
     metrics.pop("mcpBinding", None)
     metrics.pop("_workerTurn", None)
+    metrics.pop("_parallelRework", None)
     metrics.pop("_nativeReviewBinding", None)
     metrics.pop("_reviewRepairLaunch", None)
     metrics.pop("_reviewRepairOutput", None)
@@ -1223,9 +1243,9 @@ def capture_task_run_scope_baseline(
                 scope_workspace_id = session.workspace_id
                 scope_target_id = target_id
                 scope_policy_identity = policy_identity
-                from app.target_locks import held_lock_for_target
+                from app.target_locks import held_lock_for_run
 
-                held_lock = held_lock_for_target(db, target_id)
+                held_lock = held_lock_for_run(db, target_id, task_run)
                 acquisition_context = _matching_target_lock_acquisition_context(
                     task_run,
                     task,
@@ -1349,9 +1369,9 @@ def require_task_run_scope_baseline(
         execution_attempt_id=binding["execution_attempt_id"],
     )
     task = db.get(Task, task_run.task_id)
-    from app.target_locks import held_lock_for_target
+    from app.target_locks import held_lock_for_run
 
-    held_lock = held_lock_for_target(db, target_resolution[1])
+    held_lock = held_lock_for_run(db, target_resolution[1], task_run)
     acquisition_context = (
         _matching_target_lock_acquisition_context(
             task_run,
@@ -2346,9 +2366,9 @@ def _task_run_holds_scope_target_lock(
     task = db.get(Task, task_run.task_id)
     if task is None:
         return False
-    from app.target_locks import held_lock_for_target
+    from app.target_locks import held_lock_for_run
 
-    held_lock = held_lock_for_target(db, target_id)
+    held_lock = held_lock_for_run(db, target_id, task_run)
     current_identity = _scope_target_lock_identity(held_lock)
     return (
         held_lock is not None

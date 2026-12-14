@@ -53,3 +53,13 @@ it("opts in only for an explicit group of coding Bots", () => {
   expect(botContext(agents, "@alpha alone", {}, true)).not.toHaveProperty("interactiveGroup")
   expect(botContext(agents, props.draft, {})).not.toHaveProperty("interactiveGroup")
 })
+
+it("binds parallel isolation only to two selected writers and never mixes dialogue", () => {
+  const toggle = vi.fn()
+  render(<BotRecipients {...props} onParallel={toggle} />)
+  fireEvent.click(screen.getByRole("checkbox"))
+  expect(toggle).toHaveBeenCalledWith(true)
+  expect(botContext(agents, props.draft, {}, false, true)).toHaveProperty("parallelGroup", true)
+  expect(botContext(agents, props.draft, {}, true, true)).not.toHaveProperty("parallelGroup")
+  expect(botContext(agents, props.draft, { b: "review" }, false, true)).not.toHaveProperty("parallelGroup")
+})

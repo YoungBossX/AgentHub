@@ -5,11 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from sqlalchemy import update
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
 from app.events import append_task_run_event
-from app.execution_worktrees import requires_integration
+from app.execution_worktrees import requires_integration, parallel_siblings, parallel_writer, can_overlap_writes
 from app.models import Artifact, Diff, Task, TaskRun
 from app.models import Session as AgentHubSession
 from app.models import utc_now
@@ -214,11 +215,26 @@ def evaluate_scheduler_readiness(db: DbSession, task: Task) -> SchedulerDecision
     return evaluate_conflict_readiness(db, task)
 
 
+def _refresh_parallel_writer(db: DbSession, task: Task) -> None:
+    # Sibling finalizers and the join coordinator update different parts of
+    # plan_json. Reserve the SQLite writer before reloading the shared row.
+    db.execute(update(Task).where(Task.id == task.id).values(updated_at=Task.updated_at)
+               .execution_options(synchronize_session=False))
+    db.refresh(task)
+
+
 def apply_scheduler_decision(
     db: DbSession,
     task: Task,
     decision: SchedulerDecision,
 ) -> Task:
+    if parallel_writer(task):
+        previous = (task.status, task.plan_json)
+        _refresh_parallel_writer(db, task)
+        if previous != (task.status, task.plan_json):
+            db.commit()
+            db.refresh(task)
+            return task
     plan = _plan_for_task(task)
     plan["scheduler"] = {
         "state": decision.state,
@@ -375,6 +391,15 @@ def mark_task_run_terminal_scheduler_state(
     adapter_type: str,
     task_run_id: str,
 ) -> Task:
+    if parallel_writer(task):
+        from app.dag_integration import latest_run
+
+        _refresh_parallel_writer(db, task)
+        current = latest_run(db, task.id)
+        if not current or current.id != task_run_id:
+            db.commit()
+            db.refresh(task)
+            return task
     plan = _plan_for_task(task)
     scheduler = dict(plan.get("scheduler") or {})
     scheduler.setdefault("dependencyIds", dependency_ids_for_task(task))
@@ -572,12 +597,19 @@ def active_write_lock_holder_run_ids(
     task: Task,
     target_id: str,
 ) -> list[str]:
-    from app.target_locks import held_lock_for_target
+    from app.target_locks import held_locks_for_target
+    from app.dag_integration import latest_run
 
-    lock = held_lock_for_target(db, target_id)
-    if lock is not None and lock.task_run_id is not None:
-        return [lock.task_run_id]
-    return []
+    blockers = []
+    for lock in held_locks_for_target(db, target_id):
+        holder = db.get(TaskRun, lock.task_run_id) if lock.task_run_id else None
+        if holder and parallel_writer(task):
+            run = latest_run(db, task.id)
+            if run and can_overlap_writes(db, run, holder):
+                continue
+        if lock.task_run_id:
+            blockers.append(lock.task_run_id)
+    return blockers
 
 
 def _evaluate_persisted_queue_readiness(
@@ -632,6 +664,8 @@ def _evaluate_pending_write_queue_readiness(
         .where(SessionQueueEntry.state.notin_({"completed", "failed", "interrupted", "cancelled"}))
         .order_by(SessionQueueEntry.position, SessionQueueEntry.id)
     ).all()
+    if parallel_writer(task):
+        blockers = [entry for entry in blockers if not parallel_siblings(task, db.get(Task, entry.task_id))]
     if not blockers:
         return None
     return SchedulerDecision(
@@ -686,6 +720,9 @@ def _file_overlap_conflict(db: DbSession, task: Task) -> Optional[dict[str, Any]
         if candidate.id in dependency_ids or task.id in dependency_ids_for_task(candidate):
             continue
         if not write_lock_required_for_task(candidate):
+            continue
+        if parallel_siblings(task, candidate):
+            # The queue and physical locks still require two verified allocations.
             continue
         candidate_files = set(_planned_files_for_task(candidate))
         overlap = planned_files.intersection(candidate_files)
