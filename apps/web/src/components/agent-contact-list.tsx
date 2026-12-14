@@ -5,6 +5,7 @@ import { UserRound, Users } from "lucide-react"
 
 import type { AgentContact } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { AgentAvatar } from "./agent-avatar"
 
 type AgentContactListProps = {
   agents: AgentContact[]
@@ -70,9 +71,7 @@ export function AgentContactList({
               type="button"
             >
               <span className="flex min-w-0 items-start gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-[11px] font-bold text-white">
-                  {agent.avatarInitials}
-                </span>
+                <AgentAvatar role={agent.role} customId={agent.contactType === "custom" ? agent.id : undefined} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-slate-950">

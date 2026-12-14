@@ -1,11 +1,12 @@
 import json
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlmodel import Session as DbSession
 from sqlalchemy import func, update
 
 from app.dependencies import get_db
+from app.group_timeline import GroupTimeline, group_timeline
 from app.attachments import bind_message_attachments, metadata_for_messages
 from app.models import Message, Task, utc_now
 from app.models import Session as AgentHubSession
@@ -110,6 +111,18 @@ def regenerate_message(session_id: str, message_id: str, request: MessageRegener
         else:
             finish_request(db, operation_id, failed=False)
     return message_response(db, db.get(Message, operation_id), preview=True)
+
+
+@router.get("/sessions/{session_id}/groups/{group_id}/timeline", response_model=GroupTimeline)
+def read_group_timeline(
+    session_id: str, group_id: str,
+    run_id: str | None = Query(default=None, alias="runId", min_length=1, max_length=128),
+    before: str | None = Query(default=None, min_length=1, max_length=128),
+    limit: int = Query(default=30, ge=1, le=100),
+    db: DbSession = Depends(get_db),
+) -> GroupTimeline:
+    """Inspect latest task status and newest-first, non-consuming coordination history."""
+    return group_timeline(db, session_id, group_id, run_id=run_id, before=before, limit=limit)
 
 
 @router.post("/sessions/{session_id}/groups/{group_id}/summary/retry", response_model=MessageResponse, status_code=201)

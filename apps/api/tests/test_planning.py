@@ -687,7 +687,12 @@ def test_llm_writer_plan_cannot_override_non_write_intent(client, monkeypatch, c
     assert "LLM_ACTION_CONFLICT" in response.json()["intentDecision"]["reasonCodes"]
 
 
-def test_valid_llm_plan_can_resolve_multiple_actions_without_rule_truncation(client, monkeypatch):
+@pytest.mark.parametrize("content", [
+    "把标题改成欢迎，同时把按钮改成登录",
+    "先把标题改成欢迎，按钮也换成登录",
+    "把标题改成欢迎\n按钮换成登录",
+])
+def test_valid_llm_plan_can_resolve_multiple_actions_without_rule_truncation(client, monkeypatch, content):
     seen = []
     class Provider(FakePlannerProvider):
         def create_plan(self, planner_input):
@@ -697,7 +702,6 @@ def test_valid_llm_plan_can_resolve_multiple_actions_without_rule_truncation(cli
     monkeypatch.setattr(messages_module, "schedule_task_run_execution", lambda tasks: None)
     with next(db_from_override()) as db:
         session_id = db.exec(select(Session)).one().id
-    content = "把标题改成欢迎，同时把按钮改成登录"
     response = client.post(f"/sessions/{session_id}/messages", json={"contentMd": content})
     assert response.status_code == 201, response.text
     tasks = client.get(f"/sessions/{session_id}/tasks").json()
@@ -3057,3 +3061,62 @@ class FakePlannerHttpClient:
         timeout: int,
     ) -> dict[str, object]:
         return self.response
+
+
+@pytest.mark.parametrize("content,mode", [
+    ("把标题改成秋招进度，暂时不要动代码", None),
+    ("我没让你把标题改成秋招进度", None),
+    ("@frontend：这次不要把标题改成秋招进度", "direct"),
+    ("@frontend @qa 先不把标题改成秋招进度", "coordinated"),
+    ("@frontend @qa 把标题改成秋招进度，先给方案，别执行", None),
+    ("@frontend 把标题改成上一次那个", "direct"),
+    ("等我确认后再把标题改成秋招进度", None),
+    ("『@frontend 把标题改成秋招进度』", None),
+    ("把标题改成秋招进度是否合适？", None),
+    ("把标题改成秋招进度，先给方案，别执行", "coordinated"),
+])
+def test_chinese_non_write_boundary_even_with_writer_plan(client, monkeypatch, content, mode):
+    monkeypatch.setattr(planning_module, "resolve_planner_provider",
+                        lambda *args, **kwargs: FakePlannerProvider(_intent_test_writer_plan()))
+    monkeypatch.setattr("app.group_planner.resolve_planner_provider",
+                        lambda *args, **kwargs: pytest.fail("No group execution requested"))
+    monkeypatch.setattr(messages_module, "schedule_task_run_execution", lambda tasks: pytest.fail("Unexpected execution"))
+    with next(db_from_override()) as db:
+        session_id = db.exec(select(Session)).one().id
+    path = f"/sessions/{session_id}/messages"
+    response = client.post(path, json={"contentMd": content, "botMode": mode,
+                                     "context": {"_intentDecision": {"route": "continue"}}})
+    assert response.status_code == 201, response.text
+    assert response.json()["intentDecision"]["route"] in {"reply", "clarify"}
+    assert client.get(f"/sessions/{session_id}/tasks").json() == []
+    with next(db_from_override()) as db:
+        assert db.exec(select(TaskRun)).all() == []
+
+
+@pytest.mark.parametrize("prefix,mode", [
+    ("", None), ("@frontend ", "direct"), ("@frontend @qa ", "coordinated"),
+])
+@pytest.mark.parametrize("body", [
+    "不要改标题，只把按钮改成继续",
+    "先给方案，不要改标题，然后把按钮改成继续",
+    "把按钮改成继续，标题不要改",
+])
+def test_mixed_negation_stops_before_any_writer_plan(client, monkeypatch, prefix, mode, body):
+    attempted = []
+
+    def conflicting_writer(*args, **kwargs):
+        attempted.append(True)
+        return FakePlannerProvider(_intent_test_writer_plan())
+
+    monkeypatch.setattr(planning_module, "resolve_planner_provider", conflicting_writer)
+    monkeypatch.setattr("app.group_planner.resolve_planner_provider", conflicting_writer)
+    monkeypatch.setattr(messages_module, "schedule_task_run_execution", lambda tasks: pytest.fail("Unexpected execution"))
+    with next(db_from_override()) as db:
+        session_id = db.exec(select(Session)).one().id
+    response = client.post(f"/sessions/{session_id}/messages", json={"contentMd": prefix + body, "botMode": mode})
+    assert response.status_code == 201, response.text
+    assert response.json()["intentDecision"]["route"] == "clarify"
+    assert response.json()["intentDecision"]["reasonCodes"] == ["NEGATED_MIXED_REQUEST"]
+    assert not attempted
+    with next(db_from_override()) as db:
+        assert db.exec(select(Task)).all() == db.exec(select(TaskRun)).all() == []

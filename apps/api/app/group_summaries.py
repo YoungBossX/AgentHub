@@ -117,9 +117,17 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
                 else:
                     review = db.exec(select(Review).where(Review.artifact_id == artifact.id)).first()
                     reviewed = db.get(Artifact, review.reviewed_diff_artifact_id) if review else None
-                    if not review or artifact.status not in {"passed", "warning", "failed"} or not reviewed or reviewed.task_run_id != run.id or reviewed.artifact_type != "diff" or reviewed.status != "ready":
+                    if not review or artifact.status not in {"passed", "warning", "failed"} or not reviewed or reviewed.artifact_type != "diff" or reviewed.status != "ready":
                         continue
                     meta = _json(artifact.meta_json)
+                    if reviewed.task_run_id != run.id:
+                        from app.handoffs import review_handoff_diff, review_write_dependency
+
+                        dependency = review_write_dependency(db, task, plan.get("targetId"))
+                        current = review_handoff_diff(db, task, dependency) if dependency else None
+                        receipt = (meta.get("nativeReceipt") or {}).get("handoffDiff")
+                        if current is None or receipt != current[0] or current[1].artifact_id != reviewed.id:
+                            continue
                     row["reviews"].append({"artifactId": artifact.id, "reviewedDiffArtifactId": reviewed.id,
                                            "status": review.status, "riskLevel": review.risk_level,
                                            "adapterType": review.adapter_type,

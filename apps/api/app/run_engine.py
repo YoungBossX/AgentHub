@@ -110,6 +110,8 @@ from app.task_run_scope import (
 from app.task_runs import (
     ACTIVE_STATES,
     DEFAULT_LEASE_SECONDS,
+    GROUP_DISPATCH_PREFIX,
+    GROUP_RECEIVER_PREFIX,
     TaskRunLifecycleError,
     adapter_type_for_run,
     capture_task_run_scope_baseline,
@@ -121,6 +123,7 @@ from app.task_runs import (
     metrics_for_run,
     persist_task_run_execution_access_binding,
     release_task_run_claim,
+    receive_group_dispatch,
     refresh_task_run_heartbeat,
     require_task_run_artifact_scope_passed,
     require_task_run_execution_access_mode,
@@ -137,8 +140,7 @@ _provider_health_probe = ProviderHealthProbe()
 _provider_capacity_limiter = ProviderConcurrencyLimiter()
 DEFAULT_RUN_WORKER_ID_PREFIX = "worker"
 DEFAULT_DISPATCH_CONCURRENCY = 2
-AUTO_PIPELINE_PLANNERS = _pipeline.AUTO_PIPELINE_PLANNERS
-GENERATED_REVIEW_PLANNERS = _pipeline.GENERATED_REVIEW_PLANNERS
+ADAPTER_PREPARATION_TIMEOUT_SECONDS = 120
 EXECUTION_LEASE_RENEWAL_INTERVAL_SECONDS = DEFAULT_LEASE_SECONDS / 3
 _SyncResult = TypeVar("_SyncResult")
 
@@ -903,6 +905,8 @@ class BoundedRunDispatcher:
         *,
         excluded_task_run_ids: set[str],
     ) -> list[DispatchClaim]:
+        from app.group_execution import automatic_group_task
+
         claims: list[DispatchClaim] = []
         db.expire_all()
         for task_run in queued_task_runs(db):
@@ -928,7 +932,11 @@ class BoundedRunDispatcher:
             queue_decision = queue_gate_for_task_run(db, task_run.id)
             if not queue_decision.runnable:
                 continue
-            worker_id = f"{self.dispatcher_id}:slot:{len(claims) + 1}"
+            worker_id = (
+                GROUP_DISPATCH_PREFIX + str(uuid4())
+                if automatic_group_task(task) and self._executor is _execute_dispatch_claim
+                else f"{self.dispatcher_id}:slot:{len(claims) + 1}"
+            )
             try:
                 claimed = claim_task_run_for_worker(
                     db,
@@ -976,6 +984,7 @@ class RunWorker:
             db,
             reason=reason,
             exclude_target_lock_holders=True,
+            preserve_undelivered_groups=True,
         )
         recovered_entries = recover_queue_entries(db)
         return {
@@ -986,10 +995,6 @@ class RunWorker:
             "recoveredQueueEntryIds": [entry.id for entry in recovered_entries],
             "recoveredLockKeys": [lock.lock_key for lock in recovered_locks],
         }
-
-
-def next_queued_task_run(db: DbSession) -> Optional[TaskRun]:
-    return queued_task_runs(db)[0] if queued_task_runs(db) else None
 
 
 def queued_task_runs(db: DbSession) -> list[TaskRun]:
@@ -1712,6 +1717,7 @@ async def _launch_adapter_at_final_execution_boundary(
     token: _ExecutionLeaseToken,
     *,
     supervisor_ownership_guard: Callable[[], bool],
+    on_adapter_start: Optional[Callable[[], None]] = None,
 ) -> AdapterRun:
     boundary_verified = False
     try:
@@ -1756,6 +1762,8 @@ async def _launch_adapter_at_final_execution_boundary(
         if request.mcp_tools:
             from app.mcp_gateway import issue_token
             request.mcp_token = issue_token(db, current_run, internal_metrics_for_run(current_run)["mcpBinding"])
+        if on_adapter_start is not None:
+            on_adapter_start()
         adapter_run = await adapter.createRun(request)
         if supervisor_ownership_guard() and _final_launch_token_matches(db, snapshot, token):
             from app.skill_runtime import record_loaded
@@ -1785,6 +1793,7 @@ class _ExecutionAccessBindingAdapter(AgentAdapter):
         expected_launch_snapshot: Optional[_RequestLaunchSnapshot] = None,
         on_execution_bound: Optional[Callable[[_ExecutionLeaseToken], None]] = None,
         supervisor_ownership_guard: Optional[Callable[[], bool]] = None,
+        on_adapter_start: Optional[Callable[[], None]] = None,
     ) -> None:
         self._db = db
         self._task_run_id = task_run_id
@@ -1794,6 +1803,7 @@ class _ExecutionAccessBindingAdapter(AgentAdapter):
         self._on_execution_bound = on_execution_bound
         self._launch_reservation = launch_reservation
         self._supervisor_ownership_guard = supervisor_ownership_guard
+        self._on_adapter_start = on_adapter_start
 
     def getCapabilities(self) -> AdapterCapabilities:
         if self._expected_capabilities is not None:
@@ -1908,6 +1918,7 @@ class _ExecutionAccessBindingAdapter(AgentAdapter):
                 final_launch_snapshot,
                 token,
                 supervisor_ownership_guard=self._supervisor_ownership_guard,
+                on_adapter_start=self._on_adapter_start,
             )
 
         current, run = await self._launch_reservation(bind_and_launch)
@@ -2253,6 +2264,31 @@ def _prepare_failure_ownership_matches(
     )
 
 
+def _owns_preparation_timeout(
+    db: DbSession,
+    task_run: TaskRun,
+    ownership: Optional[_PrepareFailureOwnershipSnapshot],
+) -> bool:
+    if ownership is None:
+        return False
+    # Trusted preparation may already have persisted context and a scope
+    # baseline. Their receipt fields can advance while the owner stays fixed.
+    current_receipt = replace(
+        ownership,
+        task_run_metrics_json=task_run.metrics_json,
+        task_run_updated_at=task_run.updated_at,
+    )
+    return _prepare_failure_ownership_matches(
+        task_run,
+        db.get(SessionQueueEntry, ownership.queue_entry_id),
+        current_receipt,
+        lease_is_current=(
+            task_run.lease_expires_at is not None and task_run.lease_expires_at > utc_now()
+        ),
+        write_lock_is_current=_prepare_failure_write_lock_is_current(db, ownership),
+    )
+
+
 async def execute_task_run(
     db: DbSession,
     task_run: TaskRun,
@@ -2380,6 +2416,27 @@ async def execute_task_run(
         from app.requirement_validation import requirement_contract as contract_for_plan
         frozen_requirement_contract = contract_for_plan(request.plan_context)
         binding_launch_started = False
+        adapter_started = False
+        runtime_timeout = (
+            max_runtime_seconds
+            if max_runtime_seconds is not None
+            else capabilities.max_runtime_sec
+        )
+        loop = asyncio.get_running_loop()
+        preparation_deadline = loop.time() + ADAPTER_PREPARATION_TIMEOUT_SECONDS
+        deadline = asyncio.timeout_at(preparation_deadline)
+
+        def start_adapter_runtime() -> None:
+            nonlocal adapter_started
+            now = loop.time()
+            if deadline.expired() or now >= preparation_deadline:
+                raise asyncio.TimeoutError
+            # The adapter clock starts after trusted scope and ownership checks.
+            deadline.reschedule(now + runtime_timeout if runtime_timeout is not None else None)
+            adapter_started = True
+            if runtime_timeout is not None and runtime_timeout <= 0:
+                raise asyncio.TimeoutError
+
         try:
             async def reserve_binding_launch(operation):
                 async def run_started_operation():
@@ -2403,6 +2460,7 @@ async def execute_task_run(
                 supervisor_ownership_guard=lambda: supervisor.is_current(
                     supervised_run
                 ),
+                on_adapter_start=start_adapter_runtime,
             )
 
             def bind_adapter_run(run: AdapterRun) -> None:
@@ -2442,14 +2500,7 @@ async def execute_task_run(
                 task_run_id=task_run.id,
                 expected_supervised_run=supervised_run,
             )
-            runtime_timeout = (
-                max_runtime_seconds
-                if max_runtime_seconds is not None
-                else capabilities.max_runtime_sec
-            )
-            if runtime_timeout is not None:
-                await asyncio.wait_for(guarded_stream, timeout=runtime_timeout)
-            else:
+            async with deadline:
                 await guarded_stream
         except TaskRunScopeError as exc:
             stale_before_launch = bool(
@@ -2477,14 +2528,34 @@ async def execute_task_run(
                         error_message=exc.message,
                     )
         except asyncio.TimeoutError:
-            transition_task_run(
-                db,
-                task_run.id,
-                "failed",
-                payload={"reason": "TaskRun exceeded max runtime."},
-                error_code="TASK_RUN_TIMEOUT",
-                error_message="TaskRun exceeded its maximum runtime.",
+            error_code = "TASK_RUN_TIMEOUT" if adapter_started else "TASK_RUN_PREPARATION_TIMEOUT"
+            message = (
+                "TaskRun exceeded its maximum runtime."
+                if adapter_started
+                else "TaskRun exceeded its adapter preparation deadline."
             )
+
+            def fail_current_timeout() -> None:
+                db.rollback()
+                try:
+                    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+                    db.expire_all()
+                    owns_run = (
+                        lease_controller.owns_current_execution(db)
+                        if lease_controller._token is not None
+                        else _owns_preparation_timeout(db, task_run, prepare_failure_ownership)
+                    )
+                    if owns_run:
+                        transition_task_run(
+                            db, task_run_id, "failed",
+                            payload={"reason": message},
+                            error_code=error_code,
+                            error_message=message,
+                        )
+                finally:
+                    db.rollback()
+
+            supervisor.run_if_current(supervised_run, fail_current_timeout)
         db.refresh(task_run)
         try:
             if task_run.state == "collecting_diff":
@@ -3223,29 +3294,6 @@ def _maybe_auto_preview_and_mock_deploy(db: DbSession, task_run: TaskRun) -> Non
     )
 
 
-_is_auto_pipeline_task = _pipeline._is_auto_pipeline_task
-
-
-_has_task_run = _pipeline._has_task_run
-
-
-async def _background_execute_task_run(
-    task_run_id: str,
-    adapter_type: str,
-) -> None:
-    from app.db import engine as db_engine
-
-    with DbSession(db_engine) as db:
-        await execute_task_run_background(db, task_run_id, adapter_type)
-
-
-async def _background_run_worker_once() -> None:
-    from app.db import engine as db_engine
-
-    with DbSession(db_engine) as db:
-        await RunWorker().run_once(db)
-
-
 async def _background_dispatch_queued_task_runs() -> None:
     from app.db import engine as db_engine
 
@@ -3255,12 +3303,31 @@ async def _background_dispatch_queued_task_runs() -> None:
 
 async def _execute_dispatch_claim(bind: Any, claim: DispatchClaim) -> bool:
     with DbSession(bind) as db:
-        return await execute_task_run_background(
+        worker_id = claim.worker_id
+        received = worker_id.startswith(GROUP_DISPATCH_PREFIX)
+        if received:
+            worker_id = receive_group_dispatch(db, claim.task_run_id, worker_id, claim.adapter_type)
+            if worker_id is None:
+                return False
+        else:
+            # Direct and manual jobs keep their original ownership protocol.
+            # A delayed delivery must not claim a replacement or revive a stop.
+            run = db.get(TaskRun, claim.task_run_id)
+            if (run is None or run.state != "queued" or run.runner_id != worker_id
+                    or run.lease_expires_at is None or run.lease_expires_at <= utc_now()):
+                return False
+        started = await execute_task_run_background(
             db,
             claim.task_run_id,
             claim.adapter_type,
-            worker_id=claim.worker_id,
+            worker_id=worker_id,
         )
+        if received and not started:
+            release_task_run_claim(
+                db, claim.task_run_id, worker_id=worker_id,
+                reason="Received group dispatch did not pass the execution gate.",
+            )
+        return started
 
 
 async def execute_task_run_background(
@@ -3273,6 +3340,11 @@ async def execute_task_run_background(
     worker_id = worker_id or _new_worker_id()
     task_run = db.get(TaskRun, task_run_id)
     if task_run is None:
+        return False
+    if worker_id.startswith(GROUP_RECEIVER_PREFIX) and (
+        task_run.state != "queued" or task_run.runner_id != worker_id
+        or task_run.lease_expires_at is None or task_run.lease_expires_at <= utc_now()
+    ):
         return False
     try:
         if task_run.state == "queued":

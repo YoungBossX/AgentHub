@@ -1,5 +1,6 @@
 "use client"
 
+import { GroupHistory, indexedGroups } from "./group-history"
 import { Disclosure } from "./disclosure"
 
 import { type ReactNode, useEffect, useMemo, useState } from "react"
@@ -42,6 +43,7 @@ function customAgentName(task: SessionTask): string | null {
 }
 
 type TaskCardListProps = {
+  showGroupHistory?: boolean
   compact?: boolean
   agents?: AgentContact[]
   tasks: SessionTask[]
@@ -76,6 +78,7 @@ type TaskCardListProps = {
 }
 
 export function TaskCardList({
+  showGroupHistory = true,
   compact = false,
   agents = [],
   tasks,
@@ -270,6 +273,7 @@ export function TaskCardList({
     }
   }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds, onArtifactError])
 
+  const groups = useMemo(() => indexedGroups(tasks), [tasks])
   if (tasks.length === 0) {
     return null
   }
@@ -279,6 +283,7 @@ export function TaskCardList({
     <DagSummary tasks={tasks} agents={agents} />
     <ol className="relative grid gap-3.5 pl-8 before:absolute before:bottom-5 before:left-3 before:top-5 before:w-px before:bg-[var(--border-strong)]">
       {tasks.map((task, index) => {
+        const group = groups.get(task.id)
         const latestRun = task.taskRuns[task.taskRuns.length - 1] ?? null
         const taskDiffs = task.taskRuns.flatMap((taskRun) => diffsByRunId[taskRun.id] ?? [])
         const taskDeployments = task.taskRuns.flatMap(
@@ -368,6 +373,9 @@ export function TaskCardList({
                 }
               />
               <SchedulerSummary scheduler={scheduler} />
+              {group && backendUrl && showGroupHistory ? <GroupHistory
+                key={JSON.stringify([backendUrl, group.sessionId, group.groupId, group.coordinatorMessageId, group.execution, ...group.members.keys()])}
+                backendUrl={backendUrl} group={group} fetcher={fetcher} /> : null}
               <ArtifactChips
                 deployments={taskDeployments}
                 diffs={taskDiffs}

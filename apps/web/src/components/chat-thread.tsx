@@ -3,7 +3,7 @@
 import { Disclosure } from "./disclosure"
 
 import { type ReactNode } from "react"
-import { Bot, Quote, Pin, PinOff, RefreshCw } from "lucide-react"
+import { Quote, Pin, PinOff, RefreshCw } from "lucide-react"
 
 import type { AgentContact, ChatMessage, WorkspaceSession } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -16,6 +16,7 @@ import { LongMessageContent } from "./long-message-content"
 import { HISTORY_WINDOW_SIZE } from "@/lib/message-history-api"
 import type { useMessageHistory } from "./use-message-history"
 import { MessageRegeneration, RegenerationLineage } from "./message-regeneration"
+import { AgentAvatar } from "./agent-avatar"
 
 type ChatThreadProps = {
   history?: ReturnType<typeof useMessageHistory>
@@ -49,6 +50,7 @@ export function ChatThread({
   const visible = messages.slice(-HISTORY_WINDOW_SIZE)
   const pins = (history?.pins ?? visible.filter(message => message.pinnedAt)).slice(0, 16)
   const pinnedTotal = history?.pinnedTotal ?? visible.filter(message => message.pinnedAt).length
+  const coordinator = agents.find((agent) => agent.role === "orchestrator")
   return (
     <section
       className="min-w-0"
@@ -70,12 +72,10 @@ export function ChatThread({
         {selectedSession && visible.length === 0 && !history?.loading ? (
           <div className="rounded-lg border border-[var(--border)] bg-white p-5 shadow-sm">
             <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]">
-                <Bot aria-hidden="true" size={16} />
-              </span>
+              <AgentAvatar role="orchestrator" customId={coordinator?.contactType === "custom" ? coordinator.id : undefined} />
               <div>
                 <p className="text-sm font-semibold text-slate-950">
-                  {agents.find((agent) => agent.role === "orchestrator")?.displayName ?? "@orchestrator"}
+                  {coordinator?.displayName ?? "@orchestrator"}
                 </p>
                 <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
                   {taskCount > 0 ? "本会话已有执行记录。查看协作计划与成果，或发送消息继续修改。" : "描述你想构建的应用，或 @ 一位 Agent 开始协作。你可以随时查看执行过程，检查成果，再继续修改。"}
@@ -90,7 +90,7 @@ export function ChatThread({
             onRegenerateMessage={onRegenerateMessage}
             backendUrl={backendUrl}
             message={message}
-            agent={agents.find((agent) => agent.id === message.senderId || (message.senderType === "orchestrator" && agent.role === "orchestrator"))}
+            agent={agents.find((agent) => agent.id === message.senderId) ?? (message.senderType === "orchestrator" ? coordinator : undefined)}
             key={message.id}
             onQuoteMessage={onQuoteMessage}
             onRetryGroupSummary={onRetryGroupSummary}
@@ -131,9 +131,8 @@ function MessageBubble({
   return (
     <article id={`message-${message.id}`} className={cn("flex min-w-0 scroll-mt-28 gap-3", isUser ? "justify-end" : "justify-start")}>
       {!isUser ? (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
-          <Bot aria-hidden="true" size={16} />
-        </span>
+        <AgentAvatar role={agent?.role ?? (message.senderType === "orchestrator" ? "orchestrator" : undefined)}
+          customId={agent?.contactType === "custom" ? agent.id : undefined} />
       ) : null}
       <div
         className={cn(

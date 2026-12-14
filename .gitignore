@@ -155,6 +155,7 @@ docs/images/showcase/*
 !docs/parallel-dag-freeze-review.md
 !docs/evidence/
 docs/evidence/*
+!docs/evidence/current-diff-handoff.json
 !docs/evidence/native-qa-evaluation/
 docs/evidence/native-qa-evaluation/*
 !docs/evidence/native-qa-evaluation/*.json

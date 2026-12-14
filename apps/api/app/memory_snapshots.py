@@ -361,10 +361,6 @@ def memory_snapshot_metadata(snapshot: MemorySnapshot | None) -> dict[str, Any]:
     }
 
 
-def context_pack_hash_for_snapshot(snapshot: MemorySnapshot | None) -> str | None:
-    return snapshot.context_pack_hash if snapshot is not None else None
-
-
 def _active_task_run_ids(db: DbSession, session_id: str) -> list[str]:
     tasks = db.exec(select(Task).where(Task.session_id == session_id)).all()
     task_ids = [task.id for task in tasks]

@@ -111,7 +111,7 @@ def test_comma_introduction_preserves_single_copy_change(content):
     ('In the demo app, review the code and change title to Hello', "unknown", "planner"),
     ('In the demo app, change title to', "clarification", "clarify"),
     ('"In the demo app, change title to Hello"', "clarification", "clarify"),
-    ('Do not change the demo app, add a phone input field', "unknown", "planner"),
+    ('Do not change the demo app, add a phone input field', "clarification", "clarify"),
 ])
 def test_comma_introduction_cannot_hide_other_request_boundaries(content, request_type, route):
     decision = recognize_intent(content)
@@ -137,3 +137,74 @@ def test_llm_plan_does_not_reuse_rule_slots_for_different_tasks():
         "outcomeType": "task_plan", "planDraft": {"tasks": [{"role": "frontend"}]}})
     assert result.request_type == "change" and result.source == "llm"
     assert result.parameters == () and result.target is None
+
+
+@pytest.mark.parametrize("content,kind,route", [
+    ("在演示应用中请你不要把标题改成秋招进度", "no_action", "reply"),
+    ("我不希望你把标题改成秋招进度", "no_action", "reply"),
+    ("不要再把标题改成秋招进度", "no_action", "reply"),
+    ("我没说要把标题改成秋招进度", "no_action", "reply"),
+    ("先别再把标题改成秋招进度", "no_action", "reply"),
+    ("把标题改成秋招进度，先别改", "no_action", "reply"),
+    ("把标题改成秋招进度，等我说可以再动手", "no_action", "reply"),
+    ("把标题改成秋招进度，先确认再做", "no_action", "reply"),
+    ("把标题改成秋招进度，按钮也改成继续投递", "unknown", "planner"),
+    ("仅讨论：把标题改成秋招进度", "explain", "reply"),
+    ("我只是举个例子：把标题改成秋招进度", "explain", "reply"),
+    ("同事说把标题改成秋招进度", "explain", "reply"),
+    ("先给方案，不要再把标题改成秋招进度", "explain", "reply"),
+    ("我没让你把标题改成秋招进度", "no_action", "reply"),
+    ("先不把标题改成秋招进度", "no_action", "reply"),
+    ("这次不要把标题改成秋招进度", "no_action", "reply"),
+    ("@frontend：请暂时不要新增一个手机号输入框", "no_action", "reply"),
+    ("把标题改成秋招进度这件事先别做", "no_action", "reply"),
+    ("等我确认后再把标题改成秋招进度", "no_action", "reply"),
+    ("取消把标题改成秋招进度的操作", "no_action", "reply"),
+    ("如果把标题改成秋招进度，会怎么样？", "explain", "reply"),
+    ("把标题改成秋招进度是否合适？", "explain", "reply"),
+    ("同事说要把标题改成秋招进度，我只想听听意见", "explain", "reply"),
+    ("「@frontend 把标题改成秋招进度」", "clarification", "clarify"),
+    ("『把标题改成秋招进度』", "clarification", "clarify"),
+    ("「把标题改成秋招进度", "clarification", "clarify"),
+    ("把标题改成上一次那个", "clarification", "clarify"),
+    ("把标题改成我们刚才讨论的那版", "clarification", "clarify"),
+    ("把标题改成秋招进度，先给方案，别执行", "explain", "reply"),
+    ("先给我一个方案：把标题改成秋招进度", "explain", "reply"),
+    ("把标题改成秋招进度，按钮换成继续投递", "unknown", "planner"),
+    ("把标题改成秋招进度\n按钮换成继续投递", "unknown", "planner"),
+    ("先把标题改成秋招进度，再把按钮改成继续投递", "unknown", "planner"),
+    ("先给方案，然后把标题改成秋招进度", "unknown", "planner"),
+    ("不要改标题，只把按钮改成继续投递", "clarification", "clarify"),
+    ("先给方案，不要改标题，然后把按钮改成继续", "clarification", "clarify"),
+    ("先把按钮改成继续，然后不要改标题", "clarification", "clarify"),
+    ("把标题改成秋招进度，暂时不要动代码", "no_action", "reply"),
+    ("把标题改成秋招进度。请暂时不要修改文件！", "no_action", "reply"),
+    ("把标题改成秋招进度，先别改文件", "no_action", "reply"),
+    ("把标题改成秋招进度，先不要动任何代码", "no_action", "reply"),
+    ("把标题改成秋招进度，先别动源码", "no_action", "reply"),
+    ("把标题改成秋招进度，先不要修改任何文件", "no_action", "reply"),
+    ("不用改标题，只把按钮改成继续投递", "clarification", "clarify"),
+])
+def test_chinese_request_boundaries(content, kind, route):
+    decision = recognize_intent(content)
+    assert (decision.request_type, decision.route) == (kind, route)
+    assert parse_frontend_intent(content, include_login_creation=True) is None
+    assert parse_app_contract_intent(content) is None
+
+
+@pytest.mark.parametrize("content,value", [
+    ("@frontend：请把标题改成秋招进度", "秋招进度"),
+    ("请直接把标题改成「请别修改 @backend」", "请别修改 @backend"),
+    ("把按钮改成『等我确认后再执行』", "等我确认后再执行"),
+    ("把标题改成“上一次那个”", "上一次那个"),
+    ("把按钮改成“别修改标题”", "别修改标题"),
+    ("不用等我确认，直接把标题改成秋招进度", "秋招进度"),
+    ("别再等了，现在把标题改成秋招进度", "秋招进度"),
+    ("之前说不要改，现在把标题改成秋招进度", "秋招进度"),
+    ("把标题改成“秋招进度，暂时不要动代码”", "秋招进度，暂时不要动代码"),
+])
+def test_positive_chinese_request_is_not_lost(content, value):
+    decision = recognize_intent(content)
+    assert (decision.request_type, decision.route) == ("change", "continue")
+    assert dict(decision.parameters) == {"targetText": value}
+    assert "@backend" not in routing_text(content)

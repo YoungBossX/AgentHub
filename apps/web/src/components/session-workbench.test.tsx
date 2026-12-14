@@ -66,6 +66,17 @@ describe("evidence-backed workbench", () => {
     expect(screen.queryByText("hidden")).toBeNull()
     expect(visualEvent({ id: "bad" }, "s")).toBeNull()
   })
+  it("distinguishes dispatch from receipt without exposing handoff data", () => {
+    const events = ["run.claimed", "run.dispatch_received"].map((eventType) => visualEvent({
+      id: eventType, taskRunId: "run-1", eventType, createdAt: "2026-10-07T00:00:00Z",
+      payload: { dispatchId: "private-dispatch", workerId: "private-worker", state: "completed" },
+    }, "s")!)
+    expect(JSON.stringify(events)).not.toContain("private-")
+    expect(events.map((item) => item.state)).toEqual([null, null])
+    render(<SessionEventTimeline events={events} tasks={[]} />)
+    expect(screen.getByText("任务已派发")).toBeTruthy()
+    expect(screen.getByText("执行器已接单")).toBeTruthy()
+  })
   it("preserves exact event timestamps for inspection and rejects calendar rollovers", () => {
     const event = { id: "time", taskRunId: "run-1", eventType: "task.state", createdAt: "2026-10-08T05:25:18.739767", payload: {} }
     const parsed = visualEvent(event, "s")!

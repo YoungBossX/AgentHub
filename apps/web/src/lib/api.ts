@@ -50,23 +50,6 @@ export type TargetProject = {
   relatedTargetIds: string[]
 }
 
-export type ExternalProjectAnalysis = {
-  rootPath: string
-  projectType: string
-  detectedFramework: string
-  packageManager: string
-  allowedPaths: string[]
-  deniedPaths: string[]
-  devCommand: string | null
-  testCommand: string | null
-  checkCommand: string | null
-  buildCommand: string | null
-  previewCommand: string | null
-  analysisStatus: string
-  analysisWarnings: string[]
-  confidence: string
-}
-
 export type ExternalProjectTargetInput = {
   targetId?: string | null
   name: string
@@ -423,26 +406,6 @@ export async function retryGroupSummary(backendUrl: string, sessionId: string, g
   const response = await controlledRequest(fetch, apiUrl(backendUrl, `/sessions/${encodeURIComponent(sessionId)}/groups/${encodeURIComponent(groupId)}/summary/retry`), { method: "POST" })
   if (!response.ok) throw new ApiRequestError(await responseErrorMessage(response, "无法重试任务组汇总"))
   return await response.json() as ChatMessage
-}
-
-export type SessionExecutionLedger = {
-  id: string
-  sessionId: string
-  currentGoal: string | null
-  activeAgents: string[]
-  latestTaskId: string | null
-  latestTaskRunId: string | null
-  latestDiffArtifactId: string | null
-  latestChangedFiles: string[]
-  latestPreviewId: string | null
-  latestPreviewUrl: string | null
-  latestPreviewHealth: string | null
-  latestDeploymentId: string | null
-  latestDeploymentProvider: string | null
-  latestDeploymentStatus: string | null
-  lastSuccessfulAdapter: string | null
-  summaryMd: string
-  updatedAt: string
 }
 
 export type SessionTask = {
@@ -882,30 +845,6 @@ export async function refreshSessionMemorySnapshot(
   return (await response.json()) as WorkspaceSession
 }
 
-export async function analyzeExternalProject(
-  backendUrl: string,
-  workspaceId: string,
-  rootPath: string,
-  fetcher: Fetcher = fetch,
-): Promise<ExternalProjectAnalysis> {
-  const response = await controlledRequest(fetcher,
-    apiUrl(backendUrl, `/workspaces/${workspaceId}/external-targets/analyze`),
-    {
-      body: JSON.stringify({ rootPath }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    },
-  )
-
-  if (!response.ok) {
-    throw new ApiRequestError(
-      await responseErrorMessage(response, "Could not analyze external project"),
-    )
-  }
-
-  return (await response.json()) as ExternalProjectAnalysis
-}
-
 export async function createExternalProjectTarget(
   backendUrl: string,
   workspaceId: string,
@@ -1031,40 +970,6 @@ export async function listWorkspaceAgents(
   }
 
   return (await response.json()) as AgentContact[]
-}
-
-export async function listWorkspaceAgentProfiles(
-  backendUrl: string,
-  workspaceId: string,
-  fetcher: Fetcher = fetch,
-): Promise<AgentProfile[]> {
-  const response = await controlledRequest(fetcher,
-    apiUrl(backendUrl, `/workspaces/${workspaceId}/agent-profiles`),
-    {
-      cache: "no-store",
-    },
-  )
-
-  if (!response.ok) {
-    return []
-  }
-
-  return (await response.json()) as AgentProfile[]
-}
-
-export async function listProviderConfigs(
-  backendUrl: string,
-  fetcher: Fetcher = fetch,
-): Promise<ProviderConfig[]> {
-  const response = await controlledRequest(fetcher, apiUrl(backendUrl, "/provider-configs"), {
-    cache: "no-store",
-  })
-
-  if (!response.ok) {
-    return []
-  }
-
-  return (await response.json()) as ProviderConfig[]
 }
 
 export async function getWorkspaceAgentDirectory(
@@ -1252,22 +1157,6 @@ export async function listSessionMessages(
   fetcher: Fetcher = fetch,
 ): Promise<ChatMessage[]> {
   return (await listMessagePage(backendUrl, sessionId, {}, fetcher)).messages
-}
-
-export async function getSessionLedger(
-  backendUrl: string,
-  sessionId: string,
-  fetcher: Fetcher = fetch,
-): Promise<SessionExecutionLedger | null> {
-  const response = await controlledRequest(fetcher, apiUrl(backendUrl, `/sessions/${sessionId}/ledger`), {
-    cache: "no-store",
-  })
-
-  if (!response.ok) {
-    return null
-  }
-
-  return (await response.json()) as SessionExecutionLedger
 }
 
 export async function createSessionMessage(

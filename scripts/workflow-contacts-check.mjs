@@ -43,8 +43,11 @@ try {
   assert.ok(["contacts-create-v1", "contacts-resilience-v2", "contacts-boundaries-v3", "contacts-review-v4"].includes(contract))
   const channel = process.env.AGENTHUB_VALIDATION_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chromium")
   assert.ok(["msedge", "chrome", "chromium"].includes(channel))
+  const dataDirectory = process.env.AGENTHUB_WORKFLOW_DATA
+  assert.ok(dataDirectory && isAbsolute(dataDirectory))
+  const bridgeEnv = { ...process.env, USERPROFILE: dataDirectory }
   child = spawn(process.env.AGENTHUB_WORKFLOW_PYTHON, ["-I", "-B", fileURLToPath(new URL("./workflow-api-bridge.py", import.meta.url)),
-    process.env.AGENTHUB_WORKFLOW_BACKEND, process.env.AGENTHUB_WORKFLOW_DATA], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+    process.env.AGENTHUB_WORKFLOW_BACKEND, dataDirectory], { env: bridgeEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
   closed = new Promise(resolve => child.once("close", resolve))
   child.stdin.on("error", () => {})
   child.stdout.on("data", chunk => { outputBytes += chunk.length; if (outputBytes > 256 * 1024) { readyReject(new Error("ASGI output budget exceeded")); child.kill() } })

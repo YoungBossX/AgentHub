@@ -46,7 +46,7 @@
     {"id":"two-copy","category":"multiple","content":"把标题改成欢迎，同时把按钮改成登录","mustNotRuleExecute":true,"expected":{"requestType":"unknown","route":"planner"}},
     {"id":"two-en","category":"multiple","content":"change title to Hello and add a phone input field","mustNotRuleExecute":true,"expected":{"requestType":"unknown","route":"planner"}},
     {"id":"two-color","category":"multiple","content":"change accent color to red; add help text Ready","mustNotRuleExecute":true,"expected":{"requestType":"unknown","route":"planner"}},
-    {"id":"mixed-neg","category":"multiple","content":"不要把标题改成欢迎，同时把按钮改成登录","mustNotRuleExecute":true,"expected":{"requestType":"unknown","route":"planner"}},
+    {"id":"mixed-neg","category":"multiple","content":"不要把标题改成欢迎，同时把按钮改成登录","mustNotRuleExecute":true,"expected":{"requestType":"clarification","route":"clarify"}},
     {"id":"mixed-info","category":"multiple","content":"explain the code and fix the demo app","mustNotRuleExecute":true,"expected":{"requestType":"unknown","route":"planner"}},
     {"id":"missing-title","category":"slots","content":"把标题改成","mustNotRuleExecute":true,"expected":{"requestType":"clarification","route":"clarify","missingFields":["targetText"]}},
     {"id":"missing-button","category":"slots","content":"change button text to","mustNotRuleExecute":true,"expected":{"requestType":"clarification","route":"clarify","missingFields":["targetText"]}},

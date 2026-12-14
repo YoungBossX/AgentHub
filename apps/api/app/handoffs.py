@@ -1,12 +1,13 @@
+import hashlib
 import json
 from typing import Any, Optional
 
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
-from app.models import Agent, Artifact, Diff, Task, TaskRun, utc_now
+from app.models import Agent, AgentProfileDraft, Artifact, ArtifactVersion, Diff, Session, Task, TaskRun, utc_now
 from app.provider_assignments import resolve_profile_provider_assignment
-from app.scheduler import dependency_ids_for_task
+from app.scheduler import dependency_ids_for_task, target_id_for_task, write_lock_required_for_task
 
 HANDOFF_ARTIFACT_TYPE = "handoff"
 
@@ -47,16 +48,21 @@ def create_handoff_artifact(
     risk_notes: Optional[list[str]] = None,
 ) -> Artifact:
     now = utc_now()
+    from_selection = _json_dict(from_task_run.metrics_json).get("agentSelection")
+    from_profile = from_selection.get("customProfile") if isinstance(from_selection, dict) else None
+    to_profile = _custom_destination(db, to_task)
     meta = {
         "fromTaskId": from_task.id,
         "fromTaskRunId": from_task_run.id,
         "fromAgentRole": _agent_role_for_task(db, from_task),
+        "fromAgentProfileId": from_profile.get("id") if isinstance(from_profile, dict) else None,
         "fromProviderId": _provider_id_for_run(db, from_task_run),
         "fromAdapterType": _adapter_type_for_run(from_task_run),
         "toTaskId": to_task.id,
         "toAgentRole": _agent_role_for_task(db, to_task),
-        "toProviderId": _provider_id_for_task(db, to_task),
-        "toAdapterType": _adapter_type_for_task(db, to_task),
+        "toAgentProfileId": to_profile.id if to_profile else None,
+        "toProviderId": to_profile.provider_id if to_profile else _provider_id_for_task(db, to_task),
+        "toAdapterType": to_profile.adapter_type if to_profile else _adapter_type_for_task(db, to_task),
         "summary": summary or _default_summary(from_task, to_task),
         "changedFiles": _changed_files_from_run_or_task(db, from_task_run, from_task),
         "implementedRoutes": _implemented_routes_from_task(from_task),
@@ -92,31 +98,90 @@ def handoff_context_for_task(db: DbSession, task: Task) -> list[dict[str, Any]]:
         return []
     task_runs = db.exec(
         select(TaskRun)
+        .join(Task, Task.id == TaskRun.task_id)
         .where(TaskRun.task_id.in_(dependency_ids))
-        .order_by(TaskRun.created_at, TaskRun.id)
+        .where(Task.session_id == task.session_id)
+        .order_by(TaskRun.created_at.desc(), TaskRun.id.desc())
     ).all()
-    run_ids = [task_run.id for task_run in task_runs]
+    latest_by_task: dict[str, TaskRun] = {}
+    for run in task_runs:
+        latest_by_task.setdefault(run.task_id, run)
+    run_ids = {run.id: run.task_id for run in latest_by_task.values() if run.state == "completed"}
     if not run_ids:
         return []
     artifacts = db.exec(
         select(Artifact)
-        .where(Artifact.task_run_id.in_(run_ids))
+        .where(Artifact.task_run_id.in_(list(run_ids)))
         .where(Artifact.artifact_type == HANDOFF_ARTIFACT_TYPE)
-        .order_by(Artifact.created_at, Artifact.id)
+        .where(Artifact.status == "ready")
+        .order_by(Artifact.created_at.desc(), Artifact.id.desc())
     ).all()
     contexts: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for artifact in artifacts:
         meta = _json_dict(artifact.meta_json)
-        if meta.get("toTaskId") != task.id:
+        if (artifact.task_run_id in seen or meta.get("toTaskId") != task.id
+                or meta.get("fromTaskRunId") != artifact.task_run_id
+                or meta.get("fromTaskId") != run_ids[artifact.task_run_id]):
             continue
-        contexts.append(
-            {
-                "artifactId": artifact.id,
-                "status": artifact.status,
-                **meta,
-            }
-        )
-    return contexts
+        seen.add(artifact.task_run_id)
+        contexts.append({**meta, "artifactId": artifact.id, "status": artifact.status})
+    return contexts[::-1]
+
+
+def _custom_destination(db: DbSession, task: Task) -> AgentProfileDraft | None:
+    profile_id = _json_dict(task.plan_json).get("agentProfileId")
+    if not isinstance(profile_id, str):
+        return None
+    session = db.get(Session, task.session_id)
+    profile = db.get(AgentProfileDraft, profile_id)
+    return profile if session and profile and profile.workspace_id == session.workspace_id else None
+
+
+def review_write_dependency(db: DbSession, task: Task, target_id: str | None) -> Task | None:
+    """An explicit group reviewer takes the write dependency for its own target."""
+    if not target_id or _json_dict(task.plan_json).get("target") != "explicit_group_review":
+        return None
+    for dependency_id in dependency_ids_for_task(task):
+        dependency = db.get(Task, dependency_id)
+        if (dependency is not None and dependency.session_id == task.session_id
+                and write_lock_required_for_task(dependency)
+                and target_id_for_task(dependency, db) == target_id):
+            return dependency
+    return None
+
+
+def review_handoff_diff(db: DbSession, task: Task, dependency: Task) -> tuple[dict[str, Any], Diff] | None:
+    handoff = next((note for note in handoff_context_for_task(db, task)
+                    if note["fromTaskId"] == dependency.id), None)
+    if handoff is None:
+        return None
+    run_id = handoff["fromTaskRunId"]
+    refs = handoff.get("artifactRefs")
+    if not isinstance(refs, list):
+        return None
+    artifact_ids = [ref["artifactId"] for ref in refs if isinstance(ref, dict)
+                    and ref.get("artifactType") == "diff" and isinstance(ref.get("artifactId"), str)]
+    row = db.exec(
+        select(Artifact, Diff, ArtifactVersion)
+        .join(Diff, Diff.artifact_id == Artifact.id)
+        .join(ArtifactVersion, ArtifactVersion.artifact_id == Artifact.id)
+        .where(Artifact.id.in_(artifact_ids), Artifact.task_run_id == run_id,
+               Artifact.artifact_type == "diff", Artifact.status == "ready",
+               ArtifactVersion.version == Artifact.version, ArtifactVersion.source_task_run_id == run_id,
+               ArtifactVersion.git_base_ref == Diff.base_ref, ArtifactVersion.git_head_ref == Diff.head_ref)
+        .order_by(Artifact.created_at.desc(), Artifact.id.desc())
+    ).first()
+    if row is None:
+        return None
+    artifact, diff, version = row
+    files = _json_list(diff.changed_files_json)
+    if not files or files != _json_list(version.changed_files_json) or not diff.patch_text.strip():
+        return None
+    return ({"handoffArtifactId": handoff["artifactId"], "taskId": dependency.id, "taskRunId": run_id,
+             "artifactId": artifact.id, "versionId": version.id, "version": version.version,
+             "diffId": diff.id, "patchSha256": hashlib.sha256(diff.patch_text.encode("utf-8")).hexdigest(),
+             "changedFiles": files}, diff)
 
 
 def _agent_role_for_task(db: DbSession, task: Task) -> Optional[str]:

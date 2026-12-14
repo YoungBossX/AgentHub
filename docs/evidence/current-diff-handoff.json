@@ -1,0 +1,28 @@
+{
+  "sessionId": "33442b0e-9ab2-4cfc-88fb-d604bb2efc55",
+  "automaticallyDispatchedReviewer": true,
+  "groupOutcome": "completed",
+  "writerProfile": "2fea1ea6-b034-44fe-b0f0-5456c1b0869a",
+  "reviewerProfile": "1a6435f5-1ad9-4194-b5bf-655ab3220ffe",
+  "failedAttemptId": "541cfee4-b9ac-4daf-af69-fe08606a7953",
+  "codexRetryId": "c88eedcf-7050-449b-8794-f88c50225a13",
+  "claudeReviewId": "f1b00475-94c1-4774-91e6-98d7c0483a88",
+  "diff": {
+    "handoffArtifactId": "b12cca22-2f97-499f-be34-1a899733c643",
+    "taskId": "5f60b026-fcc3-471b-999d-b5e9dcbbe7ab",
+    "taskRunId": "c88eedcf-7050-449b-8794-f88c50225a13",
+    "artifactId": "b69d7ab3-df45-48a6-9d27-bca8a5628f48",
+    "versionId": "60716f9c-6486-4af9-be76-bf7e2ee8215b",
+    "version": 1,
+    "diffId": "95350aa4-b624-4719-ae65-7b6dfcbe1c53",
+    "patchSha256": "5a933afd46155023c7059b16337af34a0230d8d52b0355e466594753dc8c1c1c",
+    "changedFiles": [
+      "apps/demo/src/App.tsx"
+    ]
+  },
+  "nativeReadSha256": "db2a08cf2e3a4c3442aff5b9852e6002ae751ab7eb15c7ef5c587668b8e26d64",
+  "reviewReferencedDiffAndHeading": true,
+  "readOnly": true,
+  "reviewVerdict": "passed",
+  "reviewValidation": "not_run"
+}

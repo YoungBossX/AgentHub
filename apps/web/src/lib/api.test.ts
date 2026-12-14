@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
 import {
-  analyzeExternalProject,
   approveTaskRun,
   checkAgentRuntimeProvider,
   createAgentProfileDraft,
@@ -15,7 +14,6 @@ import {
   denyTaskRun,
   forceCodexFailure,
   getAgentRuntimeConfig,
-  getSessionLedger,
   getSessionArtifactWorkbench,
   getBackendHealth,
   getDemoWorkspace,
@@ -23,8 +21,6 @@ import {
   interruptTaskRun,
   listWorkspaceMemory,
   listExternalTargetFolders,
-  listProviderConfigs,
-  listWorkspaceAgentProfiles,
   listWorkspaceAgents,
   listWorkspaceTargets,
   listTaskRunDeployments,
@@ -275,87 +271,49 @@ describe("workspace and session API", () => {
     )
   })
 
-  it("analyzes and registers external project targets", async () => {
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url = input.toString()
-      if (url.endsWith("/external-targets") && init?.method === "POST") {
-        return new Response(
-          JSON.stringify({
-            allowedPaths: ["src"],
-            analysisStatus: "manual",
-            buildCommand: "pnpm build",
-            checkCommand: "pnpm check",
-            createdAt: "2026-06-02T00:00:00Z",
-            deniedPaths: [".env", "node_modules"],
-            deployProviderIds: [],
-            detectedFramework: "vite-react",
-            devCommand: "pnpm dev",
-            id: "external-target-1",
-            name: "External Sample",
-            packageManager: "pnpm",
-            previewCommand: "pnpm dev",
-            projectType: "vite-react",
-            rootPath: "/Users/demo/Desktop/sample-app",
-            stagingOutputDir: "dist",
-            stagingServeCommand: null,
-            targetId: "external-sample-app",
-            testCommand: "pnpm test",
-            updatedAt: "2026-06-02T00:00:00Z",
-            workspaceId: "workspace-1",
-          }),
-          { status: 201 },
-        )
-      }
-
+  it("registers external project targets", async () => {
+    const fetchMock = vi.fn(async () => {
       return new Response(
         JSON.stringify({
           allowedPaths: ["src"],
-          analysisStatus: "ready",
-          analysisWarnings: [],
+          analysisStatus: "manual",
           buildCommand: "pnpm build",
           checkCommand: "pnpm check",
-          confidence: "high",
+          createdAt: "2026-06-02T00:00:00Z",
           deniedPaths: [".env", "node_modules"],
+          deployProviderIds: [],
           detectedFramework: "vite-react",
           devCommand: "pnpm dev",
+          id: "external-target-1",
+          name: "External Sample",
           packageManager: "pnpm",
           previewCommand: "pnpm dev",
           projectType: "vite-react",
           rootPath: "/Users/demo/Desktop/sample-app",
+          stagingOutputDir: "dist",
+          stagingServeCommand: null,
+          targetId: "external-sample-app",
           testCommand: "pnpm test",
+          updatedAt: "2026-06-02T00:00:00Z",
+          workspaceId: "workspace-1",
         }),
-        { status: 200 },
+        { status: 201 },
       )
     })
 
-    const analysis = await analyzeExternalProject(
-      "http://127.0.0.1:8000",
-      "workspace-1",
-      "/Users/demo/Desktop/sample-app",
-      fetchMock,
-    )
     const registered = await createExternalProjectTarget(
       "http://127.0.0.1:8000",
       "workspace-1",
       {
-        allowedPaths: analysis.allowedPaths,
+        allowedPaths: ["src"],
         name: "External Sample",
-        projectType: analysis.projectType,
-        rootPath: analysis.rootPath,
+        projectType: "vite-react",
+        rootPath: "/Users/demo/Desktop/sample-app",
       },
       fetchMock,
     )
 
-    expect(analysis.projectType).toBe("vite-react")
     expect(registered.targetId).toBe("external-sample-app")
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://127.0.0.1:8000/workspaces/workspace-1/external-targets/analyze",
-      {
-        body: JSON.stringify({ rootPath: "/Users/demo/Desktop/sample-app" }),
-        headers: { "content-type": "application/json", "x-agenthub-control": "local-workspace" },
-        method: "POST",
-      },
-    )
     expect(fetchMock).toHaveBeenCalledWith(
       "http://127.0.0.1:8000/workspaces/workspace-1/external-targets",
       {
@@ -575,76 +533,6 @@ describe("workspace and session API", () => {
     expect(agents[0].providerId).toBe("local-codex-cli")
     expect(agents[0].capabilityTags).toContain("code_write")
     expect(agents[0].supportedTargets).toContain("demo-frontend")
-  })
-
-  it("lists minimal agent profiles for a workspace", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(
-        JSON.stringify([
-          {
-            id: "agent-frontend",
-            displayName: "Frontend Agent",
-            avatarInitials: "FE",
-            role: "frontend",
-            adapterType: "codex",
-            providerId: "local-codex-cli",
-            capabilityTags: ["code_write", "preview"],
-            supportedRoles: ["frontend"],
-            supportedTargets: ["demo-frontend", "external-frontend"],
-            supportedModes: ["frontend"],
-            safeForWrite: true,
-            safeForReview: false,
-            description: "Executes bounded frontend changes.",
-            status: "available",
-          },
-        ]),
-        { status: 200 },
-      )
-    })
-
-    const profiles = await listWorkspaceAgentProfiles(
-      "http://127.0.0.1:8000",
-      "workspace-1",
-      fetchMock,
-    )
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://127.0.0.1:8000/workspaces/workspace-1/agent-profiles",
-      {
-        cache: "no-store",
-      },
-    )
-    expect(profiles[0].providerId).toBe("local-codex-cli")
-    expect(profiles[0].supportedRoles).toEqual(["frontend"])
-    expect(profiles[0].supportedTargets).toContain("demo-frontend")
-    expect(profiles[0].status).toBe("available")
-  })
-
-  it("lists provider config metadata without secrets", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(
-        JSON.stringify([
-          {
-            providerId: "local-claude-code-cli",
-            displayName: "Claude Code CLI",
-            adapterType: "claude_code",
-            authStatus: "unchecked",
-            available: true,
-            defaultForRoles: ["frontend", "backend"],
-            supportedModes: ["frontend", "backend", "review", "debug"],
-          },
-        ]),
-        { status: 200 },
-      )
-    })
-
-    const configs = await listProviderConfigs("http://127.0.0.1:8000", fetchMock)
-
-    expect(fetchMock).toHaveBeenCalledWith("http://127.0.0.1:8000/provider-configs", {
-      cache: "no-store",
-    })
-    expect(configs[0].providerId).toBe("local-claude-code-cli")
-    expect(configs[0].authStatus).toBe("unchecked")
   })
 
   it("reads the workspace agent directory with compatibility metadata", async () => {
@@ -1169,48 +1057,6 @@ describe("message and event API", () => {
     expect(sessionEventsUrl("http://127.0.0.1:8000", "session-1", "")).toBe(
       "http://127.0.0.1:8000/sessions/session-1/events?stream=true",
     )
-  })
-
-  it("reads the session execution ledger", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(
-        JSON.stringify({
-          id: "ledger-1",
-          sessionId: "session-1",
-          currentGoal: "@orchestrator build a login page",
-          activeAgents: ["orchestrator", "frontend"],
-          latestTaskId: "task-1",
-          latestTaskRunId: "run-1",
-          latestDiffArtifactId: "artifact-diff-1",
-          latestChangedFiles: ["apps/demo/src/App.tsx"],
-          latestPreviewId: "preview-1",
-          latestPreviewUrl: "http://127.0.0.1:4317",
-          latestPreviewHealth: "healthy",
-          latestDeploymentId: "deployment-1",
-          latestDeploymentProvider: "mock",
-          latestDeploymentStatus: "ready",
-          lastSuccessfulAdapter: "scripted_mock",
-          summaryMd: "Current goal: @orchestrator build a login page",
-          updatedAt: "2026-05-21T00:00:00Z",
-        }),
-        { status: 200 },
-      )
-    })
-
-    const ledger = await getSessionLedger(
-      "http://127.0.0.1:8000",
-      "session-1",
-      fetchMock,
-    )
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://127.0.0.1:8000/sessions/session-1/ledger",
-      {
-        cache: "no-store",
-      },
-    )
-    expect(ledger?.activeAgents).toEqual(["orchestrator", "frontend"])
-    expect(ledger?.latestPreviewHealth).toBe("healthy")
   })
 })
 

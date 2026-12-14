@@ -10,8 +10,6 @@ import {
 
 import {
   listSessionTasks,
-  listSessionMessages,
-  type ChatMessage,
   sessionEventsUrl,
   type SessionTask,
 } from "@/lib/api"
@@ -20,13 +18,15 @@ import { visualEvent, type SessionVisualEvent } from "./session-event-timeline"
 
 const SSE_TASK_REFRESH_MAX_RETRIES = 3
 const SSE_TASK_REFRESH_INITIAL_DELAY_MS = 250
+const ACTIVE_RUN_STATES = new Set(["created", "queued", "streaming", "applying_changes", "collecting_diff", "starting_preview"])
+
+type RefreshScope = { history?: boolean; artifacts?: boolean }
 
 type SessionEventRefreshOptions = {
-  refreshHistory?: () => Promise<void>
+  refreshHistory: () => Promise<void>
   summaryPending?: boolean
   onVisualEvent?: (event: SessionVisualEvent) => void
-  setMessages?: Dispatch<SetStateAction<ChatMessage[]>>
-  messageRevisionRef?: RefObject<number>
+  messageRevisionRef: RefObject<number>
   backendUrl: string
   reportSyncError: (action: string, error: unknown) => void
   selectedSessionId: string | null
@@ -43,7 +43,6 @@ export function useSessionEventRefresh({
   setArtifactRefreshVersion,
   setSyncError,
   setTasks,
-  setMessages,
   onVisualEvent,
   summaryPending = false,
   messageRevisionRef,
@@ -62,7 +61,7 @@ export function useSessionEventRefresh({
     const sessionId = selectedSessionId
     let active = true
     let refreshInFlight = false
-    let refreshRequested = false
+    let refreshRequested: RefreshScope | null = null
     let retryAttempt = 0
     let retryTimer: number | null = null
     const source = new EventSource(
@@ -77,25 +76,39 @@ export function useSessionEventRefresh({
         return
       }
       try {
-        const payload = JSON.parse(event.data) as { cursor?: unknown }
+        const payload = JSON.parse(event.data) as { cursor?: unknown; eventType?: unknown }
         if (typeof payload.cursor === "string" && payload.cursor.length > 0) {
+          if (sessionEventCursorsRef.current.get(sessionId) === payload.cursor) return
           sessionEventCursorsRef.current.set(sessionId, payload.cursor)
         }
         const record = visualEvent(payload, sessionId)
         if (record) onVisualEvent?.(record)
-        setArtifactRefreshVersion((current) => current + 1)
+        const { eventType } = payload
+        if (eventType === "message.delta" || eventType === "task.heartbeat") return
+        if (eventType === "task.state" && record?.state && ACTIVE_RUN_STATES.has(record.state)) {
+          requestTaskRefresh()
+        } else if (typeof eventType === "string" && eventType.startsWith("artifact.")) {
+          requestTaskRefresh({ artifacts: true })
+        } else {
+          requestTaskRefresh({ history: true, artifacts: true })
+        }
       } catch (error) {
         reportSyncError("无法解析会话事件", error)
-        return
       }
-      requestTaskRefresh()
     }
 
-    function requestTaskRefresh() {
+    function queueTaskRefresh(scope: RefreshScope) {
+      refreshRequested = {
+        history: refreshRequested?.history || scope.history,
+        artifacts: refreshRequested?.artifacts || scope.artifacts,
+      }
+    }
+
+    function requestTaskRefresh(scope: RefreshScope = {}) {
       if (!active) {
         return
       }
-      refreshRequested = true
+      queueTaskRefresh(scope)
       retryAttempt = 0
       if (retryTimer !== null) {
         window.clearTimeout(retryTimer)
@@ -108,21 +121,24 @@ export function useSessionEventRefresh({
       if (!active || refreshInFlight || !refreshRequested) {
         return
       }
-      refreshRequested = false
+      const scope = refreshRequested
+      refreshRequested = null
       refreshInFlight = true
-      const messageRevision = messageRevisionRef?.current
+      if (scope.artifacts) setArtifactRefreshVersion((current) => current + 1)
+      const messageRevision = messageRevisionRef.current
       try {
-        const updateHistory = historyRefreshRef.current
-        const [nextTasks, nextMessages] = await Promise.all([listSessionTasks(backendUrl, sessionId), updateHistory
-          ? updateHistory().then(() => null) : setMessages ? listSessionMessages(backendUrl, sessionId) : Promise.resolve(null)])
+        const [nextTasks] = await Promise.all([
+          listSessionTasks(backendUrl, sessionId),
+          scope.history ? historyRefreshRef.current() : undefined,
+        ])
         if (!active) {
           return
         }
         retryAttempt = 0
         setTasks(nextTasks)
-        if (messageRevision !== messageRevisionRef?.current) {
-          refreshRequested = true
-        } else if (nextMessages) setMessages?.(nextMessages)
+        if (scope.history && messageRevision !== messageRevisionRef.current) {
+          queueTaskRefresh({ history: true })
+        }
         setSyncError(null)
       } catch (error) {
         if (!active) {
@@ -133,7 +149,7 @@ export function useSessionEventRefresh({
           const retryDelayMs =
             SSE_TASK_REFRESH_INITIAL_DELAY_MS * 2 ** retryAttempt
           retryAttempt += 1
-          refreshRequested = true
+          queueTaskRefresh({ history: scope.history })
           retryTimer = window.setTimeout(() => {
             retryTimer = null
             void runTaskRefresh()
@@ -149,7 +165,7 @@ export function useSessionEventRefresh({
 
     // Preparations rejected before the first run have no TaskRunEvent stream.
     const summaryTimer = window.setInterval(() => {
-      if (summaryPendingRef.current) requestTaskRefresh()
+      if (summaryPendingRef.current) requestTaskRefresh({ history: true })
     }, 2000)
     return () => {
       active = false
@@ -166,7 +182,6 @@ export function useSessionEventRefresh({
     setArtifactRefreshVersion,
     setSyncError,
     setTasks,
-    setMessages,
     onVisualEvent,
     messageRevisionRef,
   ])

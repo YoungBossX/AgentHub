@@ -11,6 +11,7 @@ export { checkPort };
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const host = "127.0.0.1";
+const LAUNCH_ID_HEADER = "X-AgentHub-Launch-Id";
 const systemKeys = new Set([
   "APPDATA", "CI", "COLORTERM", "COMSPEC", "COREPACK_HOME", "FORCE_COLOR",
   "HOME", "HOMEDRIVE", "HOMEPATH", "LANG", "LC_ALL", "LC_CTYPE", "LOCALAPPDATA",
@@ -162,14 +163,17 @@ export async function waitReady(service, services, cancelled = () => false, time
     const failed = services.find(item => item.ended);
     if (failed) throw new Error(failed.failure);
     if (service.ready) {
+      let foreign = false;
       try {
         const response = await fetch(service.url, { signal: AbortSignal.timeout(1500), redirect: "error" });
         if (response.ok) {
+          foreign = Boolean(service.launchIdentity && response.headers.get(LAUNCH_ID_HEADER) !== service.launchIdentity);
           const matches = !service.healthName || (await response.json()).service === service.healthName;
           await response.body?.cancel().catch(() => {});
-          if (matches && !service.ended) return;
+          if (!foreign && matches && !cancelled() && !services.some(item => item.ended)) return;
         } else await response.body?.cancel();
       } catch { /* Wait for our own service to finish initializing. */ }
+      if (foreign) throw new Error(`${service.label} responded with the wrong launch identity.`);
     }
     await delay(100);
   }
@@ -212,19 +216,80 @@ export async function stopServices(services, graceMs = 15000) {
   if (errors.length) throw new Error(errors.join(" "));
 }
 
+export function launchLocal(options, env = process.env, { nodeExecutable = process.execPath, verifyIdentity = false } = {}) {
+  const services = [];
+  let stopping = false;
+  let cleanup;
+  let reportFailure;
+  const failure = new Promise(resolve => { reportFailure = resolve; });
+  function stop() {
+    stopping = true;
+    return cleanup ??= stopServices(services);
+  }
+
+  const ready = (async () => {
+    const installed = await preflight(options, repoRoot, env);
+    console.log(`[local] Dependencies and ports OK: Node ${process.versions.node}, Python ${installed.pythonVersion}.`);
+    if (options.doctor) return;
+    if (stopping) throw new Error("Startup cancelled.");
+    const environments = serviceEnvironments(options, env);
+    const token = randomUUID();
+    const identityArgs = verifyIdentity ? ["--verify-launch"] : [];
+    const launchIdentity = verifyIdentity ? token : undefined;
+    const webUrl = `http://${host}:${options.webPort}/`;
+    const specs = [{
+      label: "API", command: installed.python, cwd: path.join(repoRoot, "apps/api"), env: environments.api,
+      args: ["-u", path.join(repoRoot, "scripts/local-api.py"), "--service", "api", "--port", String(options.apiPort), "--ready-token", token, ...identityArgs],
+      launchIdentity,
+      readyMarker: `[agenthub-ready:${token}]`, healthName: "agenthub-api", graceful: true,
+      url: `http://${host}:${options.apiPort}/health`,
+    }];
+    if (options.demoApi) specs.push({
+      label: "Demo API", command: installed.python, cwd: path.join(repoRoot, "apps/demo-api"), env: environments.demoApi,
+      args: ["-u", path.join(repoRoot, "scripts/local-api.py"), "--service", "demo-api", "--port", "5174", "--ready-token", token, ...identityArgs],
+      launchIdentity,
+      readyMarker: `[agenthub-ready:${token}]`, healthName: "agenthub-demo-api", graceful: true,
+      url: `http://${host}:5174/health`,
+    });
+    specs.push({
+      label: "Web", command: nodeExecutable, cwd: path.join(repoRoot, "apps/web"),
+      env: verifyIdentity ? { ...environments.web, AGENTHUB_DESKTOP_LAUNCH_ID: token } : environments.web,
+      args: [installed.nextCli, "dev", "--hostname", host, "--port", String(options.webPort)],
+      launchIdentity, readyMarker: "Ready in", graceful: false, url: webUrl,
+    });
+    for (const spec of specs) {
+      if (stopping) throw new Error("Startup cancelled.");
+      console.log(`[local] Starting ${spec.label}.`);
+      const service = startService(spec);
+      services.push(service);
+      service.exit.then(() => { if (!stopping) reportFailure(new Error(service.failure)); });
+      await waitReady(service, services, () => stopping);
+    }
+    return { webUrl, apiUrl: `http://${host}:${options.apiPort}`, launchIdentity };
+  })();
+
+  return { ready, failure, stop, get hasServices() { return services.length > 0; } };
+}
+
 export async function runLocal(args, env = process.env) {
   const options = parseOptions(args, env);
   if (options.help) {
     console.log("pnpm dev:local [--api-port 8000] [--web-port 3000] [--demo-api]\npnpm doctor:local [same port options]\nOnly 127.0.0.1; demo API uses 5174. Ctrl+C stops owned services. See docs/local-usage.md.");
     return;
   }
+  const runtime = launchLocal(options, env);
   let stopping = false;
   let wake;
   let exitCode = 0;
   const stopped = new Promise(resolve => { wake = resolve; });
-  const requestStop = () => { stopping = true; wake(); };
+  const requestStop = () => { stopping = true; void runtime.stop().catch(() => {}); wake(); };
   const input = data => { if (data.toString().split(/\r?\n/).some(line => line.trim() === "stop")) requestStop(); };
-  const services = [];
+  runtime.failure.then(error => {
+    if (stopping) return;
+    exitCode = 1;
+    console.error(`[local] ${error.message}`);
+    requestStop();
+  });
   if (!options.doctor) {
     process.on("SIGINT", requestStop);
     process.on("SIGTERM", requestStop);
@@ -233,38 +298,10 @@ export async function runLocal(args, env = process.env) {
     process.stdin.resume();
   }
   try {
-    const installed = await preflight(options, repoRoot, env);
-    console.log(`[local] Dependencies and ports OK: Node ${process.versions.node}, Python ${installed.pythonVersion}.`);
-    if (options.doctor || stopping) return;
-    const environments = serviceEnvironments(options, env);
-    const token = randomUUID();
-    const specs = [{
-      label: "API", command: installed.python, cwd: path.join(repoRoot, "apps/api"), env: environments.api,
-      args: ["-u", path.join(repoRoot, "scripts/local-api.py"), "--service", "api", "--port", String(options.apiPort), "--ready-token", token],
-      readyMarker: `[agenthub-ready:${token}]`, healthName: "agenthub-api", graceful: true,
-      url: `http://${host}:${options.apiPort}/health`,
-    }];
-    if (options.demoApi) specs.push({
-      label: "Demo API", command: installed.python, cwd: path.join(repoRoot, "apps/demo-api"), env: environments.demoApi,
-      args: ["-u", path.join(repoRoot, "scripts/local-api.py"), "--service", "demo-api", "--port", "5174", "--ready-token", token],
-      readyMarker: `[agenthub-ready:${token}]`, healthName: "agenthub-demo-api", graceful: true,
-      url: `http://${host}:5174/health`,
-    });
-    specs.push({
-      label: "Web", command: process.execPath, cwd: path.join(repoRoot, "apps/web"), env: environments.web,
-      args: [installed.nextCli, "dev", "--hostname", host, "--port", String(options.webPort)],
-      readyMarker: "Ready in", graceful: false, url: `http://${host}:${options.webPort}/`,
-    });
-    for (const spec of specs) {
-      if (stopping) break;
-      console.log(`[local] Starting ${spec.label}.`);
-      const service = startService(spec);
-      services.push(service);
-      service.exit.then(() => { if (!stopping) { exitCode = 1; console.error(`[local] ${service.failure}`); requestStop(); } });
-      await waitReady(service, services, () => stopping);
-    }
+    const endpoints = await runtime.ready;
+    if (options.doctor) return;
     if (!stopping) {
-      console.log(`[local] Ready: http://${host}:${options.webPort}/ (API http://${host}:${options.apiPort})`);
+      console.log(`[local] Ready: ${endpoints.webUrl} (API ${endpoints.apiUrl})`);
       if (options.demoApi) console.log(`[local] Demo API: http://${host}:5174`);
       console.log("[local] Ctrl+C to stop. API source changes require a restart; dev:api retains reload mode.");
       await stopped;
@@ -274,9 +311,9 @@ export async function runLocal(args, env = process.env) {
   } finally {
     stopping = true;
     let cleaned = false;
-    try { await stopServices(services); cleaned = true; }
+    try { await runtime.stop(); cleaned = true; }
     catch (error) { exitCode = 1; console.error(`[local] ${error.message}`); }
-    if (services.length && cleaned) console.log("[local] Owned services stopped. Sessions and worktrees retained.");
+    if (runtime.hasServices && cleaned) console.log("[local] Owned services stopped. Sessions and worktrees retained.");
     process.removeListener("SIGINT", requestStop);
     process.removeListener("SIGTERM", requestStop);
     process.stdin.removeListener("data", input);

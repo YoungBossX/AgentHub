@@ -1,6 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { webcrypto } from "node:crypto"
+import { TextEncoder as NodeTextEncoder } from "node:util"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createElement } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { sampleDiffArtifact } from "./__fixtures__/sample-diff"
 import { DiffCard, parseUnifiedDiff } from "./diff-card"
@@ -27,6 +29,7 @@ vi.mock("./local-diff-editor", () => ({
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   delete document.documentElement.dataset.theme
 })
 
@@ -84,13 +87,13 @@ describe("DiffCard", () => {
     })
   })
 
-  it("collects line review notes as one explicit, version-bound conversation draft", () => {
+  it("collects line review notes as one explicit, version-bound conversation draft", async () => {
     const quote = vi.fn()
     const element = (diff = sampleDiffArtifact) => <CodeQuoteContext.Provider value={quote}><DiffCard diff={diff} /></CodeQuoteContext.Provider>
     const view = render(element())
     fireEvent.click(screen.getByRole("button", { name: "展开 Diff" }))
     for (const [line, note] of [[4, "Check headline wording"], [5, "Keep the old button text"]]) {
-      fireEvent.click(screen.getByRole("button", { name: `评注新文件第 ${line} 行` }))
+      fireEvent.click(await screen.findByRole("button", { name: `评注新文件第 ${line} 行` }))
       fireEvent.change(screen.getByRole("textbox", { name: "评注意见" }), { target: { value: note } })
       fireEvent.click(screen.getByRole("button", { name: "保存评注" }))
     }
@@ -108,4 +111,77 @@ describe("DiffCard", () => {
     expect(quote).toHaveBeenCalledTimes(1)
   })
 
+})
+
+describe("Diff review drafts across a browser reload", () => {
+  beforeEach(() => {
+    vi.stubGlobal("crypto", webcrypto)
+    vi.stubGlobal("TextEncoder", NodeTextEncoder)
+  })
+  function mount(diff = sampleDiffArtifact, quote = vi.fn()) {
+    const view = render(<CodeQuoteContext.Provider value={quote}>
+      <DiffCard diff={diff} initiallyExpanded />
+    </CodeQuoteContext.Provider>)
+    return { ...view, quote }
+  }
+
+  function saveReviewDraft() {
+    fireEvent.click(screen.getByRole("button", { name: "评注新文件第 4 行" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "评注意见" }), { target: { value: "Retain this review note" } })
+    fireEvent.click(screen.getByRole("button", { name: "保存评注" }))
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("restores saved notes after remount and never sends them automatically", async () => {
+    const first = mount()
+    await waitFor(() => expect(screen.getByRole("button", { name: "评注新文件第 4 行" })).not.toHaveProperty("disabled", true))
+    saveReviewDraft()
+    expect(screen.getByText(/评注保存在当前标签页/)).toBeTruthy()
+    first.unmount()
+    const second = mount()
+    await screen.findByText(/Retain this review note/)
+    const draft = screen.getByRole("button", { name: /带入对话/ })
+    expect(second.quote).not.toHaveBeenCalled()
+    fireEvent.click(draft)
+    expect(second.quote).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Retain this review note") }))
+    fireEvent.click(screen.getByRole("button", { name: "删除" }))
+    second.unmount()
+    mount()
+    await waitFor(() => expect(screen.getByRole("button", { name: "评注新文件第 4 行" })).not.toHaveProperty("disabled", true))
+    expect(screen.queryByText(/Retain this review note/)).toBeNull()
+  })
+
+  it("keeps the in-page draft when browser storage is unavailable", async () => {
+    const view = mount()
+    await screen.findByRole("button", { name: "评注新文件第 4 行" })
+    const storage = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("Synthetic quota failure", "QuotaExceededError")
+    })
+    try {
+      saveReviewDraft()
+      expect(screen.getByText(/刷新会丢失当前修改/)).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: /带入对话/ }))
+      expect(view.quote).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Retain this review note") }))
+    } finally {
+      storage.mockRestore()
+    }
+  })
+
+  it("never restores old notes for another run or a revised patch", async () => {
+    const first = mount()
+    await waitFor(() => expect(screen.getByRole("button", { name: "评注新文件第 4 行" })).not.toHaveProperty("disabled", true))
+    saveReviewDraft()
+    expect(screen.getByText(/评注保存在当前标签页/)).toBeTruthy()
+    first.unmount()
+    const changedRun = mount({ ...sampleDiffArtifact, taskRunId: "other-run" })
+    await waitFor(() => expect(screen.getByRole("button", { name: "评注新文件第 4 行" })).not.toHaveProperty("disabled", true))
+    expect(screen.queryByText(/Retain this review note/)).toBeNull()
+    changedRun.unmount()
+    mount({ ...sampleDiffArtifact, patchText: sampleDiffArtifact.patchText.replace("Welcome back", "Updated") })
+    await waitFor(() => expect(screen.getByRole("button", { name: "评注新文件第 4 行" })).not.toHaveProperty("disabled", true))
+    expect(screen.queryByText(/Retain this review note/)).toBeNull()
+  })
 })

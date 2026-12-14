@@ -305,7 +305,7 @@ def parse_followup_change(content: str) -> Optional[FollowupChange]:
 
 def _clean_target_text(value: str) -> str:
     cleaned = value.strip()
-    pairs = {'"': '"', "'": "'", '“': '”', '‘': '’'}
+    pairs = {'"': '"', "'": "'", '“': '”', '‘': '’', '「': '」', '『': '』'}
     if cleaned and cleaned[0] in pairs:
         # Sentence punctuation after a closed quote is not part of the value.
         cleaned = re.sub(r"[。.!?]+$", "", cleaned).rstrip()
@@ -332,7 +332,7 @@ def _quoted_target_route(content: str) -> str | None:
     # Inspect the complete remaining request, including newline constraints
     # which the single-line rule match deliberately does not consume.
     value = normalized[match.start("value"):].strip()
-    if not value.startswith(('"', "'", '“', '‘')):
+    if not value.startswith(('"', "'", '“', '‘', '「', '『')):
         return None
     quoted = QUOTED.match(value)
     if quoted is None or not _clean_target_text(quoted.group()):

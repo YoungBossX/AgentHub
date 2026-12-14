@@ -8,10 +8,16 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from sqlalchemy import exists, func, or_, update
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
-from app.events import append_task_run_event
+from app.events import (
+    append_task_run_event,
+    publish_task_run_event,
+    raise_event_write_conflict,
+    stage_task_run_event,
+)
 from app.execution_worktrees import (
     EXECUTION_WORKTREE_KEY,
     ExecutionWorktreeError,
@@ -95,6 +101,8 @@ _SAFE_SCOPE_EVENT_CATEGORIES = frozenset({".env", ".git", "node_modules", "secre
 CODE_AGENT_ROLES = {"frontend", "backend"}
 SUPPORTED_CODE_ADAPTERS = {"codex", "claude_code"}
 DEFAULT_LEASE_SECONDS = 300
+GROUP_DISPATCH_PREFIX = "group-dispatch:"
+GROUP_RECEIVER_PREFIX = "group-worker:"
 _SCOPE_DECISION_FALLBACK_CAS_ATTEMPTS = 3
 _EXECUTION_ACCESS_BINDING_KEY = "taskRunExecutionAccessBinding"
 _EXECUTION_ACCESS_BINDING_FIELDS = {
@@ -513,6 +521,8 @@ def claim_task_run_for_worker(
         raise TaskRunLifecycleError("TaskRun is already claimed by another worker.")
 
     previous_runner_id = task_run.runner_id
+    if (previous_runner_id or "").startswith(GROUP_RECEIVER_PREFIX):
+        raise TaskRunLifecycleError("A received group dispatch requires explicit stale recovery.")
     lease_expires_at = _lease_expires_at(now, lease_seconds)
     statement = (
         update(TaskRun)
@@ -531,30 +541,99 @@ def claim_task_run_for_worker(
             updated_at=now,
         ).execution_options(synchronize_session=False)
     )
-    db.commit()
     if result.rowcount != 1:
-        db.expire_all()
+        db.rollback()
         raise TaskRunLifecycleError("TaskRun was claimed by another worker.")
-    db.expire_all()
-    task_run = _task_run_or_raise(db, task_run_id)
-    db.refresh(task_run)
-    append_task_run_event(
-        db,
-        task_run_id=task_run.id,
-        event_type="run.claimed",
-        payload_json=json.dumps(
-            {
-                "workerId": worker_id,
-                "runnerId": task_run.runner_id,
-                "claimedAt": now.isoformat(),
-                "leaseExpiresAt": task_run.lease_expires_at.isoformat()
-                if task_run.lease_expires_at is not None
-                else None,
-            },
-            separators=(",", ":"),
-        ),
+    binding = {}
+    if worker_id.startswith(GROUP_DISPATCH_PREFIX):
+        task = _task_or_raise(db, task_run.task_id)
+        db.refresh(task)
+        if (not (previous_runner_id or "").startswith(("local:", GROUP_DISPATCH_PREFIX))
+                or not _group_waiting_for_delivery(db, task, task_run)):
+            db.rollback()
+            raise TaskRunLifecycleError("Group dispatch is no longer authorized.")
+        binding = _group_dispatch_binding(task, worker_id)
+    _commit_worker_ownership_event(
+        db, task_run_id, "run.claimed",
+        {
+            **binding,
+            "workerId": worker_id,
+            "runnerId": worker_id,
+            "claimedAt": now.isoformat(),
+            "leaseExpiresAt": lease_expires_at.isoformat(),
+        },
     )
-    return task_run
+    return _task_run_or_raise(db, task_run_id)
+
+
+def _group_dispatch_binding(task: Task, dispatch_id: str) -> dict[str, str]:
+    return {
+        "dispatchId": dispatch_id, "taskId": task.id,
+        "sessionId": task.session_id, "groupId": task.created_by_message_id,
+    }
+
+
+def _group_waiting_for_delivery(db: DbSession, task: Task, run: TaskRun) -> bool:
+    """Never replay a worker that may have started, even if the run still says queued."""
+    from app.group_execution import automatic_group_task
+
+    if (run.state != "queued" or run.started_at or run.ended_at or run.adapter_run_id
+            or not task.created_by_message_id or not automatic_group_task(task)
+            or task.status in TERMINAL_STATES or run.agent_id != task.assigned_agent_id):
+        return False
+    return db.exec(select(SessionQueueEntry.id).where(
+        SessionQueueEntry.task_run_id == run.id,
+        SessionQueueEntry.task_id == task.id,
+        SessionQueueEntry.session_id == task.session_id,
+        SessionQueueEntry.state.in_(("queued", "ready", "waiting_lock")),
+        SessionQueueEntry.started_at.is_(None), SessionQueueEntry.finished_at.is_(None),
+    )).first() is not None
+
+
+def receive_group_dispatch(
+    db: DbSession, task_run_id: str, dispatch_id: str, adapter_type: str,
+) -> Optional[str]:
+    """Consume a single local handoff. An old envelope cannot release its successor."""
+    # Reserve SQLite's writer before sampling time: the lease can expire
+    # during the lock wait. Preserve its original deadline until validation.
+    result = db.execute(
+        update(TaskRun).where(
+            TaskRun.id == task_run_id, TaskRun.state == "queued",
+            TaskRun.runner_id == dispatch_id,
+        ).values(id=TaskRun.id).execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        return None
+    db.expire_all()
+    run = _task_run_or_raise(db, task_run_id)
+    task = _task_or_raise(db, run.task_id)
+    binding = _group_dispatch_binding(task, dispatch_id)
+    raw = db.exec(select(TaskRunEvent.payload_json).where(
+        TaskRunEvent.task_run_id == task_run_id, TaskRunEvent.event_type == "run.claimed",
+    ).order_by(TaskRunEvent.sequence.desc()).limit(1)).first()
+    try:
+        evidence = json.loads(raw or "{}")
+    except (ValueError, RecursionError):
+        evidence = None
+    if (not dispatch_id.startswith(GROUP_DISPATCH_PREFIX) or not _group_waiting_for_delivery(db, task, run)
+            or adapter_type_for_run(db, run) != adapter_type or not isinstance(evidence, dict)
+            or any(evidence.get(key) != value for key, value in binding.items())):
+        db.rollback()
+        return None
+    now = utc_now()
+    if run.lease_expires_at is None or run.lease_expires_at <= now:
+        db.rollback()
+        return None
+    worker_id = GROUP_RECEIVER_PREFIX + str(uuid4())
+    run.runner_id = worker_id
+    run.last_heartbeat_at = run.updated_at = now
+    run.lease_expires_at = _lease_expires_at(now)
+    db.add(run)
+    _commit_worker_ownership_event(db, task_run_id, "run.dispatch_received", {
+        **binding, "workerId": worker_id, "receivedAt": now.isoformat(),
+    })
+    return worker_id
 
 
 def release_task_run_claim(
@@ -580,25 +659,33 @@ def release_task_run_claim(
         )
         .execution_options(synchronize_session=False)
     )
-    db.commit()
     if result.rowcount != 1:
-        db.expire_all()
+        db.rollback()
         return False
-    db.expire_all()
-    append_task_run_event(
-        db,
-        task_run_id=task_run_id,
-        event_type="run.claim_released",
-        payload_json=json.dumps(
-            {
-                "workerId": worker_id,
-                "reason": reason,
-                "releasedAt": now.isoformat(),
-            },
-            separators=(",", ":"),
-        ),
+    _commit_worker_ownership_event(
+        db, task_run_id, "run.claim_released",
+        {"workerId": worker_id, "reason": reason, "releasedAt": now.isoformat()},
     )
     return True
+
+
+def _commit_worker_ownership_event(
+    db: DbSession, task_run_id: str, event_type: str, payload: dict[str, str],
+) -> None:
+    """Publish only after the lease mutation and evidence have both committed."""
+    try:
+        event = stage_task_run_event(
+            db, task_run_id, event_type, json.dumps(payload, separators=(",", ":")),
+        )
+        db.commit()
+    except OperationalError as error:
+        db.rollback()
+        raise_event_write_conflict(error)
+    except Exception:
+        db.rollback()
+        raise
+    db.expire_all()
+    publish_task_run_event(db, event)
 
 
 def stale_task_runs(
@@ -629,7 +716,10 @@ def mark_stale_task_runs(
     now: Optional[datetime] = None,
     reason: str = "lease_expired",
     exclude_target_lock_holders: bool = False,
+    preserve_undelivered_groups: bool = False,
 ) -> list[TaskRun]:
+    from app.group_execution import automatic_group_task
+
     timestamp = now or utc_now()
     marked: list[TaskRun] = []
     for task_run in stale_task_runs(
@@ -638,6 +728,28 @@ def mark_stale_task_runs(
         exclude_target_lock_holders=exclude_target_lock_holders,
     ):
         task = _task_or_raise(db, task_run.task_id)
+        owner = task_run.runner_id or ""
+        if (preserve_undelivered_groups and owner.startswith(("local:", GROUP_DISPATCH_PREFIX))
+                and _group_waiting_for_delivery(db, task, task_run)):
+            continue
+        if owner.startswith((GROUP_DISPATCH_PREFIX, GROUP_RECEIVER_PREFIX)) or (
+                owner.startswith("local:") and automatic_group_task(task)):
+            # A scan is only a hint. Recheck under SQLite's write lock so a
+            # concurrent stop, heartbeat or successor cannot become stale here.
+            guard = update(TaskRun).where(
+                TaskRun.id == task_run.id, TaskRun.state == task_run.state,
+                TaskRun.runner_id == owner, TaskRun.lease_expires_at < timestamp,
+            )
+            if exclude_target_lock_holders:
+                guard = guard.where(~exists(select(TargetLock.id).where(
+                    TargetLock.task_run_id == TaskRun.id, TargetLock.state == "held",
+                )))
+            result = db.execute(guard.values(id=TaskRun.id).execution_options(synchronize_session=False))
+            if result.rowcount != 1:
+                db.rollback()
+                continue
+            db.refresh(task_run)
+            db.refresh(task)
         previous_state = task_run.state
         scope_error_code = _stale_collecting_diff_scope_error_code(
             db,

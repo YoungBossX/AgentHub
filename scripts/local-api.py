@@ -33,7 +33,7 @@ def launcher_input():
     return os.fdopen(control_fd, "r", encoding="utf-8")
 
 
-async def serve(service: str, port: int, ready_token: str) -> None:
+async def serve(service: str, port: int, ready_token: str, verify_launch: bool = False) -> None:
     directory = Path(__file__).resolve().parents[1] / "apps" / service
     # The Node launcher fixes cwd as well, so .env and relative SQLite paths
     # retain the same meaning as the existing development command.
@@ -41,6 +41,7 @@ async def serve(service: str, port: int, ready_token: str) -> None:
     server = uvicorn.Server(uvicorn.Config(
         "app.main:app", host="127.0.0.1", port=port,
         timeout_graceful_shutdown=5,
+        headers=[("X-AgentHub-Launch-Id", ready_token)] if verify_launch else None,
     ))
     loop = asyncio.get_running_loop()
     control = launcher_input()
@@ -74,7 +75,8 @@ if __name__ == "__main__":
     parser.add_argument("--service", choices=("api", "demo-api"), required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--ready-token", required=True)
+    parser.add_argument("--verify-launch", action="store_true")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("port must be between 1024 and 65535")
-    asyncio.run(serve(args.service, args.port, args.ready_token))
+    asyncio.run(serve(args.service, args.port, args.ready_token, args.verify_launch))

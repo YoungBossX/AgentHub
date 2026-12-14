@@ -197,8 +197,12 @@ test("Windows occupied API ports do not invoke the permission diagnostic", async
 const fixture = `
   const http = require('node:http');
   const fs = require('node:fs');
-  const [port, name, trace] = process.argv.slice(1);
-  const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({service:name})); });
+  const [port, name, trace, identity] = process.argv.slice(1);
+  const server = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (identity) res.setHeader('X-AgentHub-Launch-Id', identity);
+    res.end(JSON.stringify({service:name}));
+  });
   server.listen(Number(port), '127.0.0.1', () => console.log('fixture-ready'));
   function stop() { server.close(() => { if(trace) fs.writeFileSync(trace, 'graceful'); process.exit(0); }); }
   process.stdin.on('data', data => { if(data.toString().includes('stop')) stop(); });
@@ -206,10 +210,10 @@ const fixture = `
   process.stdin.resume();
 `;
 
-async function startFixture(name = "fixture-api", graceful = true, trace = "") {
+async function startFixture(name = "fixture-api", graceful = true, trace = "", identity = "") {
   const port = await unusedPort();
   return startService({
-    label: "Fixture", command: process.execPath, args: ["-e", fixture, String(port), name, trace],
+    label: "Fixture", command: process.execPath, args: ["-e", fixture, String(port), name, trace, identity],
     cwd: os.tmpdir(), env: projectEnvironment(process.env), graceful,
     readyMarker: "fixture-ready", healthName: "fixture-api", url: `http://127.0.0.1:${port}/`, port,
   }, { quiet: true });
@@ -233,6 +237,17 @@ test("wrong HTTP identity times out even when its own ready marker exists", asyn
   try { await assert.rejects(waitReady(service, [service], () => false, 1200), /did not become ready/); }
   finally { await stopServices([service]); }
   await checkPort(service.port, "Fixture");
+});
+
+test("desktop readiness refuses a healthy service with a different launch identity", async () => {
+  const service = await startFixture("fixture-api", true, "", "another-launch");
+  service.launchIdentity = "this-launch";
+  try {
+    await assert.rejects(waitReady(service, [service], () => false, 5000), /launch identity/);
+    assert.equal((await fetch(service.url)).status, 200);
+    service.launchIdentity = "another-launch";
+    await waitReady(service, [service], () => false, 5000);
+  } finally { await stopServices([service]); }
 });
 
 test("child start failure and early exit cannot be reported ready", async () => {

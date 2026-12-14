@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ApiRequestError, type ChatMessage } from "@/lib/api"
@@ -833,6 +833,60 @@ describe("WorkspaceShell", () => {
     expect(apiMocks.updateAgentRuntimeConfig).not.toHaveBeenCalled()
   })
 
+  it("opens contact details before staging its mention in the active draft", async () => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+      initialSessions={initialSessions} workspace={workspace} />)
+
+    const composer = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "消息" })
+    fireEvent.change(composer, { target: { value: "调整登录页间距" } })
+    const contact = screen.getByRole("button", { name: /Frontend Agent/ })
+    fireEvent.click(contact)
+
+    expect(await screen.findByText("Executes bounded frontend changes.")).toBeTruthy()
+    expect(composer.value).toBe("调整登录页间距")
+    expect(screen.getByRole("link", { name: "打开配置" }).getAttribute("href")).toBe("/settings/runtime?session=session-1")
+
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
+    expect(composer.value).toBe("@frontend 调整登录页间距")
+    expect(document.activeElement).toBe(composer)
+    expect(contact.getAttribute("aria-expanded")).toBe("false")
+    expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
+  })
+
+  it("lets users inspect placeholders without offering assignment", async () => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+      initialSessions={initialSessions} workspace={workspace} />)
+
+    fireEvent.click(screen.getByRole("button", { name: /Review Agent/ }))
+    expect(await screen.findByText("Future non-blocking review workflow.")).toBeTruthy()
+    expect(screen.getByText("这是预留角色，暂不能指派。")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "在本会话指派" })).toBeNull()
+  })
+
+  it("shows the same distinctive portrait on a contact and its chat reply", async () => {
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    apiMocks.listSessionMessages.mockResolvedValue([{
+      id: "portrait-message", sessionId: "session-1", senderType: "agent", senderId: "agent-frontend",
+      contentMd: "已更新前端。", messageKind: "chat", parentMessageId: null, streamState: "complete",
+      createdAt: "2026-10-07T00:00:00Z",
+    }])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+      initialSessions={initialSessions} workspace={workspace} />)
+
+    const contacts = within(screen.getByRole("region", { name: "协作 Agent" }))
+    const frontPortrait = contacts.getByRole("button", { name: /Frontend Agent/ }).querySelector("[data-agent-avatar]")
+    const managerPortrait = contacts.getByRole("button", { name: /Orchestrator/ }).querySelector("[data-agent-avatar]")
+    const reply = (await screen.findByText("已更新前端。")).closest("article")
+
+    expect(frontPortrait?.getAttribute("aria-hidden")).toBe("true")
+    expect(managerPortrait?.innerHTML).not.toBe(frontPortrait?.innerHTML)
+    expect(reply?.querySelector("[data-agent-avatar]")?.innerHTML).toBe(frontPortrait?.innerHTML)
+  })
+
   it("shows execution mode guidance without creating tasks", async () => {
     apiMocks.listSessionMessages.mockResolvedValue([])
     apiMocks.listSessionTasks.mockResolvedValue([])
@@ -1062,6 +1116,7 @@ describe("WorkspaceShell", () => {
     apiMocks.listSessionTasks.mockResolvedValue([])
     render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents.map((agent) => ({ ...agent, displayName: agent.role === "frontend" ? "界面搭建师" : agent.displayName }))} initialSessions={initialSessions} workspace={workspace} />)
     fireEvent.click(screen.getByRole("button", { name: /界面搭建师/ }))
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
     expect((screen.getByRole("textbox", { name: "消息" }) as HTMLTextAreaElement).value).toBe("@frontend ")
     fireEvent.click(screen.getByRole("button", { name: /执行过程/ }))
     expect(screen.getByRole("region", { name: "会话执行事件" })).toBeTruthy()
@@ -1082,14 +1137,58 @@ describe("WorkspaceShell", () => {
     const input = screen.getByRole("textbox", { name: "消息" }) as HTMLTextAreaElement
     fireEvent.change(input, { target: { value: "更新 demo 按钮" } })
     fireEvent.click(screen.getByRole("button", { name: /Frontend Agent/ }))
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
     fireEvent.click(screen.getByRole("button", { name: /QA Agent/ }))
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
     fireEvent.click(screen.getByRole("button", { name: /Frontend Agent/ }))
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
     expect(input.value).toBe("@frontend @qa 更新 demo 按钮")
     fireEvent.click(screen.getByRole("button", { name: "单 Bot" }))
     fireEvent.click(screen.getByRole("button", { name: /Backend Agent/ }))
+    fireEvent.click(screen.getByRole("button", { name: "在本会话指派" }))
     expect(input.value).toBe("@backend 更新 demo 按钮")
     expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
     expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
+  })
+
+  it("keeps routine output in the timeline without refreshing snapshots, then refreshes only affected data", async () => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents} initialSessions={initialSessions} workspace={workspace} />)
+    await waitFor(() => expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1))
+    await act(async () => {})
+    apiMocks.listSessionTasks.mockClear()
+    apiMocks.listSessionMessages.mockClear()
+    apiMocks.getSessionArtifactWorkbench.mockClear()
+
+    async function receive(index: number, eventType: string, state?: string) {
+      const data = JSON.stringify({ id: `event-${index}`, taskRunId: "run-1", eventType, payload: { state }, createdAt: "2026-10-07T00:00:00Z", cursor: `cursor-${index}` })
+      await act(async () => MockEventSource.instances[0].onmessage?.(new MessageEvent("message", { data })))
+    }
+
+    for (let index = 1; index <= 12; index++) await receive(index, index % 2 ? "message.delta" : "task.heartbeat")
+    expect(apiMocks.listSessionTasks).not.toHaveBeenCalled()
+    expect(apiMocks.listSessionMessages).not.toHaveBeenCalled()
+    expect(apiMocks.getSessionArtifactWorkbench).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: /执行过程/ }))
+    expect(screen.getByText("最近 12 条 / 最多 60 条")).toBeTruthy()
+
+    await receive(13, "task.state", "streaming")
+    expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1)
+    expect(apiMocks.listSessionMessages).not.toHaveBeenCalled()
+    expect(apiMocks.getSessionArtifactWorkbench).not.toHaveBeenCalled()
+
+    await receive(14, "artifact.diff.ready")
+    await receive(14, "artifact.diff.ready")
+    expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(2)
+    expect(apiMocks.listSessionMessages).not.toHaveBeenCalled()
+    expect(apiMocks.getSessionArtifactWorkbench).toHaveBeenCalledTimes(1)
+
+    await receive(15, "approval.requested", "waiting_approval")
+    await receive(16, "task.state", "interrupted")
+    expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(4)
+    expect(apiMocks.listSessionMessages).toHaveBeenCalledTimes(2)
+    expect(apiMocks.getSessionArtifactWorkbench).toHaveBeenCalledTimes(3)
   })
 
   it("deduplicates replayed events, refreshes agent messages and preserves the SSE connection", async () => {

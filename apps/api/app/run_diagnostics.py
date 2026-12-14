@@ -27,6 +27,7 @@ FAILURE_CATEGORIES = {
     "provider_auth",
     "provider_quota",
     "provider_unavailable",
+    "preparation_timeout",
     "adapter_timeout",
     "adapter_interrupted",
     "adapter_error",
@@ -68,6 +69,7 @@ _CATEGORY_COPY: dict[str, tuple[str, str, bool]] = {
     "provider_auth": ("Provider credentials need attention.", "error", True),
     "provider_quota": ("Provider quota or rate limit stopped the run.", "warning", True),
     "provider_unavailable": ("The configured provider was unavailable.", "error", True),
+    "preparation_timeout": ("Run preparation timed out before adapter launch.", "error", True),
     "adapter_timeout": ("The coding adapter timed out before finishing.", "error", True),
     "adapter_interrupted": ("The run was interrupted before completion.", "warning", True),
     "adapter_error": ("The coding adapter failed with an execution error.", "error", True),
@@ -88,6 +90,7 @@ _CATEGORY_PRIORITY = [
     "provider_auth",
     "provider_quota",
     "provider_unavailable",
+    "preparation_timeout",
     "adapter_timeout",
     "adapter_interrupted",
     "queue_stale",
@@ -597,6 +600,8 @@ def _suggestions_for(
     elif category == "provider_quota":
         add("wait-for-provider-quota", "Wait for quota", "Wait for provider quota or rate limits to recover, then retry.", "wait")
         add("choose-scripted-fallback", "Use demo fallback", "Use ScriptedMock fallback only as a clearly marked demo path.", "choose_fallback")
+    elif category == "preparation_timeout":
+        add("retry-after-preparation-timeout", "Retry run preparation", "Retry when the local worktree is responsive.", "retry")
     elif category == "adapter_timeout":
         add("retry-smaller-run", "Retry smaller scope", "Retry with a narrower request and inspect adapter timeline for long-running commands.", "retry")
     elif category == "adapter_interrupted":
@@ -847,6 +852,7 @@ def _category_from_error_code(error_code: Optional[str]) -> Optional[str]:
         "provider_quota": "provider_quota",
         "provider_quota_exceeded": "provider_quota",
         "provider_unavailable": "provider_unavailable",
+        "task_run_preparation_timeout": "preparation_timeout",
         "adapter_timeout": "adapter_timeout",
         "adapter_max_runtime_timeout": "adapter_timeout",
         "adapter_idle_timeout": "adapter_timeout",

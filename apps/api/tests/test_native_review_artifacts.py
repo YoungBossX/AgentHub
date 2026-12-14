@@ -13,7 +13,8 @@ from app.db_engine import create_runtime_engine as create_engine
 
 from app.claude_code_adapter import ClaudeCodeAdapter
 from app.custom_agents import CustomAgentInput, save_custom_agent
-from app.models import Agent, Artifact, ArtifactVersion, Message, Review, Session, Task, TaskRunEvent, Workspace
+from app.handoffs import create_handoff_artifact
+from app.models import Agent, Artifact, ArtifactVersion, Diff, Message, Review, Session, Task, TaskRun, TaskRunEvent, Workspace
 from app.native_reviews import (
     NATIVE_REVIEW_BINDING_KEY, NativeReadEvidence, NativeReviewError,
     capture_native_review_binding, require_native_review_input_current, validate_native_assessment,
@@ -92,6 +93,54 @@ def assessment(binding, **changes):
              "suggestedChanges": ["补充说明。"], "validation": "not_run"}
     value.update(changes)
     return value
+
+
+def test_group_native_review_binds_only_current_versioned_diff(fixture):
+    from app.native_reviews import native_review_instruction
+
+    db, review_run, root, _ = fixture
+    task = db.get(Task, review_run.task_id)
+    agent = Agent(name="Writer", role="frontend", adapter_type="codex", provider="local")
+    writer = Task(session_id=task.session_id, assigned_agent_id=agent.id, title="Write", intent_type="frontend_change",
+                  plan_json=json.dumps({"targetId": "demo-frontend", "assignedRole": "frontend"}))
+    task.plan_json = json.dumps({**json.loads(task.plan_json), "target": "explicit_group_review"})
+    task.depends_on_task_ids = json.dumps([writer.id])
+    db.add_all([agent, writer, task])
+    flush_fixture_rows(db)
+    db.commit()
+
+    def finish_attempt(patch):
+        run = TaskRun(task_id=writer.id, agent_id=agent.id, state="completed", worktree_path=str(root))
+        artifact = Artifact(task_run_id=run.id, artifact_type="diff", title="Diff", status="ready")
+        diff = Diff(artifact_id=artifact.id, base_ref="base", head_ref="head", patch_text=patch,
+                    changed_files_json=json.dumps([SOURCE]))
+        version = ArtifactVersion(artifact_id=artifact.id, source_task_run_id=run.id,
+                                  git_base_ref="base", git_head_ref="head", changed_files_json=json.dumps([SOURCE]))
+        db.add_all([run, artifact, diff, version])
+        flush_fixture_rows(db)
+        db.commit()
+        return run, diff, version
+
+    old, _, _ = finish_attempt("- first\n+ old attempt")
+    create_handoff_artifact(db, from_task=writer, from_task_run=old, to_task=task)
+    current, diff, version = finish_attempt("- first\n+ new attempt")
+    with pytest.raises(NativeReviewError, match="no verifiable Diff"):
+        capture_native_review_binding(db, review_run)
+    create_handoff_artifact(db, from_task=writer, from_task_run=current, to_task=task)
+
+    binding = capture_native_review_binding(db, review_run)
+    assert binding["handoffDiff"]["taskRunId"] == current.id
+    assert binding["handoffDiff"]["versionId"] == version.id
+    assert binding["handoffDiff"]["diffId"] == diff.id
+    assert binding["handoffPatch"] == diff.patch_text
+    assert "old attempt" not in native_review_instruction(binding)
+    assert "new attempt" in native_review_instruction(binding)
+
+    diff.patch_text = "+ mutated patch"
+    db.add(diff)
+    db.commit()
+    with pytest.raises(NativeReviewError, match="version or target scope changed"):
+        require_native_review_input_current(db, review_run, binding)
 
 
 def test_native_readonly_command_requests_exact_assessment_schema(fixture):

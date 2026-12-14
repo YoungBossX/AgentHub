@@ -446,6 +446,18 @@ Session 网页预览仍由 API 在实际运行的工作树中启动，不能用�
 修改产品 API 源码时需要自动 reload，可继续分别使用 `pnpm dev:api` 和
 `pnpm dev:web`；旧后端包装命令需要 Bash，统一入口的 API 不启用 reload。
 
+#### Windows 桌面开发版
+
+配置好上面的本地开发环境后，在 Windows x64 和 Node 22.12+（22.x）或 Node 24+ 环境运行：
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm setup:desktop
+pnpm dev:desktop
+```
+
+桌面窗口使用现有工作台。通过 **AgentHub → 在浏览器打开工作台**，可以在浏览器查看同一个会话。普通关闭会停止这次启动的服务，并保留会话历史。首次安装 Electron 二进制由 `pnpm setup:desktop` 完成。端口选项和运行边界见 [桌面开发版说明](docs/local-usage.md#windows-桌面开发版)。
+
 ### 5. 发送任务
 
 ```text

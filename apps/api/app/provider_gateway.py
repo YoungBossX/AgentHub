@@ -1010,10 +1010,6 @@ def is_coding_adapter_type(adapter_type: Optional[str]) -> bool:
     return adapter_type in CODING_ADAPTER_TYPES
 
 
-def is_mock_adapter_type(adapter_type: Optional[str]) -> bool:
-    return adapter_type in MOCK_CODING_ADAPTER_TYPES
-
-
 def coding_provider_ids_from_configs(provider_configs: list[Any]) -> list[str]:
     provider_ids: list[str] = []
     for provider_config in provider_configs:

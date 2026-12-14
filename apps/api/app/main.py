@@ -267,8 +267,6 @@ def read_session_run_diagnostics_summary(
 
 # Compatibility exports for tests and existing internal callers.
 task_run_response = task_run_routes.task_run_response
-latest_approval_request = task_run_routes.latest_approval_request
-task_response = task_run_routes.task_response
 collect_diff_for_task_run = task_artifact_routes.collect_diff_for_task_run
 create_review_for_task_run = task_artifact_routes.create_review_for_task_run
 start_preview_for_task_run = task_artifact_routes.start_preview_for_task_run

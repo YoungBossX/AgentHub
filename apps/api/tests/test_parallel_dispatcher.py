@@ -7,7 +7,9 @@ from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
+import pytest
 from fastapi import BackgroundTasks
+from sqlalchemy import event
 from sqlmodel import Session as DbSession
 from sqlmodel import SQLModel, select
 from app.db_engine import create_runtime_engine as create_engine
@@ -23,6 +25,7 @@ from app.session_queue import enqueue_task_run, mark_task_run_running
 from app.task_runs import (
     TaskRunLifecycleError,
     claim_task_run_for_worker,
+    release_task_run_claim,
     transition_task_run,
 )
 
@@ -133,6 +136,58 @@ def test_task_run_claim_has_one_persistent_winner(tmp_path: Path) -> None:
         assert stored.runner_id == winners[0]
         assert len(claim_events) == 1
 
+
+
+@pytest.mark.parametrize("operation", ["claim", "release"])
+def test_worker_ownership_rolls_back_when_its_event_cannot_persist(
+    tmp_path: Path, operation: str,
+) -> None:
+    worker_id = "worker:atomic-test"
+    with dispatcher_db(tmp_path, f"atomic-{operation}-failure") as (db, engine):
+        run = seed_queued_runs(db, access_modes=("readonly",))[0]
+        run_id = run.id
+        if operation == "release":
+            run = claim_task_run_for_worker(db, run_id, worker_id=worker_id)
+        original_owner = run.runner_id
+        original_lease = run.lease_expires_at
+        event_type = "run.claimed" if operation == "claim" else "run.claim_released"
+
+        def reject_evidence(conn, cursor, statement, parameters, context, executemany):
+            if statement.lower().startswith("insert into taskrunevent ") and event_type in parameters:
+                raise RuntimeError("synthetic event insert failure")
+
+        def update_ownership() -> None:
+            if operation == "claim":
+                claim_task_run_for_worker(db, run_id, worker_id=worker_id)
+            else:
+                assert release_task_run_claim(db, run_id, worker_id=worker_id, reason="test")
+
+        event.listen(engine, "before_cursor_execute", reject_evidence)
+        try:
+            with pytest.raises(RuntimeError, match="synthetic event insert failure"):
+                update_ownership()
+        finally:
+            event.remove(engine, "before_cursor_execute", reject_evidence)
+
+        def evidence(check_db):
+            return check_db.exec(select(TaskRunEvent).where(
+                TaskRunEvent.task_run_id == run_id, TaskRunEvent.event_type == event_type,
+            )).all()
+
+        with DbSession(engine) as observer:
+            stored = observer.get(TaskRun, run_id)
+            assert stored is not None
+            assert stored.runner_id == original_owner
+            assert stored.lease_expires_at == original_lease
+            assert evidence(observer) == []
+
+        # Retrying the original operation must succeed even on the same session.
+        update_ownership()
+        with DbSession(engine) as observer:
+            stored = observer.get(TaskRun, run_id)
+            assert stored is not None
+            assert (stored.runner_id == worker_id) == (operation == "claim")
+            assert len(evidence(observer)) == 1
 
 class BlockingAdapterExecutor:
     def __init__(self, *, expected_starts: int) -> None:

@@ -1,6 +1,8 @@
+import subprocess
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from sqlalchemy import func, update
 from sqlmodel import Session as DbSession
 
@@ -27,6 +29,7 @@ from app.schemas import (
     SessionUpdateRequest,
     SessionOrganizationRequest,
 )
+from app.source_archive import DEMO_FILES, source_archive
 from app.target_registry import TargetRegistryError, get_target_for_workspace
 from app.worktrees import WorktreeError, WorktreeService
 
@@ -205,3 +208,28 @@ def _validate_session_target(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Target {target_id} is not a {expected_type} target.",
         )
+
+
+@router.post(
+    "/sessions/{session_id}/source-archive/{target_id}",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def download_source_archive(
+    session_id: str,
+    target_id: str,
+    db: DbSession = Depends(get_db),
+    worktrees: WorktreeService = Depends(get_worktree_service),
+) -> Response:
+    session = get_session(db, session_id)
+    if session is None or target_id not in DEMO_FILES:
+        raise HTTPException(status_code=404, detail="Session or source target not found.")
+    try:
+        head, content = source_archive(session, worktrees, target_id)
+    except (OSError, ValueError, WorktreeError, subprocess.SubprocessError) as exc:
+        raise HTTPException(status_code=409, detail="Committed demo snapshot unavailable.") from exc
+    return Response(content, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{target_id}-{head}.zip"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })

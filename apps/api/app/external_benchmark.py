@@ -129,6 +129,7 @@ def evaluate(evaluator: Path) -> dict[str, Any]:
         result = command([
             "node", "--permission", f"--allow-fs-read={evaluator.parent}",
             f"--allow-fs-read={evaluator.parent.parent / 'target'}",
+            "--test-reporter=tap",  # The evidence parser expects explicit TAP summaries on every Node version.
             str(evaluator),
         ], evaluator.parent)
         counts = {}

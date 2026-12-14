@@ -283,6 +283,14 @@ Windows 下已针对连接关闭时的一个已确认 10054 清理失败补全�
 终端设 `BACKEND_URL`；改变 Web 端口要相应设置 `AGENTHUB_FRONTEND_ORIGIN`。
 同一 checkout 的 Next dev 使用同一 `.next/dev` 锁，不能同时运行两个 Web 实例。
 
+### Windows 桌面开发版
+
+桌面开发版使用当前检出的代码、Python 环境和本地数据。需要 Windows x64、Node 22.12+（22.x）或 Node 24+、Git，以及已完成的开发依赖配置。先运行 `pnpm install --frozen-lockfile`，再显式运行 `pnpm setup:desktop` 获取锁定的 Electron 二进制。
+
+用 `pnpm dev:desktop` 打开独立窗口。默认端口与网页开发版相同，可以通过 `pnpm dev:desktop --api-port 8001 --web-port 3001` 指定其他端口。启动前先退出占用所选端口的 AgentHub 开发实例。需要同一个会话的网页视图时，从桌面菜单选择 **AgentHub → 在浏览器打开工作台**，或在本机浏览器打开同一 Web 地址。
+
+最小化窗口会保留服务。关闭窗口或在启动终端按 Ctrl+C 时尝试完成 API 清理并停止本次启动的服务。重启后可以继续使用已保存的 SQLite 数据和会话 worktree。安装包与手机配对属于单独阶段。
+
 ## 数据与 Agent 配置
 
 首次 API 启动自动建表并初始化本地用户/工作区/Agent，首次会话由用户创建。

@@ -87,6 +87,10 @@ def stage_native_review_for_task_run(
         "boundFileCount": len(binding["files"]),
         "files": {path: binding["files"][path] for path in assessment["filesReviewed"]},
     }
+    reviewed_diff_artifact_id = diff_artifact_id
+    if "handoffDiff" in binding:
+        receipt["handoffDiff"] = binding["handoffDiff"]
+        reviewed_diff_artifact_id = binding["handoffDiff"]["artifactId"]
     diff = db.exec(select(Diff).where(Diff.artifact_id == diff_artifact_id)).first()
     if diff is None:
         raise NativeReviewError("NATIVE_REVIEW_OUTPUT_INVALID", "Missing review Diff record.")
@@ -102,15 +106,15 @@ def stage_native_review_for_task_run(
     qa = build_qa_assessment(db, diff_artifact, plan=plan, files=rule_files,
                              patch=diff.patch_text, findings=rule_findings,
                              model_status=assessment["status"], input_fingerprint=binding["inputFingerprint"])
-    evidence = provider_evidence_for_task_run(db, task_run, artifact_refs={"diffArtifactId": diff_artifact_id})
+    evidence = provider_evidence_for_task_run(db, task_run, artifact_refs={"diffArtifactId": reviewed_diff_artifact_id})
     # The artifact is staged before the terminal commit, but represents that completed execution.
     evidence["runStatus"] = "completed"
     artifact = Artifact(task_run_id=task_run.id, artifact_type="review", title="Native model review",
                         status=assessment["status"], meta_json=json.dumps({
-                            "reviewedDiffArtifactId": diff_artifact_id, "adapterType": "claude_code",
+                            "reviewedDiffArtifactId": reviewed_diff_artifact_id, "adapterType": "claude_code",
                             "providerEvidence": evidence, "nativeReceipt": receipt, "qaAssessment": qa,
                         }, separators=(",", ":")))
-    review = Review(artifact_id=artifact.id, reviewed_diff_artifact_id=diff_artifact_id,
+    review = Review(artifact_id=artifact.id, reviewed_diff_artifact_id=reviewed_diff_artifact_id,
                     reviewer_agent_id=task_run.agent_id, adapter_type="claude_code",
                     status=assessment["status"], risk_level=assessment["riskLevel"], summary=assessment["summary"],
                     files_reviewed_json=json.dumps(assessment["filesReviewed"]),
@@ -118,7 +122,7 @@ def stage_native_review_for_task_run(
                     suggested_changes_json=json.dumps(assessment["suggestedChanges"], ensure_ascii=False))
     content = json.dumps(assessment, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     version = ArtifactVersion(artifact_id=artifact.id, source_task_run_id=task_run.id,
-                              parent_artifact_id=diff_artifact_id, changed_files_json=review.files_reviewed_json,
+                              parent_artifact_id=reviewed_diff_artifact_id, changed_files_json=review.files_reviewed_json,
                               summary=review.summary, content_md=content,
                               content_hash=hashlib.sha256(content.encode("utf-8")).hexdigest(), editor_source="agent")
     db.add(artifact)
@@ -127,7 +131,7 @@ def stage_native_review_for_task_run(
     return stage_task_run_event(db, task_run_id=task_run.id, event_type="artifact.review.ready",
                                 payload_json=json.dumps({
                                     "artifactId": artifact.id, "reviewId": review.id,
-                                    "reviewedDiffArtifactId": diff_artifact_id,
+                                    "reviewedDiffArtifactId": reviewed_diff_artifact_id,
                                     "status": review.status, "riskLevel": review.risk_level,
                                     "adapterType": review.adapter_type, "nativeReceipt": receipt,
                                     "providerEvidence": evidence, "qaAssessment": qa,

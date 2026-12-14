@@ -190,12 +190,14 @@ def test_competing_coordinators_promote_once(completed_branches):
 
 
 def test_task_api_projects_verified_integration_without_host_paths(completed_branches):
-    from app.routes.task_runs import task_response
+    from app.routes.task_runs import read_session_tasks, task_response
 
     db, session, source, tasks, runs, join = completed_branches
     record = integrate_join(db.get_bind(), join.id)
     db.expire_all()
     response = task_response(db, db.get(Task, join.id)).model_dump(by_alias=True)
+    listed = next(task for task in read_session_tasks(session.id, db) if task.id == join.id)
+    assert listed.model_dump(by_alias=True) == response
     diagnostic = response["integrationArtifacts"][0]
     assert diagnostic["artifactId"] == record.id
     assert diagnostic["verified"] is True
@@ -207,6 +209,8 @@ def test_task_api_projects_verified_integration_without_host_paths(completed_bra
     db.add(diff)
     db.commit()
     assert task_response(db, join).integration_artifacts[0]["verified"] is False
+    listed = next(task for task in read_session_tasks(session.id, db) if task.id == join.id)
+    assert listed.integration_artifacts[0]["verified"] is False
 
 
 @pytest.mark.parametrize("tamper", ["dirty_canonical", "unsafe_patch", "scope_guard", "branch_path"])

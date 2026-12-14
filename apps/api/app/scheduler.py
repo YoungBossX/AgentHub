@@ -37,15 +37,6 @@ SCHEDULER_MANAGED_STATUSES = {
     "waiting_target_lock",
     "blocked",
 }
-LOCK_ACTIVE_RUN_STATES = {
-    "created",
-    "queued",
-    "streaming",
-    "waiting_approval",
-    "applying_changes",
-    "collecting_diff",
-    "starting_preview",
-}
 WRITE_INTENT_TYPES = {"frontend_change", "backend_change", "platform_maintenance"}
 READ_INTENT_TYPES = {"planning", "review", "qa_review"}
 FALLBACK_ELIGIBLE_INTENT_TYPES = {"frontend_change", "backend_change"}

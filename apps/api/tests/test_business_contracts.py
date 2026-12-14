@@ -1,4 +1,5 @@
 import json
+import sys
 import threading
 
 import pytest
@@ -130,3 +131,23 @@ def test_contract_and_both_validation_policies_are_part_of_identity():
     assert first != policy(LEGACY, front, back)
     assert first != policy(RESILIENCE, {"policyFingerprint": "changed"}, back)
     assert first != policy(RESILIENCE, front, {"policyFingerprint": "changed"})
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Chromium uses a Windows profile resolver")
+def test_windows_browser_retains_host_profile_only_in_trusted_driver(contacts_tree, monkeypatch):
+    calls = []
+    trusted_profile = r"C:\Users\synthetic-host-profile"
+    monkeypatch.setenv("USERPROFILE", trusted_profile)
+
+    def command(_argv, _cwd, env, _cancelled):
+        calls.append(dict(env))
+        return {"status": "passed"} if len(calls) == 1 else result()
+
+    monkeypatch.setattr(acceptance, "run_command", command)
+    actual = acceptance.contacts_acceptance(contacts_tree, threading.Event(), contract=RESILIENCE)
+    assert actual["status"] == "passed"
+    build, browser = calls
+    assert build["USERPROFILE"] == browser["AGENTHUB_WORKFLOW_DATA"]
+    assert browser["USERPROFILE"] == trusted_profile
+    for name in ("HOME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TMPDIR"):
+        assert build[name] == browser[name] == browser["AGENTHUB_WORKFLOW_DATA"]

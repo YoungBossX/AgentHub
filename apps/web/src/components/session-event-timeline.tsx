@@ -14,11 +14,12 @@ export function visualEvent(value: unknown, sessionId: string): SessionVisualEve
   if (!record.id || !record.taskRunId || !record.eventType || !instant) return null
   if (!/^[\w.-]+$/.test(record.eventType as string)) return null
   const payload = record.payload && typeof record.payload === "object" ? record.payload as Record<string, unknown> : {}
-  const state = typeof payload.state === "string" && ["created", "queued", "streaming", "waiting_approval", "applying_changes", "collecting_diff", "starting_preview", "completed", "failed", "interrupted", "cancelled"].includes(payload.state) ? payload.state : null
+  const handoff = ["run.claimed", "run.dispatch_received", "run.claim_released"].includes(record.eventType as string)
+  const state = !handoff && typeof payload.state === "string" && ["created", "queued", "streaming", "waiting_approval", "applying_changes", "collecting_diff", "starting_preview", "completed", "failed", "interrupted", "cancelled"].includes(payload.state) ? payload.state : null
   return { id: record.id as string, sessionId, taskRunId: record.taskRunId as string, eventType: record.eventType as string, createdAt: timestamp, state }
 }
 
-const labels: Record<string, string> = { "session_queue.enqueued": "进入会话队列", "session_queue.ready": "队列任务就绪", "session_queue.running": "队列开始执行", "session_queue.advanced": "会话队列推进", "run.claimed": "执行器接管任务", "task.heartbeat": "执行心跳", "task.checkpoint.created": "保存执行前快照", queued: "任务进入队列", "task.state": "运行状态更新", "message.delta": "Agent 输出更新", "task.scope_validated": "作用域检查", "task.completion_validation": "文件输出验收", completed: "运行完成", error: "运行错误", "approval.requested": "请求审批", "approval.resolved": "审批已处理", "provider.health_checked": "执行器可用性检查" }
+const labels: Record<string, string> = { "session_queue.enqueued": "进入会话队列", "session_queue.ready": "队列任务就绪", "session_queue.running": "队列开始执行", "session_queue.advanced": "会话队列推进", "run.claimed": "任务已派发", "run.dispatch_received": "执行器已接单", "run.claim_released": "执行器释放任务", "task.heartbeat": "执行心跳", "task.checkpoint.created": "保存执行前快照", queued: "任务进入队列", "task.state": "运行状态更新", "message.delta": "Agent 输出更新", "task.scope_validated": "作用域检查", "task.completion_validation": "文件输出验收", completed: "运行完成", error: "运行错误", "approval.requested": "请求审批", "approval.resolved": "审批已处理", "provider.health_checked": "执行器可用性检查" }
 
 export function SessionEventTimeline({ events, tasks }: { events: SessionVisualEvent[]; tasks: SessionTask[] }) {
   const runs = new Map(tasks.flatMap((task) => task.taskRuns.map((run) => [run.id, task.title] as const)))

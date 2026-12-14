@@ -11,9 +11,7 @@ from contextlib import contextmanager
 from app.automatic_validation import capture_validation_source, digest, run_command, validate_copy, validation_environment
 from app.backend_validation import capture_backend_source, validate_backend_copy
 from app.worktrees import repo_root
-from app.contacts_contract import LEGACY, CONTRACTS, check_ids, parse_result, policy
-
-CONTACT_IDS = check_ids(LEGACY)
+from app.contacts_contract import LEGACY, CONTRACTS, parse_result, policy
 
 
 @contextmanager
@@ -63,6 +61,7 @@ def contacts_acceptance(root, cancelled, *, contract=LEGACY):
         link = project / "node_modules"
         link.symlink_to((platform / "apps/demo/node_modules").resolve(), target_is_directory=True)
         env = validation_environment()
+        host_profile = env.get("USERPROFILE") if sys.platform == "win32" else None
         env.update({key: str(data) for key in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TMPDIR")})
         env.update(AGENTHUB_VALIDATION_OUTPUT=str(project / "dist"), AGENTHUB_WORKFLOW_PYTHON=sys.executable,
                    AGENTHUB_WORKFLOW_BACKEND=str(copy / "apps/demo-api"), AGENTHUB_WORKFLOW_DATA=str(data),
@@ -71,7 +70,14 @@ def contacts_acceptance(root, cancelled, *, contract=LEGACY):
             build = run_command([node, str(platform / "scripts/demo-validation-build.mjs")], project, env, cancelled)
             if build["status"] != "passed":
                 return {"status": build["status"], "reason": "integration_build_failed", "checks": [], "cleanup": cleanup}
-            result = run_command([node, str(platform / "scripts/workflow-contacts-check.mjs")], project, env, cancelled)
+            # Chromium's Windows Known Folder lookup needs the real OS profile
+            # path, even with the fresh Playwright browser data directory.
+            # The trusted driver restores only this one value; the project-side
+            # Python bridge explicitly gets the temporary profile back.
+            browser_env = {**env, "USERPROFILE": host_profile} if host_profile else env
+            result = run_command(
+                [node, str(platform / "scripts/workflow-contacts-check.mjs")], project, browser_env, cancelled,
+            )
             if result["status"] in {"timeout", "cancelled"}:
                 return {"status": result["status"], "contract": contract, "checks": [], "cleanup": cleanup}
             try:

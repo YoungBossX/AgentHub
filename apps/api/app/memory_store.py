@@ -125,16 +125,6 @@ def supersede_memory_item(
     return old_item, new_item
 
 
-def mark_memory_used(db: DbSession, memory_item_id: str) -> MemoryItem:
-    item = _memory_item_or_raise(db, memory_item_id)
-    item.last_used_at = utc_now()
-    item.updated_at = item.last_used_at
-    db.add(item)
-    db.commit()
-    db.refresh(item)
-    return item
-
-
 def list_memory_items(
     db: DbSession,
     filters: MemoryFilter | None = None,

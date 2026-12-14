@@ -395,13 +395,14 @@ def integrate_ready_joins(db: DbSession, *, session_id: str | None = None) -> li
     return list(dict.fromkeys(ready))
 
 
-def integration_diagnostics(db: DbSession, join: Task) -> list[dict]:
+def integration_diagnostics(db: DbSession, join: Task, *, records: list[Artifact] | None = None) -> list[dict]:
     """Read-only UI projection; historical ready records are not current authority."""
     from app.scheduler import dependency_ids_for_task
 
     if not dependency_ids_for_task(join):
         return []
-    records = _records(db, join.id)
+    if records is None:
+        records = _records(db, join.id)
     if not records:
         return []
     selected = _dependencies(db, join)

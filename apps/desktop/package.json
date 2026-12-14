@@ -1,0 +1,15 @@
+{
+  "name": "@agenthub/desktop",
+  "productName": "AgentHub",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "dev:desktop": "node dev.mjs",
+    "setup": "install-electron",
+    "check": "node --check dev.mjs && node --check main.mjs && node --check window-icon.mjs && node --check window-policy.mjs && node --check production-web.cjs && node --check portable.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.3.4"
+  }
+}

@@ -18,7 +18,7 @@ from app.deployments import (
     StagingServerProcess,
 )
 from app.diffs import collect_task_run_diff
-from app.handoffs import create_handoff_artifact
+from app.handoffs import create_handoff_artifact, handoff_context_for_task
 from app.mission_trace import build_session_mission_trace
 from app.models import Agent, Artifact, Session, Task, TaskRun, Workspace
 from app.previews import PreviewProcess, PreviewProcessDiagnostics, PreviewService
@@ -215,6 +215,25 @@ def test_p13_mixed_provider_rehearsal_records_shared_contract_and_artifacts(
         "claude_code",
     }
     assert any(artifact["artifactType"] == "handoff" for artifact in mission_trace.artifacts)
+
+
+def test_handoff_tracks_current_dependency_attempt(db: DbSession, tmp_path: Path) -> None:
+    _, _, upstream, downstream = _seed_mixed_provider_graph(db, tmp_path)
+    prior = TaskRun(task_id=upstream.id, agent_id=upstream.assigned_agent_id, state="completed", worktree_path=str(tmp_path))
+    db.add(prior)
+    db.commit()
+    old = create_handoff_artifact(db, from_task=upstream, from_task_run=prior, to_task=downstream)
+    retry = TaskRun(task_id=upstream.id, agent_id=upstream.assigned_agent_id, state="queued", worktree_path=str(tmp_path))
+    db.add(retry)
+    db.commit()
+    assert handoff_context_for_task(db, downstream) == []
+
+    retry.state = "completed"
+    db.add(retry)
+    db.commit()
+    current = create_handoff_artifact(db, from_task=upstream, from_task_run=retry, to_task=downstream)
+    assert current.id != old.id
+    assert [value["artifactId"] for value in handoff_context_for_task(db, downstream)] == [current.id]
 
 
 def _seed_mixed_provider_graph(

@@ -30,6 +30,7 @@ from app.schemas import (
     TaskResponse,
     TaskRunResponse,
 )
+from app.task_list_projection import TaskListProjection
 from app.task_runs import (
     TaskRunLifecycleError,
     adapter_type_for_run,
@@ -65,7 +66,7 @@ def retry_join_integration(
             "status": artifact.status, "metadata": json.loads(artifact.meta_json)}
 
 
-def task_run_response(db: DbSession, task_run: TaskRun) -> TaskRunResponse:
+def task_run_response(db: DbSession, task_run: TaskRun, batch: Optional[TaskListProjection] = None) -> TaskRunResponse:
     from app.preview_deploy_jobs import job_diagnostics_for_task_run
     from app.session_queue import queue_diagnostics_for_task_run
     from app.target_locks import lock_diagnostics_for_task_run
@@ -96,10 +97,10 @@ def task_run_response(db: DbSession, task_run: TaskRun) -> TaskRunResponse:
         providerAssignment=metrics.get("providerAssignment"),
         runtimeConfigResolution=metrics.get("runtimeConfigResolution"),
         memorySnapshot=metrics.get("memorySnapshot"),
-        sessionQueue=queue_diagnostics_for_task_run(db, task_run.id),
-        targetLock=lock_diagnostics_for_task_run(db, task_run.id),
-        previewDeployJobs=job_diagnostics_for_task_run(db, task_run.id),
-        approvalRequest=latest_approval_request(db, task_run),
+        sessionQueue=batch.queues.get(task_run.id) if batch else queue_diagnostics_for_task_run(db, task_run.id),
+        targetLock=batch.locks.get(task_run.id) if batch else lock_diagnostics_for_task_run(db, task_run.id),
+        previewDeployJobs=batch.jobs[task_run.id] if batch else job_diagnostics_for_task_run(db, task_run.id),
+        approvalRequest=latest_approval_request(db, task_run, batch),
         createdAt=task_run.created_at,
         updatedAt=task_run.updated_at,
     )
@@ -108,34 +109,40 @@ def task_run_response(db: DbSession, task_run: TaskRun) -> TaskRunResponse:
 def latest_approval_request(
     db: DbSession,
     task_run: TaskRun,
+    batch: Optional[TaskListProjection] = None,
 ) -> Optional[ApprovalRequestResponse]:
     if task_run.state != "waiting_approval":
         return None
 
-    event = db.exec(
-        select(TaskRunEvent)
-        .where(TaskRunEvent.task_run_id == task_run.id)
-        .where(TaskRunEvent.event_type == "approval.requested")
-        .order_by(TaskRunEvent.sequence.desc())
-    ).first()
-    if event is None:
+    if batch:
+        payload = batch.approvals.get(task_run.id)
+    else:
+        payload = db.exec(
+            select(TaskRunEvent.payload_json)
+            .where(TaskRunEvent.task_run_id == task_run.id)
+            .where(TaskRunEvent.event_type == "approval.requested")
+            .order_by(TaskRunEvent.sequence.desc())
+            .limit(1)
+        ).first()
+    if payload is None:
         return None
 
     try:
-        return ApprovalRequestResponse.model_validate(json.loads(event.payload_json))
+        return ApprovalRequestResponse.model_validate(json.loads(payload))
     except (json.JSONDecodeError, ValueError):
         return None
 
 
-def task_response(db: DbSession, task: Task) -> TaskResponse:
+def task_response(db: DbSession, task: Task, batch: Optional[TaskListProjection] = None) -> TaskResponse:
     from app.dag_integration import integration_diagnostics
 
     assigned_role = None
     if task.assigned_agent_id is not None:
-        agent = db.get(Agent, task.assigned_agent_id)
+        agent = batch.agents.get(task.assigned_agent_id) if batch else db.get(Agent, task.assigned_agent_id)
         assigned_role = agent.role if agent is not None else None
     plan = plan_json_for_task(task)
     dependency_ids = json.loads(task.depends_on_task_ids)
+    runs = batch.runs[task.id] if batch else list_task_runs(db, task.id)
 
     return TaskResponse(
         id=task.id,
@@ -155,8 +162,8 @@ def task_response(db: DbSession, task: Task) -> TaskResponse:
         dependsOnTaskIds=dependency_ids,
         assignedAgentId=task.assigned_agent_id,
         assignedAgentRole=assigned_role,
-        taskRuns=[task_run_response(db, task_run) for task_run in list_task_runs(db, task.id)],
-        integrationArtifacts=integration_diagnostics(db, task),
+        taskRuns=[task_run_response(db, run, batch) for run in runs],
+        integrationArtifacts=integration_diagnostics(db, task, records=batch.records[task.id] if batch else None),
         createdAt=task.created_at,
         updatedAt=task.updated_at,
     )
@@ -252,7 +259,11 @@ def read_session_tasks(
 ) -> list[TaskResponse]:
     if get_session(db, session_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
-    return [task_response(db, task) for task in list_session_tasks(db, session_id)]
+    tasks = list_session_tasks(db, session_id)
+    if not tasks:
+        return []
+    batch = TaskListProjection(db, session_id)
+    return [task_response(db, task, batch) for task in tasks]
 
 
 @router.post("/tasks/{task_id}/plan-decision/approve", response_model=TaskResponse)

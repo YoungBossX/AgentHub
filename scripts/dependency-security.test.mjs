@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
 // Resolve through the real ESLint importer chain. A stale or unapplied pnpm
 // patch must fail here even if an unrelated copy of braces is patched.
@@ -56,15 +57,26 @@ test("Demo and both actual test importers retain distinct patched Vite branches"
   securityFloor(installedPackage(createRequire(mocker.filename), "vite").version, 8, 1, 6);
 });
 
-test("Monaco's actual patched sanitizer importer binds patched DOMPurify", () => {
+test("Monaco's patched sanitizer binds DOMPurify >=3.5.0 in both module formats", async () => {
   const monaco = installedPackage(web, "monaco-editor");
   assert.equal(monaco.version, "0.56.0");
   const sanitizer = path.join(path.dirname(monaco.filename), "esm/vs/base/browser/domSanitize.js");
   const source = fs.readFileSync(sanitizer, "utf8");
   assert.match(source, /import purify from ['"]dompurify['"]/);
   assert.doesNotMatch(source, /from ['"]\.\/dompurify\/dompurify\.js['"]/);
-  const purifier = createRequire(sanitizer)("dompurify");
-  securityFloor(purifier.version, 3, 4, 17);
+  const importer = createRequire(sanitizer);
+  const manifest = installedPackage(importer, "dompurify");
+  securityFloor(manifest.version, 3, 5, 0);
+  assert.equal(importer("dompurify").version, manifest.version);
+  const esm = await import(new URL(manifest.module, pathToFileURL(manifest.filename)));
+  assert.equal(esm.default.version, manifest.version);
+});
+
+test("ESLint and jsdom resolve patched development dependencies through their own importers", () => {
+  const eslint = createRequire(web.resolve("eslint"));
+  const jsdom = createRequire(web.resolve("jsdom"));
+  securityFloor(installedPackage(eslint, "cross-spawn").version, 7, 1, 1);
+  securityFloor(installedPackage(jsdom, "ws").version, 8, 23, 0);
 });
 
 test("the actual ESLint hooks consumer resolves patched Zod without a new app dependency", () => {

@@ -61,15 +61,6 @@ def git_diff_pathspec(
     return pathspec
 
 
-def _default_git_diff_pathspec() -> list[str]:
-    return [
-        ".",
-        ":(exclude)node_modules",
-        ":(exclude)node_modules/**",
-        ":(exclude)**/node_modules/**",
-    ]
-
-
 def capture_base_ref_for_worktree(worktree_path: str) -> Optional[str]:
     try:
         return _run_git(Path(worktree_path), ["rev-parse", "HEAD"]).strip()

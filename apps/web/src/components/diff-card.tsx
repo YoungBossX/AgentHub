@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronDown, ChevronUp, FileCode2 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { LocalDiffEditor } from "./local-diff-editor"
 import { UserCodeEditor } from "./user-code-editor"
 import { FileName } from "./file-name"
@@ -9,6 +9,7 @@ import { MAX_QUOTED_CODE_CHARS, useCodeQuote } from "./code-quote-context"
 
 import { Button } from "./ui/button"
 import type { DiffArtifact } from "@/lib/api"
+import { diffReviewKey, MAX_DIFF_REVIEW_NOTES, restoreDiffReview, saveDiffReview, type DiffReviewNote } from "@/lib/diff-review-drafts"
 import { cn } from "@/lib/utils"
 import { useTheme } from "./theme-toggle"
 
@@ -24,8 +25,8 @@ type ParsedFileDiff = {
   rows: PatchRow[]
 }
 
-type ReviewNote = { path: string; anchor: string; body: string }
-type ReviewDraft = { version: string; artifactId: string; notes: ReviewNote[]; editing?: ReviewNote }
+type ReviewVersion = { identity: string; patch: string; key: string | null }
+type ReviewDraft = { version: ReviewVersion; notes: DiffReviewNote[]; editing?: DiffReviewNote; storageFailed?: boolean }
 
 export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
   const theme = useTheme()
@@ -38,27 +39,52 @@ export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
   const selectedFile =
     parsedFiles.find((file) => file.path === selectedPath) ?? parsedFiles[0] ?? null
   const filesChanged = diff.stats.filesChanged || diff.changedFiles.length
-  const stale = Boolean(review && (review.version !== diff.patchText || review.artifactId !== diff.artifactId))
+  const identity = JSON.stringify([diff.id, diff.artifactId, diff.taskRunId, diff.baseRef, diff.headRef])
+  const [version, setVersion] = useState<ReviewVersion | null>(null)
+  const ready = version?.identity === identity && version.patch === diff.patchText
+  const stale = Boolean(review && (review.version.identity !== identity || review.version.patch !== diff.patchText))
+  const canReview = Boolean(quote && ready && !stale)
+  const reviewEnabled = Boolean(quote)
+  const patch = diff.patchText
+
+  useEffect(() => {
+    if (!expanded || !reviewEnabled) return
+    let active = true
+    void diffReviewKey(identity, patch).then((key) => {
+      if (!active) return
+      const loaded = { identity, patch, key }
+      const notes = key ? restoreDiffReview(key) : []
+      setVersion(loaded)
+      if (notes.length > 0) setReview((prior) => prior ?? { version: loaded, notes })
+    })
+    return () => { active = false }
+  }, [expanded, identity, patch, reviewEnabled])
   const fileNotes = review?.notes.filter((note) => note.path === selectedFile?.path) ?? []
   const editing = review?.editing?.path === selectedFile?.path ? review?.editing : undefined
   const batch = fileNotes.map((note) => `${note.anchor}：${note.body}`).join("\n")
 
   function startNote(anchor: string) {
-    if (!selectedFile || stale) return
+    if (!selectedFile || !canReview || !version) return
     const path = selectedFile.path
     setReview((prior) => ({
-      version: diff.patchText, artifactId: diff.artifactId, notes: prior?.notes ?? [],
+      version, notes: prior?.notes ?? [], storageFailed: prior?.storageFailed,
       editing: prior?.notes.find((note) => note.path === path && note.anchor === anchor) ?? { path, anchor, body: "" },
     }))
   }
 
+  const atNoteLimit = Boolean(review && editing && review.notes.length >= MAX_DIFF_REVIEW_NOTES &&
+    !review.notes.some((note) => note.path === editing.path && note.anchor === editing.anchor))
+
+  function saveNotes(draft: ReviewDraft, notes: DiffReviewNote[]) {
+    const key = draft.version.key
+    const saved = key ? saveDiffReview(key, notes) : false
+    setReview({ ...draft, editing: undefined, notes, storageFailed: !saved })
+  }
+
   function saveNote() {
-    if (!editing || !editing.body.trim() || stale) return
-    setReview((prior) => prior && {
-      ...prior, editing: undefined,
-      notes: [...prior.notes.filter((note) => note.anchor !== editing.anchor || note.path !== editing.path),
-        { ...editing, body: editing.body.trim() }],
-    })
+    if (!review || !editing || !editing.body.trim() || stale || atNoteLimit) return
+    saveNotes(review, [...review.notes.filter((note) => note.anchor !== editing.anchor || note.path !== editing.path),
+      { ...editing, body: editing.body.trim() }])
   }
 
   return (
@@ -153,15 +179,22 @@ export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
                   scrollBeyondLastLine: false,
                 }}
                 theme={theme === "dark" ? "vs-dark" : "vs"}
-                loading={<PatchView artifactId={diff.artifactId} file={selectedFile} onNote={quote && !stale ? startNote : undefined} />}
+                loading={<PatchView artifactId={diff.artifactId} file={selectedFile} onNote={canReview ? startNote : undefined} />}
               />
-              </> : <PatchView artifactId={diff.artifactId} file={selectedFile} onNote={quote && !stale ? startNote : undefined} />}
+              </> : <PatchView artifactId={diff.artifactId} file={selectedFile} onNote={canReview ? startNote : undefined} />}
               {stale ? <div className="space-y-2 border-t border-[var(--border-strong)] p-3 text-xs">
-                <p role="status">Diff 已更新，旧评注不会带入新版本。</p>
-                <button type="button" className="underline" onClick={() => setReview(null)}>清除旧评注</button>
+                <p role="status">Diff 已更新，旧评注不会带入新版本。{review?.storageFailed ? " 无法清除该标签页的旧记录。" : ""}</p>
+                <button type="button" className="underline" onClick={() => {
+                  if (review?.version.key && !saveDiffReview(review.version.key, [])) {
+                    setReview({ ...review, storageFailed: true })
+                    return
+                  }
+                  const notes = ready && version?.key ? restoreDiffReview(version.key) : []
+                  setReview(ready && version && notes.length > 0 ? { version, notes } : null)
+                }}>清除旧评注</button>
               </div> : <>
                 {editing ? <div className="space-y-2 border-t border-[var(--border-strong)] p-3 text-xs">
-                  <p>{editing.anchor}</p>
+                  <p>{editing.anchor}</p>{atNoteLimit ? <p>该 Diff 的评注已达上限，请先删除不需要的评注。</p> : null}
                   <textarea aria-label="评注意见" rows={2} maxLength={400} value={editing.body}
                     onChange={(event) => {
                       const body = event.target.value
@@ -169,7 +202,7 @@ export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
                     }}
                     className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] p-2" />
                   <div className="flex gap-2">
-                    <Button type="button" className="h-8 px-2 text-xs" disabled={!editing.body.trim()} onClick={saveNote}>保存评注</Button>
+                    <Button type="button" className="h-8 px-2 text-xs" disabled={!editing.body.trim() || atNoteLimit} onClick={saveNote}>保存评注</Button>
                     <Button type="button" className="h-8 px-2 text-xs" variant="secondary"
                       onClick={() => setReview((prior) => prior && { ...prior, editing: undefined })}>取消</Button>
                   </div>
@@ -179,13 +212,14 @@ export function DiffCard({ diff, initiallyExpanded = false }: DiffCardProps) {
                     {fileNotes.map((note) => <li key={note.anchor} className="flex min-w-0 items-baseline gap-2">
                       <span className="min-w-0 flex-1 break-words">{note.anchor}：{note.body}</span>
                       <button type="button" className="shrink-0 underline"
-                        onClick={() => setReview((prior) => prior && { ...prior, notes: prior.notes.filter((item) => item !== note) })}>删除</button>
+                        onClick={() => review && saveNotes(review, review.notes.filter((item) => item !== note))}>删除</button>
                     </li>)}
                   </ul>
                   <Button type="button" className="h-8 px-2 text-xs" variant="secondary" disabled={Array.from(batch).length > MAX_QUOTED_CODE_CHARS}
                     onClick={() => quote({ artifactId: diff.artifactId, path: selectedFile.path, text: batch })}>
                     把 {fileNotes.length} 条评注带入对话
                   </Button>
+                  <p>{review?.storageFailed ? "此浏览器无法保存评注，刷新会丢失当前修改。" : "评注保存在当前标签页，刷新可恢复。"}</p>
                   <p>{Array.from(batch).length > MAX_QUOTED_CODE_CHARS ? "评注过长，请拆成多批。" : "只填入会话草稿，不会自动发送。"}</p>
                 </div> : null}
               </>}

@@ -216,6 +216,17 @@ def test_classifier_prefers_primary_failure_and_keeps_postprocessing_factor(clie
     assert {factor.category for factor in factors} == {"preview_failed"}
 
 
+def test_preparation_timeout_is_separate_from_adapter_timeout(client: TestClient) -> None:
+    with _db() as db:
+        run = _run(db, error_code="TASK_RUN_PREPARATION_TIMEOUT")
+        diagnostics = build_task_run_diagnostics(db, run)
+
+    assert diagnostics.summary.primary_category == "preparation_timeout"
+    assert diagnostics.primary_failure is not None
+    assert "before adapter launch" in diagnostics.primary_failure.reason
+    assert [item.action_id for item in diagnostics.suggestions] == ["retry-after-preparation-timeout"]
+
+
 def test_classifier_returns_unknown_for_legacy_failed_run_without_evidence(client: TestClient) -> None:
     with _db() as db:
         run = _run(db, error_message=None, error_code=None)

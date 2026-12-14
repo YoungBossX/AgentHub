@@ -22,7 +22,6 @@ from app.session_queue import (
 LOCK_HELD = "held"
 LOCK_RELEASED = "released"
 LOCK_STALE_RELEASED = "stale_released"
-LOCK_LEASE_SECONDS = 300
 TERMINAL_TASK_RUN_STATES = {"completed", "failed", "interrupted", "cancelled"}
 
 

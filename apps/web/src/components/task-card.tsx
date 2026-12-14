@@ -75,12 +75,3 @@ export function healthLabel(health: string) {
   }
   return labels[health] ?? health
 }
-
-export function reviewLabel(status: string) {
-  const labels: Record<string, string> = {
-    failed: "未通过",
-    passed: "通过",
-    warning: "警告",
-  }
-  return labels[status] ?? status
-}

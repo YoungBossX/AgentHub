@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils"
 import { CustomAgentEditor } from "@/components/custom-agent-editor"
 import { AgentCreationChat } from "@/components/agent-creation-chat"
+import { AgentAvatar } from "./agent-avatar"
 import { SkillSettings } from "./skill-settings"
 import { McpSettings } from "./mcp-settings"
 
@@ -250,11 +251,9 @@ export function AgentDirectorySettingsPageClient({
 
 function AgentDirectoryCard({ entry, onEdit }: { entry: AgentDirectoryEntry; onEdit: () => void }) {
   return (
-    <article className="grid gap-3 rounded-lg border border-[var(--border)] bg-white p-4 shadow-sm">
+    <article id={`agent-${entry.id}`} className="grid scroll-mt-4 gap-3 rounded-lg border border-[var(--border)] bg-white p-4 shadow-sm target:border-[var(--primary)]">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-xs font-bold text-white">
-          {entry.avatarInitials}
-        </span>
+        <AgentAvatar role={entry.role} customId={entry.entryType === "custom" ? entry.id : undefined} className="size-10" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-base font-semibold text-slate-950">

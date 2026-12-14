@@ -26,6 +26,7 @@ import {
 } from "react"
 
 import { ArtifactPanel } from "@/components/artifact-panel"
+import { SessionSourceArchive } from "./session-source-archive"
 import { SessionProgress, SessionResults } from "./session-overview"
 import { SessionGuidance } from "./session-guidance"
 import { sessionStages, type WorkspaceView } from "./session-workbench-state"
@@ -240,7 +241,6 @@ export function WorkspaceShell({
     setArtifactRefreshVersion,
     setSyncError,
     setTasks,
-    setMessages,
     messageRevisionRef,
     refreshHistory: history.refresh,
     onVisualEvent,
@@ -467,16 +467,6 @@ export function WorkspaceShell({
     }, "无法发送消息")
   }
 
-  function handleMentionBot(alias: string) {
-    const coordinator = initialAgents.some(agent => agent.role === "orchestrator" && (agent.mentionAlias ?? agent.role) === alias)
-    const mode = coordinator ? "group" : conversationMode
-    if (coordinator) setConversationMode(mode)
-    setDraft(current => selectComposerMention(current, alias, mode))
-    setView("conversation")
-    setSidebarOpen(false)
-    composerRef.current?.focus()
-  }
-
   if (!workspace) {
     return (
       <section className="m-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
@@ -507,7 +497,17 @@ export function WorkspaceShell({
         <div className="workbench-sidebar min-h-0" hidden={inspectorExpanded}>
           <SessionSidebar onClose={() => setSidebarOpen(false)} agents={initialAgents} isPending={isPending} onCreateSession={handleCreateSession} onSelectSession={selectSession}
             onOrganizeSession={handleOrganizeSession}
-            onMentionAgent={handleMentionBot}
+            onMentionAgent={(alias) => {
+              const fromAnotherSession = repairDraft && repairDraft.sessionId !== selectedSessionId
+              if (fromAnotherSession) setRepairDraft(null)
+              const coordinator = initialAgents.some(agent => agent.role === "orchestrator" && (agent.mentionAlias ?? agent.role) === alias)
+              const mode = coordinator ? "group" : conversationMode
+              if (coordinator) setConversationMode(mode)
+              setDraft((current) => selectComposerMention(fromAnotherSession ? "" : current, alias, mode))
+              setView("conversation")
+              setSidebarOpen(false)
+              composerRef.current?.focus()
+            }}
             selectedSessionId={selectedSessionId} sessions={sessions} taskCount={visibleTasks.length} workspace={workspace} />
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
@@ -534,6 +534,7 @@ export function WorkspaceShell({
             <div className="mx-auto max-w-4xl space-y-5" hidden={view !== "process"}>
               {selectedSession && visibleTasks.length ? (
                 <TaskCardList
+                      showGroupHistory={view === "process"}
                       compact
                       agents={initialAgents}
                       key={selectedSessionId}
@@ -564,7 +565,10 @@ export function WorkspaceShell({
               ) : <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400">发送需求后，这里会展示任务依赖与执行过程。</div>}
               <SessionEventTimeline events={selectedSessionId ? eventsBySession[selectedSessionId] ?? [] : []} tasks={visibleTasks} />
             </div>
-            <div className="mx-auto max-w-3xl" hidden={view !== "results"}><SessionResults artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} /></div>
+            <div className="mx-auto max-w-3xl" hidden={view !== "results"}>
+              {selectedSession && view === "results" && <SessionSourceArchive key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id} />}
+              <SessionResults artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} />
+            </div>
           </ConversationScroll>
           {selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}

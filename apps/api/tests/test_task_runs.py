@@ -9,7 +9,7 @@ from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from threading import Barrier, Event, Thread, get_ident
-from time import monotonic
+from time import monotonic, sleep
 from typing import Optional
 
 import pytest
@@ -7132,6 +7132,78 @@ def test_execute_task_run_timeout_interrupts_and_fails(
         assert stored.state == "failed"
         assert stored.error_code == "TASK_RUN_TIMEOUT"
         assert adapter.interrupted == ["adapter-run-timeout"]
+
+
+@pytest.mark.parametrize(
+    ("preparation_timeout", "replace_worker", "expected_code", "expected_launches"),
+    [
+        (5, False, "TEST_ADAPTER_RESULT", 1),
+        (0.05, False, "TASK_RUN_PREPARATION_TIMEOUT", 0),
+        (0.05, True, None, 0),
+    ],
+    ids=["preparation-has-own-budget", "expired-preparation-prevents-launch", "replacement-worker-keeps-ownership"],
+)
+def test_task_run_preparation_does_not_consume_adapter_budget(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    preparation_timeout: float,
+    replace_worker: bool,
+    expected_code: str | None,
+    expected_launches: int,
+) -> None:
+    def slow_snapshot(worktree_path, **kwargs):
+        sleep(0.6)
+        if replace_worker:
+            with db_from_override() as replacement_db:
+                replacement = replacement_db.get(TaskRun, run_id)
+                replacement.runner_id = "worker:replacement"
+                replacement_db.add(replacement)
+                replacement_db.commit()
+        return _scope_snapshot()
+
+    monkeypatch.setattr(task_runs_module, "capture_worktree_scope_snapshot", slow_snapshot)
+    monkeypatch.setattr(
+        run_engine_module, "ADAPTER_PREPARATION_TIMEOUT_SECONDS", preparation_timeout,
+        raising=False,
+    )
+    launched: list[str] = []
+
+    class RecordingAdapter(run_engine_module.ScriptedMockAdapter):
+        async def createRun(self, request):
+            launched.append(request.task_run_id)
+            return await super().createRun(request)
+
+        async def streamEvents(self, adapter_run_id):
+            yield {
+                "type": "error",
+                "payload": {"code": "TEST_ADAPTER_RESULT", "message": "Adapter reached"},
+            }
+
+    with db_from_override() as db:
+        task = db.get(Task, task_id())
+        task.plan_json = json.dumps({"targetId": DEMO_FRONTEND_TARGET_ID})
+        db.add(task)
+        db.commit()
+        run = create_task_run(db, task.id, adapter_type="scripted_mock")
+        run_id = run.id
+        worker_id = "worker:phase-budget"
+        run = claim_task_run_for_worker(db, run_id, worker_id=worker_id)
+        assert run_engine_module._prepare_claimed_task_run_for_adapter(db, run, worker_id)
+        result = asyncio.run(
+            run_engine_module.execute_task_run(
+                db, run,
+                adapter_type="scripted_mock",
+                adapter=RecordingAdapter(),
+                max_runtime_seconds=0.3,
+            )
+        )
+        assert result.state == ("queued" if replace_worker else "failed")
+        assert result.error_code == expected_code
+        assert bool(result.adapter_run_id) == bool(expected_launches)
+        if replace_worker:
+            assert result.runner_id == "worker:replacement"
+
+    assert launched == [run_id] * expected_launches
 
 
 def test_execute_task_run_only_finalizes_completed_runs(
