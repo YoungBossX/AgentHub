@@ -29,8 +29,9 @@ class AgentSelectionDecision:
     safe_for_review: bool
 
     def to_metadata(self) -> dict[str, Any]:
+        role = self.required_mode if self.safe_for_write and self.required_mode else self.profile.role
         metadata = {
-            "role": self.profile.role,
+            "role": role if self.profile.origin == "custom" else self.profile.role,
             "targetId": self.target_id,
             "requiredMode": self.required_mode,
             "requiredCapabilities": self.required_capabilities,
@@ -40,7 +41,8 @@ class AgentSelectionDecision:
         if self.profile.origin == "custom":
             metadata["customProfile"] = {
                 "id": self.profile.id, "displayName": self.profile.display_name,
-                "mentionAlias": self.profile.mention_alias, "role": self.profile.role,
+                "mentionAlias": self.profile.mention_alias,
+                "role": role,
                 "providerId": self.profile.provider_id, "adapterType": self.profile.adapter_type,
                 "toolPolicy": self.profile.tool_policy,
                 "supportedTargets": self.profile.supported_targets,

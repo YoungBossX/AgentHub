@@ -26,7 +26,22 @@ def capture_agent_instruction(
     if profile is not None and (not resolution or resolution.role_config.agent_profile_id != profile.id):
         override = None
     text = override if override and override.strip() else (profile.system_prompt if profile else agent.system_prompt)
+    launch = {}
+    private_input = False
+    if profile is not None:
+        from app.bot_settings import bot_settings
+
+        settings = bot_settings(db, workspace_id).get(profile.id)
+        if settings:
+            private_input = bool(settings.memory)
+            launch = settings.launch()
+            text = "\n\n".join(part for part in (
+                text, f"Bot duty: {settings.duty}" if settings.duty else "",
+                f"Bot memory (preferences only, no extra permissions):\n{settings.memory}" if settings.memory else "",
+            ) if part)
     return {
+        **({"privateInput": True} if private_input else {}),
+        **({"launch": launch} if launch else {}),
         "version": 1,
         "workspaceId": workspace_id,
         "agentId": agent.id,

@@ -50,13 +50,13 @@ def create_explicit_group_tasks(
     if _is_explicit_platform_mode_request(message.content_md):
         raise MentionParseError("Group assignments do not allow platform maintenance; use a separate approved task.")
 
-    writers = [role for role in parsed.roles if role in {"frontend", "backend"}]
-    reviewers = [role for role in parsed.roles if role in {"qa", "review"}]
+    writers = [r for r in parsed.recipients if r[0] in {"frontend", "backend"}]
+    reviewers = [r for r in parsed.recipients if r[0] in {"qa", "review"}]
     targets = {}
     writer_targets = {}
     try:
         # Resolve every target before calling factories which may emit boundary replies.
-        for role in writers:
+        for role, _ in writers:
             target_id = (
                 session.active_frontend_target_id or DEMO_FRONTEND_TARGET_ID
                 if role == "frontend" else
@@ -81,24 +81,32 @@ def create_explicit_group_tasks(
             targets[target.target_id] = target
 
         profiles = {
-            role: require_custom_agent(db, session.workspace_id, profile_id)
-            for role, profile_id in parsed.profile_ids.items()
+            pid: require_custom_agent(db, session.workspace_id, pid)
+            for _, pid in parsed.recipients if pid
         }
+        interactive = context.get("interactiveGroup") is True
+        if interactive and (execution != "automatic" or not any(
+            pid and profiles[pid].adapter_type in ("codex", "claude_code") for _, pid in writers
+        )):
+            raise MentionParseError("动态协作需要自动执行和至少一个自定义编码 Bot。")
         tasks = []
         write_ids = []
         previous = existing_tasks[-1].id if existing_tasks else None
-        assignments = [(role, writer_targets[role]) for role in writers]
-        assignments.extend((role, target) for role in reviewers for target in review_targets)
-        for role, target in assignments:
+        assignments = [(role, pid, writer_targets[role]) for role, pid in writers]
+        assignments.extend((role, pid, target) for role, pid in reviewers for target in review_targets)
+        if len(assignments) > 6:
+            raise MentionParseError("一次协作最多生成 6 个任务，请减少成员或拆分请求。")
+        for role, pid, target in assignments:
+            is_writer = role in writer_targets
             if not target.allows_agent(role):
                 raise MentionParseError(f"Group Agent {role} cannot use target {target.target_id}.")
             task = _create_direct_assignment_tasks(
                 db, message, role, existing_tasks=[*existing_tasks, *tasks], persist=False,
             )[0]
             plan = json.loads(task.plan_json)
-            if role in writers and plan.get("targetId") != target.target_id:
+            if is_writer and plan.get("targetId") != target.target_id:
                 raise MentionParseError("Group task factory did not preserve the selected target.")
-            if role in writers and target.target_id.startswith("external-"):
+            if is_writer and target.target_id.startswith("external-"):
                 # Factory file hints include manifests even for src-only targets.
                 # Keep only permitted hints; execution retains the target policy.
                 plan["files"] = [path for path in plan.get("files", []) if target.permits_path(path)]
@@ -106,7 +114,7 @@ def create_explicit_group_tasks(
                 intent = parse_frontend_intent(message.content_md, include_login_creation=True)
                 if intent is not None:
                     plan.update({"target": intent.target, "targetText": intent.target_text})
-            if role in reviewers:
+            if not is_writer:
                 plan.update({
                     "targetId": target.target_id, "safeTarget": _primary_allowed_path(target),
                     "target": "explicit_group_review", "readOnly": True,
@@ -115,11 +123,11 @@ def create_explicit_group_tasks(
                 })
                 task.title += f" [{target.name}]"
             plan.update({"planner": GROUP_PLANNER, "plannerSource": "deterministic", "routing": "multiple_mentions", "autoStart": execution == "automatic"})
-            profile = profiles.get(role)
+            profile = profiles.get(pid)
             if profile is not None:
                 plan.update({"agentProfileId": profile.id, "agentProfileDisplayName": profile.display_name, "agentMentionAlias": profile.mention_alias})
             task.plan_json = json.dumps(plan, separators=(",", ":"))
-            dependencies = list(write_ids) if role in reviewers else []
+            dependencies = list(write_ids) if not is_writer else []
             if previous and previous not in dependencies:
                 dependencies.append(previous)
             task.depends_on_task_ids = json.dumps(dependencies, separators=(",", ":"))
@@ -127,7 +135,7 @@ def create_explicit_group_tasks(
             validate_agent_selection(db, task, agent, selected_profile=profile_for_draft(profile) if profile else None)
             tasks.append(task)
             previous = task.id
-            if role in writers:
+            if is_writer:
                 write_ids.append(task.id)
 
         try:
@@ -148,7 +156,7 @@ def create_explicit_group_tasks(
         db.refresh(coordinator)
         if not coordinator.enabled:
             raise MentionParseError("Group coordinator was disabled during planning.")
-        for role, profile in profiles.items():
+        for profile in profiles.values():
             db.refresh(profile)
             require_custom_agent(db, session.workspace_id, profile.id)
         for task in tasks:
@@ -161,7 +169,10 @@ def create_explicit_group_tasks(
             db.refresh(agent)
             if not agent.enabled:
                 raise MentionParseError("Group execution Agent was disabled during planning.")
-            validate_agent_selection(db, task, agent, selected_profile=profile_for_draft(profiles[role]) if role in profiles else None)
+            profile = profiles.get(plan.get("agentProfileId"))
+            if profile and (role not in profile_for_draft(profile).supported_roles or profile.mention_alias != plan["agentMentionAlias"]):
+                raise MentionParseError("Bot 配置在规划期间发生了变化，请重新发送。")
+            validate_agent_selection(db, task, agent, selected_profile=profile_for_draft(profile) if profile else None)
 
         specs = []
         keys = {}
@@ -178,15 +189,24 @@ def create_explicit_group_tasks(
         validate_task_graph(specs, allowed_targets=targets, max_tasks=6)
         graph = task_graph_metadata(goal=message.content_md, intent="explicit_group", planner=GROUP_PLANNER, task_specs=specs)
         for node, task in zip(graph["tasks"], tasks):
-            node["assignedAgentRole"] = json.loads(task.plan_json)["assignedRole"]
+            plan = json.loads(task.plan_json)
+            node["assignedAgentRole"] = plan["assignedRole"]
+            if plan.get("agentProfileId"):
+                node.update(agentProfileId=plan["agentProfileId"], agentMentionAlias=plan["agentMentionAlias"])
         participants = [
-            {"role": role, "profileId": profiles[role].id if role in profiles else None,
-             "mentionAlias": profiles[role].mention_alias if role in profiles else role,
-             "displayName": profiles[role].display_name if role in profiles else _enabled_agent_or_raise(db, "qa" if role == "review" else role).name}
-            for role in parsed.roles
+            {"role": role, "profileId": pid,
+             "mentionAlias": profiles[pid].mention_alias if pid else role,
+             "displayName": profiles[pid].display_name if pid else _enabled_agent_or_raise(db, "qa" if role == "review" else role).name}
+            for role, pid in parsed.recipients
         ]
         group = {"id": message.id, "participants": participants, "coordinationSource": native["plannerSource"] if native else "deterministic", "execution": execution}
         reply_id = Message(session_id=message.session_id, sender_type="orchestrator", content_md="").id
+        dialogue = {}
+        if interactive:
+            from app.worker_dialogue import KEY
+
+            group["dialogue"] = True
+            dialogue[KEY] = {"revision": 0, "messages": [], "waiting": {}, "stopped": False}
         group["coordinatorMessageId"] = reply_id
         if native:
             group["plannerEvidence"] = native
@@ -206,7 +226,7 @@ def create_explicit_group_tasks(
             session_id=message.session_id, sender_type="orchestrator", sender_id=coordinator.id,
             message_kind="plan", parent_message_id=message.id,
             content_md=f"已为 {labels} 创建 {len(tasks)} 个任务。{coordination}。写任务依次执行，评审等待全部写任务完成，并分别绑定对应目标。{execution_hint}",
-            context_json=json.dumps({STATE_KEY: {"schemaVersion": SUMMARY_SCHEMA, "taskIds": [task.id for task in tasks],
+            context_json=json.dumps({**dialogue, STATE_KEY: {"schemaVersion": SUMMARY_SCHEMA, "taskIds": [task.id for task in tasks],
                 "policy": summary_policy, "execution": execution, "status": "waiting"}}, ensure_ascii=False),
         )
         # The repository commits tasks and coordinator reply in the same transaction.

@@ -157,10 +157,10 @@ def create_task_run(
                 raise TaskRunLifecycleError(str(exc)) from exc
             runtime_role = _role_for_runtime_config(task, agent)
             custom_role = "review" if runtime_role == "qa" else runtime_role
-            if custom_profile.role != custom_role:
+            if custom_role not in profile_for_draft(custom_profile).supported_roles:
                 raise TaskRunLifecycleError("Selected custom Agent role is incompatible with this task.")
             if plan_profile_id and (runtime_resolution is None or runtime_resolution.role_config.agent_profile_id != custom_profile.id):
-                runtime_resolution = custom_runtime_resolution(custom_profile)
+                runtime_resolution = custom_runtime_resolution(custom_profile, custom_role)
         elif db.get(Agent, selected_profile_id) is None and selected_profile_id not in {"virtual-review-agent", "virtual-fallback-agent"}:
             raise TaskRunLifecycleError("Selected Agent profile is unavailable.")
     selected_adapter = adapter_type or (custom_profile.adapter_type if custom_profile is not None else None) or (
@@ -170,7 +170,7 @@ def create_task_run(
     )
     if custom_profile is not None and adapter_type and adapter_type != custom_profile.adapter_type:
         if not (
-            adapter_type == "scripted_mock" and custom_profile.role == "frontend"
+            adapter_type == "scripted_mock" and custom_role == "frontend"
             and _plan_json(task).get("targetId") == "demo-frontend"
         ):
             raise TaskRunLifecycleError("Adapter override is incompatible with the selected custom Agent tool policy.")
@@ -288,6 +288,8 @@ def create_task_run(
         role=_role_for_runtime_config(task, agent),
         profile=custom_profile,
     )
+    if custom_profile and binding.get("launch"):
+        metrics["agentSelection"]["customProfile"]["launch"] = binding["launch"]
     metrics[AGENT_INSTRUCTION_BINDING_KEY] = binding
     metrics["agentInstruction"] = agent_instruction_receipt(binding)
     from app.skills import BINDING as SKILL_BINDING, SkillError, capture_binding, receipt
@@ -331,6 +333,14 @@ def create_task_run(
     if checkpoint is not None:
         metrics["preRunCheckpoint"] = checkpoint
 
+    if isinstance(group, dict) and group.get("dialogue"):
+        from app.worker_dialogue import DialogueError, bind_turn
+
+        try:
+            bind_turn(db, task, run_id, metrics, retry_of_run_id, automatic_group)
+        except DialogueError as exc:
+            db.rollback()
+            raise TaskRunLifecycleError(str(exc)) from exc
     approval_payload = _platform_approval_payload(task)
     initial_state = "waiting_approval" if approval_payload is not None else "queued"
     task.status = _task_status_for_run_state(initial_state)
@@ -956,6 +966,7 @@ def metrics_for_run(task_run: TaskRun) -> dict[str, Any]:
     metrics.pop(AGENT_INSTRUCTION_BINDING_KEY, None)
     metrics.pop("skillBinding", None)
     metrics.pop("mcpBinding", None)
+    metrics.pop("_workerTurn", None)
     metrics.pop("_nativeReviewBinding", None)
     metrics.pop("_reviewRepairLaunch", None)
     metrics.pop("_reviewRepairOutput", None)

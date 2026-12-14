@@ -5,7 +5,7 @@ from typing import Any
 from sqlmodel import Session as DbSession
 
 from app.agent_runtime_config import resolve_runtime_role_config
-from app.custom_agents import CustomAgentError, custom_agent_mentions, custom_runtime_resolution, require_custom_agent, selected_custom_planner
+from app.custom_agents import CustomAgentError, mentioned_planner, custom_runtime_resolution, require_custom_agent, selected_custom_planner
 from app.config import get_settings
 from app.context_items import normalize_context_items
 from app.llm_planner import (
@@ -100,7 +100,7 @@ def _planner_runtime_resolution(db: DbSession, message: Message):
         return None
     try:
         selected_custom_planner(db, session.workspace_id, routing_text(message.content_md))
-        profile = custom_agent_mentions(db, session.workspace_id, routing_text(message.content_md)).get("orchestrator")
+        profile = mentioned_planner(db, session.workspace_id, routing_text(message.content_md))
     except CustomAgentError as exc:
         raise MentionParseError(str(exc)) from exc
     if profile is not None:
@@ -187,8 +187,9 @@ def _context_handoff_for_task(db: DbSession, task: Task) -> dict[str, Any]:
 
 def parse_bot_recipients(
     db: DbSession, content: str, workspace_id: str | None, mode: str | None,
+    bindings: dict | None = None,
 ) -> ParsedMentions:
-    parsed = parse_mentions(db, content, workspace_id)
+    parsed = parse_mentions(db, content, workspace_id, bindings)
     if mode == "direct":
         if len(parsed.roles) != 1 or parsed.roles[0] == "orchestrator":
             raise MentionParseError("单 Bot 模式需要且只能 @ 一个执行 Bot；如需调度，请切换到主控协作。")
@@ -197,7 +198,8 @@ def parse_bot_recipients(
     elif mode == "coordinated":
         if "orchestrator" not in parsed.roles:
             _enabled_agent_or_raise(db, "orchestrator")
-        return replace(parsed, roles=["orchestrator", *(role for role in parsed.roles if role != "orchestrator")])
+        coordinator = next((r for r in parsed.recipients if r[0] == "orchestrator"), ("orchestrator", None))
+        return ParsedMentions([coordinator, *(r for r in parsed.recipients if r[0] != "orchestrator")])
     return parsed
 
 
@@ -211,8 +213,7 @@ def _resolve_direct_custom_assignment(
     from app.agent_profile_drafts import supported_targets_for_draft
     from app.target_registry import DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID
 
-    role = parsed.roles[0]
-    custom_id = parsed.profile_ids.get(role)
+    role, custom_id = parsed.recipients[0]
     if not custom_id:
         return None
     session = _session_for_message(db, message)
@@ -230,14 +231,19 @@ def _resolve_direct_custom_assignment(
     return profile, target_id
 
 
-def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> None:
+def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> dict:
     """Reject invalid assignments before binding uploads; planning still rechecks live policy."""
-    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode)
-    if mode != "direct" or not parsed.profile_ids:
-        return
-    decision = recognize_intent(message.content_md, roles=tuple(parsed.roles))
-    if decision.allows_rule_fallback and not _review_requested_from_writer(parsed, decision):
-        _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
+    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, json.loads(message.context_json).get("botBindings"))
+    if mode == "direct" and parsed.recipients[0][1]:
+        decision = recognize_intent(message.content_md, roles=tuple(parsed.roles))
+        if decision.allows_rule_fallback and not _review_requested_from_writer(parsed, decision):
+            _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
+    # Pin resolved aliases even for clients that only sent text. Regeneration
+    # must fail closed if an alias is later reassigned to another profile.
+    return {
+        db.get(AgentProfileDraft, pid).mention_alias: {"profileId": pid, "mode": role}
+        for role, pid in parsed.recipients if pid
+    }
 
 
 def plan_for_message(
@@ -247,7 +253,8 @@ def plan_for_message(
 ) -> list[Task]:
     session = db.get(AgentHubSession, message.session_id)
     mode = json.loads(message.context_json).get("_botMode")
-    parsed = parse_bot_recipients(db, content, session.workspace_id if session else None, mode)
+    parsed = parse_bot_recipients(db, content, session.workspace_id if session else None, mode,
+                                  json.loads(message.context_json).get("botBindings"))
     decision = recognize_intent(content, roles=tuple(parsed.roles))
     _record_intent_decision(db, message, decision)
     tasks = _plan_for_message(db, message, content, parsed=parsed, decision=decision)

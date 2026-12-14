@@ -1,14 +1,14 @@
-"""Workspace custom profiles, with native adapter tool policies and no new roles."""
+"""Workspace Bot identities and bounded native execution policies."""
 
 import json
 import re
-from dataclasses import dataclass
-
-from app.intent_decisions import mention_aliases
+from dataclasses import dataclass, replace
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session as DbSession, select
 
+from app.bot_settings import BotSettings, save_settings
+from app.intent_decisions import mention_aliases
 from app.agent_capabilities import validate_capability_tags
 from app.agent_runtime_config import RuntimeRoleConfig, RuntimeRoleResolution, resolve_runtime_role_config
 from app.models import AgentProfileDraft, utc_now
@@ -37,13 +37,14 @@ ALIAS_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 RESERVED_ALIASES = {"frontend", "backend", "qa", "review", "orchestrator", "planner", "manager", "fallback"}
 
 
-def custom_runtime_resolution(profile: AgentProfileDraft) -> RuntimeRoleResolution:
+def custom_runtime_resolution(profile: AgentProfileDraft, mode: str | None = None) -> RuntimeRoleResolution:
+    role = mode or profile.role
     return RuntimeRoleResolution(
         role_config=RuntimeRoleConfig(
-            role="planner" if profile.role == "orchestrator" else profile.role,
+            role="planner" if role == "orchestrator" else role,
             agent_profile_id=profile.id, provider_id=profile.provider_id,
             adapter_type=profile.adapter_type,
-            mode="read_only" if profile.role == "orchestrator" else profile.role, enabled=True,
+            mode="read_only" if role == "orchestrator" else role, enabled=True,
         ),
         config_source="explicit_profile",
     )
@@ -62,11 +63,12 @@ class CustomAgentInput:
     description: str = ""
     avatar_initials: str = ""
     enabled: bool = True
+    bot_settings: BotSettings | None = None
 
 
 def validate_custom_agent(
     db: DbSession, *, workspace_id: str, value: CustomAgentInput,
-    profile_id: str | None = None,
+    profile_id: str | None = None, modes: tuple[str, ...] = (),
 ) -> tuple[str, ProviderConfig, list[str]]:
     if profile_id is not None:
         require_custom_agent(db, workspace_id, profile_id, require_enabled=False)
@@ -78,13 +80,14 @@ def validate_custom_agent(
     if len(value.system_prompt) > 8000 or "\x00" in value.system_prompt:
         raise CustomAgentError("Custom Agent systemPrompt must contain at most 8000 characters without NUL.")
     policy = TOOL_POLICIES.get(value.tool_policy)
-    if policy is None or value.role not in policy[1]:
+    modes = modes or (value.role,)
+    if policy is None or value.role not in policy[1] or not set(modes).issubset(policy[1]):
         raise CustomAgentError("Custom Agent toolPolicy is incompatible with its role.")
     provider = next((p for p in list_provider_configs() if p.provider_id == value.provider_id), None)
     if provider is None or not provider.available or provider.adapter_type != policy[0]:
         raise CustomAgentError("Custom Agent provider is unavailable or incompatible with its native toolPolicy.")
     capabilities = validate_capability_tags(value.capability_tags, source="CustomAgent")
-    if not set(capabilities).issubset(ROLE_CAPABILITIES[value.role]):
+    if not set(capabilities).issubset(set().union(*(ROLE_CAPABILITIES[m] for m in modes))):
         raise CustomAgentError("Custom Agent capabilities exceed the permitted role boundary.")
     required = "code_write" if value.role in {"frontend", "backend"} else "code_review"
     if required not in capabilities:
@@ -96,8 +99,9 @@ def validate_custom_agent(
             target = get_target_for_workspace(db, workspace_id, target_id)
         except TargetRegistryError as exc:
             raise CustomAgentError("Custom Agent target is not registered in this workspace.") from exc
-        target_role = "qa" if value.role == "orchestrator" else value.role
-        if target.requires_platform_mode or not target.allows_agent(target_role):
+        if target.requires_platform_mode or not any(
+            target.allows_agent("qa" if m == "orchestrator" else m) for m in modes
+        ):
             raise CustomAgentError("Custom Agent target is outside its permitted role boundary.")
     duplicate = db.exec(select(AgentProfileDraft).where(
         AgentProfileDraft.workspace_id == workspace_id,
@@ -112,7 +116,27 @@ def save_custom_agent(
     db: DbSession, *, workspace_id: str, value: CustomAgentInput,
     profile_id: str | None = None,
 ) -> AgentProfileDraft:
-    alias, provider, capabilities = validate_custom_agent(db, workspace_id=workspace_id, value=value, profile_id=profile_id)
+    modes = []
+    if value.role == "auto":
+        # Each selected target must independently pass the same validation as a legacy Bot.
+        policy = TOOL_POLICIES.get(value.tool_policy)
+        if not policy or not value.supported_targets:
+            raise CustomAgentError("Choose a tool policy and at least one target.")
+        for target_id in dict.fromkeys(value.supported_targets):
+            try:
+                target = get_target_for_workspace(db, workspace_id, target_id)
+            except TargetRegistryError as exc:
+                raise CustomAgentError("Unregistered Bot target.") from exc
+            roles = [r for r in sorted(policy[1]) if target.allows_agent("qa" if r == "orchestrator" else r)]
+            if not roles:
+                raise CustomAgentError("目标与工具权限不兼容。")
+            mode = target.type if target.type in roles else roles[0]
+            if mode not in modes:
+                modes.append(mode)
+        value = replace(value, role=modes[0])
+    if value.role == "orchestrator" and value.bot_settings and value.bot_settings.launch():
+        raise CustomAgentError("Planner launch settings are managed by the planner provider.")
+    alias, provider, capabilities = validate_custom_agent(db, workspace_id=workspace_id, value=value, profile_id=profile_id, modes=tuple(modes))
     existing = require_custom_agent(db, workspace_id, profile_id, require_enabled=False) if profile_id else None
     profile = existing or AgentProfileDraft(workspace_id=workspace_id)
     profile.display_name = value.display_name.strip()
@@ -127,7 +151,7 @@ def save_custom_agent(
     profile.capability_tags_json = json.dumps(list(dict.fromkeys(capabilities)))
     profile.supported_targets_json = json.dumps(list(dict.fromkeys(value.supported_targets)))
     profile.supported_modes_json = json.dumps(
-        [value.role] if value.role in {"frontend", "backend"} else
+        (modes or [value.role]) if value.role in {"frontend", "backend"} else
         ["review", "qa", "read_only"] if value.role == "review" else ["read_only"]
     )
     profile.safe_for_write = value.role in {"frontend", "backend"}
@@ -136,6 +160,9 @@ def save_custom_agent(
     profile.updated_at = utc_now()
     db.add(profile)
     try:
+        if value.bot_settings is not None:
+            db.flush()
+            save_settings(db, workspace_id, profile.id, value.bot_settings)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -168,15 +195,17 @@ def custom_agent_mentions(db: DbSession, workspace_id: str, content: str) -> dic
         if profile is None:
             continue
         profile = require_custom_agent(db, workspace_id, profile.id)
-        prior = selected.get(profile.role)
-        if prior is not None and prior.id != profile.id:
-            raise CustomAgentError("Multiple custom Agents for the same role are ambiguous.")
-        selected[profile.role] = profile
+        selected[profile.id] = profile
     return selected
 
 
+def mentioned_planner(db: DbSession, workspace_id: str, content: str) -> AgentProfileDraft | None:
+    return next((p for p in custom_agent_mentions(db, workspace_id, content).values()
+                 if p.role == "orchestrator"), None)
+
+
 def selected_custom_planner(db: DbSession, workspace_id: str, content: str) -> AgentProfileDraft | None:
-    explicit = custom_agent_mentions(db, workspace_id, content).get("orchestrator")
+    explicit = mentioned_planner(db, workspace_id, content)
     if explicit is not None:
         return explicit
     runtime = resolve_runtime_role_config(db, workspace_id, "planner")
@@ -207,4 +236,5 @@ def custom_launch_permissions(db: DbSession, workspace_id: str, metrics: dict, a
         return {"network": "off"}
     if policy[0] != adapter_type:
         raise CustomAgentError("Frozen custom Agent tool policy does not match its adapter.")
-    return {"network": "off", "toolPolicy": custom["toolPolicy"]}
+    launch = custom.get("launch") or {}
+    return {"network": "off", "toolPolicy": custom["toolPolicy"], **({"launch": launch} if launch else {})}

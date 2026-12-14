@@ -142,7 +142,8 @@ def review_write_dependency(db: DbSession, task: Task, target_id: str | None) ->
     """An explicit group reviewer takes the write dependency for its own target."""
     if not target_id or _json_dict(task.plan_json).get("target") != "explicit_group_review":
         return None
-    for dependency_id in dependency_ids_for_task(task):
+    # Writers are serialized in plan order. Review the final writer for this target.
+    for dependency_id in reversed(dependency_ids_for_task(task)):
         dependency = db.get(Task, dependency_id)
         if (dependency is not None and dependency.session_id == task.session_id
                 and write_lock_required_for_task(dependency)

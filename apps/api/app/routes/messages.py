@@ -33,6 +33,8 @@ from app.task_runs import create_task_run
 from app.run_engine import complete_ready_session_review_tasks, schedule_task_run_execution
 from app.ledger import refresh_session_ledger
 
+from app.worker_dialogue import OperatorInput, dialogue_view, operator_action
+
 router = APIRouter()
 
 
@@ -113,6 +115,37 @@ def regenerate_message(session_id: str, message_id: str, request: MessageRegener
     return message_response(db, db.get(Message, operation_id), preview=True)
 
 
+@router.get("/sessions/{session_id}/groups/{group_id}/dialogue")
+def read_dialogue(session_id: str, group_id: str, db: DbSession = Depends(get_db)):
+    try:
+        return dialogue_view(db, session_id, group_id)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail="未找到此会话的动态协作组。") from exc
+
+
+@router.post("/sessions/{session_id}/groups/{group_id}/dialogue")
+def update_dialogue(session_id: str, group_id: str, action: OperatorInput, db: DbSession = Depends(get_db)):
+    import asyncio
+    from app.run_engine import interrupt_supervised_task_run
+    from app.task_runs import TaskRunLifecycleError, interrupt_task_run
+    from app.worker_dialogue import DialogueError
+
+    try:
+        active = operator_action(db, session_id, group_id, action)
+    except (ValueError, KeyError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc) if isinstance(exc, DialogueError)
+                            else "执行身份或权限已变更。") from exc
+    for run_id in active:
+        try:
+            asyncio.run(interrupt_supervised_task_run(run_id))
+            db.expire_all()
+            interrupt_task_run(db, run_id)
+        except TaskRunLifecycleError:
+            db.rollback()
+    return read_dialogue(session_id, group_id, db)
+
+
 @router.get("/sessions/{session_id}/groups/{group_id}/timeline", response_model=GroupTimeline)
 def read_group_timeline(
     session_id: str, group_id: str,
@@ -169,7 +202,7 @@ def create_message(
         if request.sender_type != "user":
             raise HTTPException(status_code=400, detail="Only user messages may select a Bot execution mode.")
         try:
-            preflight_bot_message(db, message, session.workspace_id, request.bot_mode)
+            bot_bindings = preflight_bot_message(db, message, session.workspace_id, request.bot_mode)
         except MentionParseError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -179,8 +212,12 @@ def create_message(
     context.pop("_plannerContextBudget", None)
     context.pop("_intentDecision", None)
     context.pop("_botMode", None)
+    context.pop("_workerDialogue", None)
+    context.pop("botBindings", None)
     if request.bot_mode is not None:
         context["_botMode"] = request.bot_mode
+        if bot_bindings:
+            context["botBindings"] = bot_bindings
     from app.review_repairs import bind_message
 
     context = bind_message(db, message, context)

@@ -267,6 +267,7 @@ function AgentDirectoryCard({ entry, onEdit }: { entry: AgentDirectoryEntry; onE
           </div>
           <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
             @{entry.mentionAlias ?? entry.role} · {entry.adapterType}
+            {entry.botSettings?.duty && <span className="ml-2 font-sans">{entry.botSettings.duty}</span>}
           </p>
         </div>
       </div>

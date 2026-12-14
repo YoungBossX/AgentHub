@@ -1126,6 +1126,29 @@ describe("WorkspaceShell", () => {
     expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
   })
 
+  it("posts distinct IDs and target choices for two same-duty group members", async () => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    const text = "@alpha @beta 更新 demo 按钮"
+    apiMocks.createSessionMessage.mockResolvedValue({ id: "sent", createdAt: "2026-12-14T00:00:00Z", senderType: "user", contentMd: text })
+    const contacts = ["alpha", "beta"].map(alias => ({ ...initialAgents[1], id: "profile-" + alias,
+      contactType: "custom", mentionAlias: alias, displayName: "同名设计师", supportedModes: ["frontend", "backend"] }))
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={[...initialAgents, ...contacts]} initialSessions={initialSessions} workspace={workspace} />)
+    fireEvent.change(screen.getByRole("textbox", { name: "消息" }), { target: { value: "更新 demo 按钮" } })
+    fireEvent.click(screen.getByRole("button", { name: "常用群组" }))
+    for (const alias of ["alpha", "beta"]) fireEvent.click(screen.getByRole("button", { name: "@" + alias }))
+    fireEvent.change(screen.getAllByRole("combobox", { name: /本次执行范围/ })[1], { target: { value: "backend" } })
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() => expect(apiMocks.createSessionMessage).toHaveBeenCalledOnce())
+    const call = apiMocks.createSessionMessage.mock.calls[0]
+    expect(call[2]).toBe(text)
+    expect(call[4].botBindings).toEqual({
+      alpha: { profileId: "profile-alpha", mode: "frontend" },
+      beta: { profileId: "profile-beta", mode: "backend" },
+    })
+    expect(call[7]).toBe("coordinated")
+  })
+
   it("selects several group contacts without losing text and replaces them in direct mode", () => {
     apiMocks.listSessionMessages.mockResolvedValue([])
     apiMocks.listSessionTasks.mockResolvedValue([])

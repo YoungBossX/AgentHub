@@ -6,8 +6,8 @@ import { Disclosure } from "./disclosure"
 import { LocalTime } from "./local-time"
 import { statusLabel } from "./task-card"
 
-type Group = { execution: "manual" | "automatic"; sessionId: string; groupId: string; coordinatorMessageId: string; members: Map<string, string> }
-type Member = { taskId: string; role: string; status: string; latestRunState: string | null; attention: "approval" | "retry" | "blocked" | null }
+type Group = { dialogue?: boolean; execution: "manual" | "automatic"; sessionId: string; groupId: string; coordinatorMessageId: string; members: Map<string, string> }
+type Member = { mentionAlias?: string | null; taskId: string; role: string; status: string; latestRunState: string | null; attention: "approval" | "retry" | "blocked" | null }
 type Event = { eventId: string; taskId: string; runId: string; eventType: string; createdAt: string; state: string | null }
 type Timeline = Omit<Group, "members"> & { tasks: Member[]; events: Event[]; nextBefore: string | null }
 const attention = { approval: "待审批", retry: "需重试", blocked: "受阻" }
@@ -26,14 +26,14 @@ export function indexedGroups(tasks: SessionTask[]) {
   const groups = new Map<string, Group>()
   for (const task of tasks) {
     const groupId = task.createdByMessageId
-    const binding = task.planJson.groupAssignment as { id?: unknown; execution?: unknown; coordinatorMessageId?: unknown } | undefined
+    const binding = task.planJson.groupAssignment as { dialogue?: unknown; id?: unknown; execution?: unknown; coordinatorMessageId?: unknown } | undefined
     if (task.planJson.planner !== "explicit_group_v1" || !groupId || binding?.id !== groupId ||
         (binding.execution !== "manual" && binding.execution !== "automatic") ||
         typeof binding.coordinatorMessageId !== "string" || !binding.coordinatorMessageId) continue
     const key = JSON.stringify([task.sessionId, groupId, binding.coordinatorMessageId, binding.execution])
     let group = groups.get(key)
     if (!group) {
-      group = { execution: binding.execution, sessionId: task.sessionId, groupId, coordinatorMessageId: binding.coordinatorMessageId, members: new Map() }
+      group = { dialogue: binding.dialogue === true, execution: binding.execution, sessionId: task.sessionId, groupId, coordinatorMessageId: binding.coordinatorMessageId, members: new Map() }
       groups.set(key, group)
       first.set(task.id, group)
     }
@@ -107,7 +107,7 @@ export function GroupHistory({ group, backendUrl, fetcher }: {
         <ul aria-label="本组任务状态">
           {page.tasks.map((item) => <li key={item.taskId} className="break-words py-1">
             <a className="underline" href={`#task-${item.taskId}`}>{group.members.get(item.taskId)}</a>
-            {" · @"}{item.role} · {item.attention ? attention[item.attention] : statusLabel(item.latestRunState ?? item.status)}
+            {" · @"}{item.mentionAlias ?? item.role} · {item.attention ? attention[item.attention] : statusLabel(item.latestRunState ?? item.status)}
           </li>)}
         </ul>
         {!page.events.length ? <p>暂无协作事件。</p> : <ol aria-label="协作事件" className="max-h-64 overflow-auto">

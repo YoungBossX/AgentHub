@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.bot_settings import BotSettings
+
 
 class HealthResponse(BaseModel):
     status: str
@@ -247,6 +249,7 @@ class ProviderConfigResponse(ApiModel):
 
 
 class AgentDirectoryEntryResponse(ApiModel):
+    bot_settings: Optional[BotSettings] = Field(default=None, alias="botSettings")
     system_prompt: str = Field(default="", alias="systemPrompt")
     mention_alias: Optional[str] = Field(default=None, alias="mentionAlias")
     tool_policy: Optional[str] = Field(default=None, alias="toolPolicy")

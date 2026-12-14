@@ -105,6 +105,9 @@ export function RunControls({
     )
   }
 
+  if (latestRun.errorCode === "WORKER_WAITING") {
+    return <p className="mt-3 text-xs text-slate-500">此轮已暂停，后续状态见动态协作。</p>
+  }
   if (retryableRunStates.has(latestRun.state)) {
     return (
       <div className="mt-3 flex flex-wrap gap-2">

@@ -36,7 +36,8 @@ from app.memory_store import (
 )
 from app.models import Agent, MemoryItem
 from app.custom_agents import CustomAgentError, CustomAgentInput, save_custom_agent
-from app.custom_agent_schemas import CustomAgentRequest
+from app.custom_agent_schemas import BotSaveRequest
+from app.bot_settings import BotSettings, bot_settings
 from app.agent_creation import AgentCreationRequest, generate_agent_configuration
 from app.agent_profiles import profile_for_draft
 from app.provider_configs import ProviderConfig, list_provider_configs
@@ -210,6 +211,7 @@ def agent_directory_response(
     profiles: list[AgentProfile],
     providers: list[ProviderConfig],
     runtime_config: RuntimeConfigSnapshot,
+    settings: dict[str, BotSettings] | None = None,
 ) -> AgentDirectoryResponse:
     directory = build_agent_directory(
         workspace_id=workspace_id,
@@ -219,7 +221,8 @@ def agent_directory_response(
     )
     return AgentDirectoryResponse(
         workspaceId=directory.workspace_id,
-        entries=[agent_directory_entry_response(entry) for entry in directory.entries],
+        entries=[agent_directory_entry_response(entry).model_copy(
+            update={"bot_settings": (settings or {}).get(entry.id)}) for entry in directory.entries],
     )
 
 
@@ -410,7 +413,7 @@ def read_workspace_agent_directory(
     if get_workspace(db, workspace_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
     return agent_directory_response(
-        workspace_id,
+        workspace_id, settings=bot_settings(db, workspace_id),
         profiles=runtime_config_profiles_for_workspace(db, workspace_id),
         providers=list_provider_configs(),
         runtime_config=get_effective_runtime_config(db, workspace_id),
@@ -650,7 +653,7 @@ def create_agent_configuration(
     response_model=AgentProfileResponse, status_code=status.HTTP_201_CREATED,
 )
 def create_custom_agent(
-    workspace_id: str, request: CustomAgentRequest, db: DbSession = Depends(get_db),
+    workspace_id: str, request: BotSaveRequest, db: DbSession = Depends(get_db),
 ) -> AgentProfileResponse:
     return _save_custom_agent_response(db, workspace_id, request)
 
@@ -660,14 +663,14 @@ def create_custom_agent(
     response_model=AgentProfileResponse,
 )
 def update_custom_agent(
-    workspace_id: str, profile_id: str, request: CustomAgentRequest,
+    workspace_id: str, profile_id: str, request: BotSaveRequest,
     db: DbSession = Depends(get_db),
 ) -> AgentProfileResponse:
     return _save_custom_agent_response(db, workspace_id, request, profile_id)
 
 
 def _save_custom_agent_response(
-    db: DbSession, workspace_id: str, request: CustomAgentRequest,
+    db: DbSession, workspace_id: str, request: BotSaveRequest,
     profile_id: Optional[str] = None,
 ) -> AgentProfileResponse:
     if get_workspace(db, workspace_id) is None:
@@ -675,7 +678,7 @@ def _save_custom_agent_response(
     try:
         profile = save_custom_agent(
             db, workspace_id=workspace_id,
-            value=CustomAgentInput(**request.model_dump()), profile_id=profile_id,
+            value=CustomAgentInput(**request.model_dump(exclude={"bot_settings"}), bot_settings=request.bot_settings), profile_id=profile_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

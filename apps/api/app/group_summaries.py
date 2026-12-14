@@ -78,6 +78,7 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
     if bound is None:
         return None
     plan_message, state = bound
+    dialogue = _json(plan_message.context_json).get("_workerDialogue")
     rows = []
     has_attempt = False
     missing = False
@@ -98,6 +99,8 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
                "adapterType": adapter_type_for_run(db, run) if run else None,
                "errorCode": run.error_code if run else plan.get("groupExecutionError", {}).get("code"),
                "artifacts": [], "reviews": [], "missingEvidence": []}
+        if plan.get("agentProfileId"):
+            row.update(agentProfileId=plan["agentProfileId"], mentionAlias=plan.get("agentMentionAlias"))
         if run:
             for artifact in db.exec(select(Artifact).where(Artifact.task_run_id == run.id).order_by(Artifact.created_at, Artifact.id)).all():
                 if artifact.artifact_type not in {"diff", "review"}:
@@ -139,9 +142,21 @@ def capture_group_evidence(db: DbSession, group_id: str) -> dict | None:
             if run.state == "completed":
                 types = {a["type"] for a in row["artifacts"]}
                 expected = (set(plan.get("expectedArtifactTypes", [])) & {"diff", "review"}) | {"review" if row["role"] in {"qa", "review"} else "diff"}
+                if plan.get("workerPurpose") == "ask":
+                    row["purpose"] = "consultation"
+                    has_reply = dialogue and any(
+                        m["kind"] == "reply" and m["from"] == task.id and m["runId"] == run.id
+                        and m["to"] == plan.get("delegatedBy") for m in dialogue["messages"]
+                    )
+                    expected = set() if has_reply else {"reply"}
                 row["missingEvidence"] = sorted(expected - types)
                 missing = missing or bool(row["missingEvidence"])
         rows.append(row)
+    if dialogue and dialogue["waiting"] and not any(
+        row["state"] in {"failed", "interrupted"} and row["taskId"] not in dialogue["waiting"]
+        or row["errorCode"] == "GROUP_PREPARATION_REJECTED" for row in rows
+    ):
+        return None
     errors = any(row["errorCode"] for row in rows)
     if not has_attempt and not errors:
         return None

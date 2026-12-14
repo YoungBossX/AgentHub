@@ -178,7 +178,7 @@ def profile_for_draft(draft: AgentProfileDraft) -> AgentProfile:
         adapter_type=draft.adapter_type,
         provider_id=draft.provider_id,
         capability_tags=capability_tags_for_draft(draft),
-        supported_roles=[draft.role],
+        supported_roles=supported_modes_for_draft(draft) if draft.tool_policy and draft.safe_for_write else [draft.role],
         supported_targets=supported_targets_for_draft(draft),
         supported_modes=supported_modes_for_draft(draft),
         safe_for_write=draft.safe_for_write if draft.tool_policy else False,

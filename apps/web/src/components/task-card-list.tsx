@@ -9,7 +9,7 @@ import { ArtifactMessageCards, type ArtifactContextIntent } from "./artifact-mes
 export type { ArtifactContextIntent } from "./artifact-message-cards"
 import { PlanReviewSummary, PMODecisionSummary } from "./task-plan-summary"
 import {
-  plannerEvidenceFromPlan, pmoDecisionFromPlan, planReviewMetadataFromPlan,
+  customAgentName, plannerEvidenceFromPlan, pmoDecisionFromPlan, planReviewMetadataFromPlan,
   taskSupportsPreview, schedulerMeta, shortId, type SchedulerMeta,
 } from "./task-card-data"
 
@@ -35,12 +35,6 @@ import {
   type SessionTask,
   type TaskRun,
 } from "../lib/api"
-
-function customAgentName(task: SessionTask): string | null {
-  const selection = task.taskRuns.at(-1)?.metricsJson.agentSelection as { customProfile?: { displayName?: unknown } } | undefined
-  const name = selection?.customProfile?.displayName ?? task.planJson.agentProfileDisplayName
-  return typeof name === "string" ? name : null
-}
 
 type TaskCardListProps = {
   showGroupHistory?: boolean

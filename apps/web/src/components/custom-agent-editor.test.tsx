@@ -44,3 +44,23 @@ it("cancels without mutation and shows server rejection without reporting succes
   expect(saved).not.toHaveBeenCalled()
   expect((screen.getByLabelText("自定义名称") as HTMLInputElement).value).toBe("My agent")
 })
+
+it("saves a free duty and independent preferences across both coding targets", async () => {
+  mocks.save.mockResolvedValue({ id: "both" })
+  const backend = { ...target, targetId: "demo-backend", name: "演示后端", allowedAgents: ["backend", "qa", "review"] }
+  render(<CustomAgentEditor backendUrl="http://api" workspaceId="workspace" targets={[target, backend]} editing={null} onSaved={vi.fn()} onCancel={vi.fn()} />)
+  const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } })
+  fill("自定义名称", "设计助手")
+  fill("@ 别名", "both")
+  fill("自定义职责", "体验设计师")
+  fill("执行 CLI", "claude_file_edit")
+  fill("模型 ID", "sonnet")
+  fill("推理强度", "high")
+  fill("Bot 独立记忆", "偏好暖色")
+  fireEvent.click(screen.getByLabelText("演示后端"))
+  fireEvent.click(screen.getByText("保存自定义 Agent"))
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith("http://api", "workspace", expect.objectContaining({
+    role: "auto", toolPolicy: "claude_file_edit", supportedTargets: ["demo-frontend", "demo-backend"],
+    botSettings: { duty: "体验设计师", model: "sonnet", effort: "high", memory: "偏好暖色" },
+  }), undefined))
+})

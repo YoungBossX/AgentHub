@@ -1,3 +1,4 @@
+import { customAgentName } from "./task-card-data"
 import { useId } from "react"
 import type { AgentContact, SessionTask } from "@/lib/api"
 import { dependencyLayout, latestTaskState, activeStates } from "./session-workbench-state"
@@ -88,7 +89,7 @@ export function TaskDependencyGraph({ tasks, agents = [] }: { tasks: SessionTask
                   fontSize="12"
                   fill="var(--muted-foreground)"
                 >
-                  {(agents.find((agent) => agent.id === task.assignedAgentId) ?? agents.find((agent) => agent.role === task.assignedAgentRole))?.displayName.slice(0, 28) ?? task.assignedAgentRole ?? "unassigned"}
+                  {typeof task.planJson.agentMentionAlias === "string" ? "@" + task.planJson.agentMentionAlias.slice(0, 27) : (customAgentName(task) ?? agents.find(agent => agent.id === task.assignedAgentId)?.displayName ?? agents.find(agent => agent.role === task.assignedAgentRole)?.displayName ?? task.assignedAgentRole ?? "unassigned").slice(0, 28)}
                 </text>
                 <text
                   x="16"

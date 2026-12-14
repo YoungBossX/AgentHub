@@ -173,8 +173,7 @@ def test_coordinated_mode_can_use_default_planner_without_worker_mentions(db):
 
 @pytest.mark.parametrize("content", [
     "@frontend @qa update payment whole app", "@backend @qa platform maintenance",
-    "@frontend @missing update demo app", "@frontend @ui-expert @qa update demo app",
-    "@ui-expert @frontend @qa update demo app",
+    "@frontend @missing update demo app",
 ])
 def test_invalid_group_has_no_partial_tasks_or_response(db, content):
     custom(db)
@@ -748,3 +747,27 @@ def test_login_failure_fallback_and_followup_with_real_engine(db, tmp_path, ment
         assert (demo / "App.tsx").read_text(encoding="utf-8") == login.replace(
             "            Continue\n", "            Login Verified\n",
         )
+
+
+@pytest.mark.parametrize("custom_first", [True, False])
+def test_mixed_builtin_and_custom_writers_are_distinct_and_ordered(db, custom_first):
+    profile = custom(db)
+    names = "@ui-expert @frontend" if custom_first else "@frontend @ui-expert"
+    first, second, reviewer = plan(db, names + " @qa update demo app")
+    ids = [json.loads(task.plan_json).get("agentProfileId") for task in (first, second)]
+    assert ids == ([profile.id, None] if custom_first else [None, profile.id])
+    assert json.loads(second.depends_on_task_ids) == [first.id]
+    assert json.loads(reviewer.depends_on_task_ids) == [first.id, second.id]
+
+
+def test_native_assignment_order_and_current_writer_are_preserved_for_identical_roles(db, monkeypatch):
+    from app.handoffs import review_write_dependency
+
+    first = custom(db)
+    second = custom(db, mention_alias="second", provider_id="local-claude-code-cli", tool_policy="claude_file_edit")
+    captured = native_provider(db, monkeypatch)
+    tasks = plan(db, "@second @ui-expert @qa for demo app change button to Assigned")
+    assert [a["profileId"] for a in captured[0]["explicitGroupAssignments"]] == [second.id, first.id, None]
+    assert [json.loads(t.plan_json).get("agentProfileId") for t in tasks] == [second.id, first.id, None]
+    assert json.loads(tasks[1].depends_on_task_ids) == [tasks[0].id]
+    assert review_write_dependency(db, tasks[2], "demo-frontend").id == tasks[1].id

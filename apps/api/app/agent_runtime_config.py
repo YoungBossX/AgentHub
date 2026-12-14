@@ -4,6 +4,7 @@ from typing import Optional
 
 from app.agent_directory import check_agent_compatibility
 from app.agent_profiles import AgentProfile
+from sqlalchemy import func, update
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
@@ -204,9 +205,13 @@ def upsert_runtime_config(
             updated_at=now,
         )
     else:
-        stored.scope = scope
-        stored.roles_json = _roles_to_json(normalized_roles)
-        stored.updated_at = now
+        # Preserve independent Bot settings even when a stale role editor saves.
+        new_roles = json.loads(_roles_to_json(normalized_roles))
+        args = [arg for role, value in new_roles.items()
+                for arg in (f"$.{role}", func.json(json.dumps(value)))]
+        db.execute(update(AgentRuntimeConfig).where(AgentRuntimeConfig.id == stored.id)
+                   .values(scope=scope, roles_json=func.json_set(AgentRuntimeConfig.roles_json, *args),
+                           updated_at=now).execution_options(synchronize_session=False))
     db.add(stored)
     db.commit()
     db.refresh(stored)

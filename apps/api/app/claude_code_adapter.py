@@ -17,6 +17,7 @@ from app.adapters import (
     AgentEvent,
     AgentRunRequest,
 )
+from app.bot_settings import launch_args
 from app.guardrails import evaluate_command
 from app.attachment_inputs import claude_input
 from app.process_input import private_stdin
@@ -150,7 +151,7 @@ class ClaudeCodeAdapter(AgentAdapter):
         command = self._build_command(request)
         state = ClaudeCodeRunState(request=request, command=command, cwd=cwd)
 
-        guardrail_decision = evaluate_command(command)
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"))
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -163,7 +164,7 @@ class ClaudeCodeAdapter(AgentAdapter):
         try:
             state.process = (
                 self._process_runner.start(command, cwd, input_text=claude_input(request.instruction, request.images))
-                if request.has_attachments or len(request.instruction) > 12000 else self._process_runner.start(command, cwd)
+                if request.use_stdin else self._process_runner.start(command, cwd)
             )
         except Exception as exc:
             state.start_error = exc
@@ -209,6 +210,9 @@ class ClaudeCodeAdapter(AgentAdapter):
         stderr_task = asyncio.create_task(state.process.stderr_text())
         stderr_excerpt = ""
         terminal_event_seen = False
+        from app.worker_dialogue import worker_output
+
+        final_text = None
         pending_completion: Optional[AgentEvent] = None
         error_event_seen = False
         text_reconciler = _ClaudeTextReconciler()
@@ -256,6 +260,8 @@ class ClaudeCodeAdapter(AgentAdapter):
                     continue
             if raw_event.get('type') in {'result', 'completed', 'turn.completed'}:
                 state.provider_usage = provider_usage(raw_event)
+                if raw_event.get("type") == "result":
+                    final_text = raw_event.get("result")
             event = _map_claude_json_event(
                 raw_event,
                 request.task_run_id,
@@ -342,7 +348,7 @@ class ClaudeCodeAdapter(AgentAdapter):
                 "completed",
                 request.task_run_id,
                 {
-                    **pending_completion.payload,
+                    **pending_completion.payload, **worker_output(request, final_text, getattr(state.process, "evidence_environment", None)),
                     "adapter": "claude_code",
                     "exitCode": 0,
                     "stderr": stderr_excerpt,
@@ -380,6 +386,7 @@ class ClaudeCodeAdapter(AgentAdapter):
         tools = "Read" if policy == "claude_read_only" else "Read,Write,Edit,MultiEdit"
         return [
             self._claude_binary,
+            *launch_args("claude_code", request.permission_profile.get("launch", {})),
             "--print",
             "--verbose",
             "--output-format",
@@ -399,7 +406,7 @@ class ClaudeCodeAdapter(AgentAdapter):
             self._max_budget_usd,
             *(["--json-schema", native_assessment_schema_json()]
               if self._read_only and isinstance(request.plan_context.get("nativeReviewContract"), dict) else []),
-            *(["--input-format", "stream-json"] if request.has_attachments or len(request.instruction) > 12000 else ["--", request.instruction]),
+            *(["--input-format", "stream-json"] if request.use_stdin else ["--", request.instruction]),
         ]
 
     def _state_for(self, run_id: str) -> ClaudeCodeRunState:

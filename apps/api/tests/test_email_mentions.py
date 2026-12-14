@@ -18,7 +18,7 @@ def test_email_does_not_add_recipient_or_reject_a_real_group(db, address):
     workspace_id = db.exec(select(Session)).one().workspace_id
     parsed = parse_mentions(db, f'请@frontend修复联系人 {address}，再由@qa复查。', workspace_id)
     assert parsed.roles == ['frontend', 'qa']
-    assert not parsed.profile_ids
+    assert not any(pid for _, pid in parsed.recipients)
 
 
 def test_custom_alias_in_mailbox_does_not_select_a_disabled_agent(db):
@@ -36,7 +36,7 @@ def test_email_does_not_create_ambiguous_custom_and_builtin_recipients(db):
     profile = custom(db)
     parsed = parse_mentions(db, 'ops@frontend.example @ui-expert update demo app', profile.workspace_id)
     assert parsed.roles == ['frontend']
-    assert parsed.profile_ids == {'frontend': profile.id}
+    assert parsed.recipients == [('frontend', profile.id)]
 
 
 def test_literal_mailbox_copy_is_preserved_in_intent_parameters():

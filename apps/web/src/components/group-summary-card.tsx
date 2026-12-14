@@ -33,7 +33,7 @@ export function GroupSummaryCard({ summary, onRetry }: { summary: GroupSummary; 
 
         <div className="mt-2 space-y-2">
           {evidence?.tasks.map((task) => <div key={task.taskId} className="rounded bg-[var(--surface-muted)] p-2 text-xs">
-            <p className="font-medium">{task.displayName} · {task.title}</p>
+            <p className="font-medium">{task.displayName}{task.mentionAlias && " @" + task.mentionAlias} · {task.title}</p>
             <p>{states[task.state] ?? task.state} · {task.attemptCount} 次运行 · {task.adapterType ?? "尚无适配器运行"}</p>
             {task.errorCode ? <p>{task.errorCode}</p> : null}
             {task.missingEvidence.length ? <p>缺少完成证据：{task.missingEvidence.join("、")}</p> : null}

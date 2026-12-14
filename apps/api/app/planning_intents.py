@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
@@ -84,8 +84,12 @@ class MentionParseError(ValueError):
 
 
 class ParsedMentions:
-    roles: list[str]
-    profile_ids: dict[str, str] = field(default_factory=dict)
+    # Ordered execution capability and optional workspace profile ID.
+    recipients: list[tuple[str, str | None]]
+
+    @property
+    def roles(self) -> list[str]:
+        return [role for role, _ in self.recipients]
 
 
 @dataclass(frozen=True)
@@ -116,28 +120,37 @@ class AppContractIntent:
     summary: str
 
 
-def parse_mentions(db: DbSession, content: str, workspace_id: str | None = None) -> ParsedMentions:
+def parse_mentions(db: DbSession, content: str, workspace_id: str | None = None,
+                   bindings: dict | None = None) -> ParsedMentions:
     from app.custom_agents import CustomAgentError, custom_agent_mentions
 
     content = routing_text(content)
-    roles: list[str] = []
-    profile_ids: dict[str, str] = {}
-    selected_actors: dict[str, str] = {}
+    recipients: list[tuple[str, str | None]] = []
     try:
         custom = custom_agent_mentions(db, workspace_id, content) if workspace_id else {}
     except CustomAgentError as exc:
         raise MentionParseError(str(exc)) from exc
     aliases = {profile.mention_alias: profile for profile in custom.values()}
+    if bindings is not None:
+        if not isinstance(bindings, dict) or not bindings.keys() <= aliases.keys():
+            raise MentionParseError("Bot 名单已变更，请刷新后重新选择。")
+        for alias, binding in bindings.items():
+            if not isinstance(binding, dict) or binding.get("profileId") != aliases[alias].id:
+                raise MentionParseError("Bot 身份已变更，请刷新后重新选择。")
     for raw_role in mention_aliases(content):
         role = raw_role.lower()
         profile = aliases.get(role)
         if profile is not None:
-            role = profile.role
-            profile_ids[role] = profile.id
-        actor = profile.id if profile is not None else role
-        if role in selected_actors and selected_actors[role] != actor:
-            raise MentionParseError(f"Multiple Agents for role {role} are ambiguous; select one alias per role.")
-        selected_actors[role] = actor
+            from app.agent_profiles import profile_for_draft
+
+            role = (bindings or {}).get(role, {}).get("mode", profile.role)
+            if role not in profile_for_draft(profile).supported_roles:
+                raise MentionParseError("Bot 不支持选定的执行范围。")
+        recipient = (role, profile.id if profile else None)
+        if recipient in recipients:
+            continue
+        if role == "orchestrator" and any(r == role for r, _ in recipients):
+            raise MentionParseError("一次协作只能选择一个主控 Bot。")
         mention = f"@{raw_role}"
         if role not in SUPPORTED_MENTION_ROLES:
             raise MentionParseError(f"Unknown mention {mention}. Supported mentions are @orchestrator, @frontend, @backend, @qa, and @review.")
@@ -147,10 +160,9 @@ def parse_mentions(db: DbSession, content: str, workspace_id: str | None = None)
         if agent is None or not agent.enabled:
             raise MentionParseError(f"Mention {mention} is disabled or unavailable.")
 
-        if role not in roles:
-            roles.append(role)
+        recipients.append(recipient)
 
-    return ParsedMentions(roles=roles, profile_ids=profile_ids)
+    return ParsedMentions(recipients)
 
 
 def parse_frontend_intent(

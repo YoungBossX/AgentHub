@@ -154,3 +154,15 @@ export function schedulerMeta(task: SessionTask): SchedulerMeta | null {
 export function shortId(value: string) {
   return value.slice(0, 8)
 }
+
+
+/** Use the selected Bot's frozen identity before the shared executor identity. */
+export function customAgentName(task: SessionTask): string | null {
+  const selection = task.taskRuns.at(-1)?.metricsJson.agentSelection as {
+    customProfile?: { displayName?: unknown; mentionAlias?: unknown }
+  } | undefined
+  const name = selection?.customProfile?.displayName ?? task.planJson.agentProfileDisplayName
+  const alias = selection?.customProfile?.mentionAlias ?? task.planJson.agentMentionAlias
+  if (typeof name !== "string") return null
+  return typeof alias === "string" ? name + " @" + alias : name
+}

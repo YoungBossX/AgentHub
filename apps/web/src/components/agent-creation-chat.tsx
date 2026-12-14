@@ -78,10 +78,12 @@ function CreationConversation({ backendUrl, workspaceId, sourceSessionId = null,
     const history = state.history.slice(-10)
     while (history.reduce((total, turn) => total + turn.content.length, message.length) > 16000) history.shift()
     try {
-      const result = await generateAgentConfiguration(backendUrl, workspaceId, { message, history, currentDraft: state.draft })
+      // Keep per-Bot memory and launch preferences out of the configuration planner.
+      const currentDraft = state.draft ? { ...state.draft, botSettings: undefined } : null
+      const result = await generateAgentConfiguration(backendUrl, workspaceId, { message, history, currentDraft })
       if (!live.current) return
       if (!["draft", "clarification"].includes(result.kind) || typeof result.reply !== "string" || !result.provenance || (result.kind === "draft" && !isDraft(result.draft))) throw new Error("生成结果格式无效，当前草稿已保留。")
-      update({ ...state, prompt: "", draft: result.draft ?? state.draft, provenance: result.provenance,
+      update({ ...state, prompt: "", draft: result.draft ? { ...result.draft, botSettings: state.draft?.botSettings } : state.draft, provenance: result.provenance,
         history: [...history, { role: "user", content: message }, { role: "assistant", content: result.reply }].slice(-10) as AgentCreationTurn[] })
       setRevision((value) => value + 1)
     } catch (failure) { if (live.current) setError(failure instanceof Error ? failure.message : "生成失败，当前草稿已保留。") }

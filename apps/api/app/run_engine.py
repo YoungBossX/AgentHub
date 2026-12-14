@@ -494,7 +494,11 @@ class _FinalizerCommitFence:
                 continue
             if candidate.state == "collecting_diff":
                 return None
-            if candidate.state not in {"completed", "failed"}:
+            from app.worker_dialogue import WAIT
+
+            if candidate.state not in {"completed", "failed"} and not (
+                candidate.state == "interrupted" and candidate.error_code == WAIT
+            ):
                 raise _execution_lease_ownership_error()
             candidate_state = sa_inspect(candidate)
             state_history = candidate_state.attrs.state.history
@@ -906,6 +910,7 @@ class BoundedRunDispatcher:
         excluded_task_run_ids: set[str],
     ) -> list[DispatchClaim]:
         from app.group_execution import automatic_group_task
+        from app.worker_dialogue import dispatch_status
 
         claims: list[DispatchClaim] = []
         db.expire_all()
@@ -924,7 +929,7 @@ class BoundedRunDispatcher:
             if len(claims) >= self.max_concurrency:
                 break
             task = db.get(Task, task_run.task_id)
-            if task is None:
+            if task is None or (automatic_group_task(task) and dispatch_status(db, task)[0]):
                 continue
             decision = evaluate_and_apply_scheduler_readiness(db, task)
             if not decision.runnable:
@@ -1072,6 +1077,8 @@ def agent_run_request_for(
     custom = selection.get("customProfile") if isinstance(selection, dict) else None
     if isinstance(custom, dict) and instruction_binding.get("profileId") != custom.get("id"):
         raise TaskRunLifecycleError("Custom Agent instruction does not match its frozen profile identity.")
+    if adapter_type != "scripted_mock" and permissions.get("launch") != instruction_binding.get("launch"):
+        raise TaskRunLifecycleError("Bot launch settings do not match the instruction binding.")
     from app.attachment_context import resolve_image_inputs
 
     attachment_context = context_pack.get("attachmentContext", {})
@@ -1081,9 +1088,16 @@ def agent_run_request_for(
         attachment_images = resolve_image_inputs(db, session.id, attachment_context)
     except ValueError as exc:
         raise TaskRunScopeError("ATTACHMENT_INPUT_INVALID", "Selected attachment input failed integrity validation.") from exc
+    from app.worker_dialogue import dispatch_status, enabled, worker_prompt
+
+    if enabled(task) and dispatch_status(db, task)[0]:
+        raise TaskRunLifecycleError("协作组已停止或正在等待答复。")
+    turn = internal_metrics_for_run(task_run).get("_workerTurn")
     request = AgentRunRequest(
+        worker_dialogue=bool(turn),
         images=attachment_images,
         has_attachments=bool(attachment_context),
+        private_input=bool(turn or instruction_binding.get("privateInput")),
         taskRunId=task_run.id,
         sessionId=session.id,
         workspaceId=session.workspace_id,
@@ -1097,7 +1111,7 @@ def agent_run_request_for(
             adapter_type=adapter_type,
             system_prompt=instruction_binding["text"],
             skill_instruction=_bound_skill_instruction(db, task_run, session.workspace_id, agent.id, adapter_type),
-        ),
+        ) + worker_prompt(turn),
         planContext=merged_plan_context,
         permissionProfile=permissions,
         demoMode=True,
@@ -3011,6 +3025,25 @@ def _commit_adapter_completed_task_run(
         return False
 
     _record_scope_validation_event(db, task_run, "passed", None)
+    turn = internal_metrics_for_run(task_run).get("_workerTurn")
+    if turn:
+        from app.worker_dialogue import WAIT, handle_turn, read_action
+
+        try:
+            action = read_action(db, task_run)
+            if not decision.changed_paths and action:
+                status = handle_turn(db, task_run, action, changed=False)
+                if status == "interrupted":
+                    transition_task_run(db, task_run.id, status, error_code=WAIT,
+                                        error_message="等待用户答复或协作子任务完成。")
+                else:
+                    transition_task_run(db, task_run.id, status, payload={"purpose": "consultation"})
+                refresh_session_ledger_for_task_run(db, task_run.id)
+                return False
+            if turn["purpose"] == "ask" or (action and action.kind in ("ask", "delegate")):
+                return _reject_worker_action(db, task_run)
+        except (ValueError, KeyError):
+            return _reject_worker_action(db, task_run)
     if not decision.changed_paths:
         return _fail_write_completion(db, task_run, 0, "TASK_RUN_NO_CHANGES")
     from app.review_repairs import capture_output, stage_output
@@ -3042,9 +3075,22 @@ def _commit_adapter_completed_task_run(
         stage_output(db, task_run, repair_output)
     except (OSError, ValueError, KeyError):
         return _fail_write_completion(db, task_run, len(decision.changed_paths), "REVIEW_REPAIR_OUTPUT_UNVERIFIABLE")
+    if turn:
+        try:
+            handle_turn(db, task_run, action, changed=True)
+        except (ValueError, KeyError):
+            return _reject_worker_action(db, task_run)
     transition_task_run(db, task_run.id, "completed")
     _run_completed_task_run_sync_side_effects(db, task_run)
     return True
+
+
+def _reject_worker_action(db, task_run):
+    db.rollback()
+    transition_task_run(db, task_run.id, "failed", error_code="WORKER_ACTION_REJECTED",
+                        error_message="协作请求无效、越界、已过期或与本轮文件变更冲突，请检查后重试。")
+    refresh_session_ledger_for_task_run(db, task_run.id)
+    return False
 
 
 def _fail_native_review(db: DbSession, task_run: TaskRun, exc: NativeReviewError) -> bool:

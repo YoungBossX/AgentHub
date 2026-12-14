@@ -1,4 +1,5 @@
 "use client"
+import { customAgentName } from "./task-card-data"
 import { ArrowUpRight } from "lucide-react"
 import type { AgentContact, SessionTask } from "@/lib/api"
 import { activeStates, latestTaskState } from "./session-workbench-state"
@@ -40,7 +41,7 @@ export function SessionProgress({ tasks, agents, onOpenProcess }: { tasks: Sessi
     </div>
     <ol className="mt-3 grid min-w-0 grid-cols-1 gap-2">
       {tasks.map((task) => {
-      const state = latestTaskState(task)
+      const state = task.taskRuns.at(-1)?.errorCode === "WORKER_WAITING" ? "paused" : latestTaskState(task)
       const agent = (agents.find((agent) => agent.id === task.assignedAgentId) ?? agents.find((agent) => agent.role === task.assignedAgentRole))
       return <li
         key={task.id}
@@ -48,8 +49,8 @@ export function SessionProgress({ tasks, agents, onOpenProcess }: { tasks: Sessi
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${state === "completed" ? "bg-emerald-500" : ["failed", "interrupted", "blocked"].includes(state) ? "bg-red-500" : activeStates.has(state) ? "bg-blue-500" : "bg-slate-300"}`} />
         <span className="min-w-0 flex-1 truncate">{task.title}</span>
-        <span className="text-[10px] text-slate-400">{agent?.displayName ?? task.assignedAgentRole}</span>
-        <span className="text-[10px] text-slate-500">{state === "completed" ? "已完成" : activeStates.has(state) ? "执行中 / 排队" : state === "failed" ? "失败" : state === "interrupted" ? "已中断" : state === "blocked" ? "受阻" : state === "cancelled" ? "已取消" : "待执行"}</span>
+        <span className="text-[10px] text-slate-400">{customAgentName(task) ?? agent?.displayName ?? task.assignedAgentRole}</span>
+        <span className="text-[10px] text-slate-500">{state === "completed" ? "已完成" : activeStates.has(state) ? "执行中 / 排队" : state === "failed" ? "失败" : state === "paused" ? "协作暂停" : state === "interrupted" ? "已中断" : state === "blocked" ? "受阻" : state === "cancelled" ? "已取消" : "待执行"}</span>
       </li>
     })}
     </ol>

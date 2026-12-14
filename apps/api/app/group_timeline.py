@@ -21,6 +21,8 @@ _EVENT_TYPES = (
 
 
 class TimelineTask(BaseModel):
+    agentProfileId: str | None = None
+    mentionAlias: str | None = None
     taskId: str
     role: str
     status: str
@@ -72,7 +74,7 @@ def _group_tasks(db: DbSession, session_id: str, group_id: str):
         TaskRun.created_at.desc(), TaskRun.id.desc(),
     ).correlate(Task).limit(1).scalar_subquery()
     rows = db.exec(
-        select(Task.id, Task.status, Task.plan_json, TaskRun.id, TaskRun.state)
+        select(Task.id, Task.status, Task.plan_json, TaskRun.id, TaskRun.state, TaskRun.error_code)
         .select_from(Task).outerjoin(TaskRun, TaskRun.id == latest)
         .where(Task.session_id == session_id, Task.created_by_message_id == group_id)
         .order_by(Task.priority, Task.created_at, Task.id).limit(7)
@@ -82,7 +84,7 @@ def _group_tasks(db: DbSession, session_id: str, group_id: str):
 
     tasks = []
     coordinator_id = execution = None
-    for task_id, status, raw, run_id, run_state in rows:
+    for task_id, status, raw, run_id, run_state, error_code in rows:
         plan = _object(raw)
         group = plan.get("groupAssignment")
         role = plan.get("assignedRole")
@@ -97,11 +99,14 @@ def _group_tasks(db: DbSession, session_id: str, group_id: str):
         attention = None
         if run_state == "waiting_approval":
             attention = "approval"
+        elif run_state == "interrupted" and group.get("dialogue") and error_code == "WORKER_WAITING":
+            attention = None
         elif run_state in ("failed", "interrupted"):
             attention = "retry"
         elif status == "blocked":
             attention = "blocked"
         tasks.append(TimelineTask(taskId=task_id, role=role, status=status,
+                                  agentProfileId=plan.get("agentProfileId"), mentionAlias=plan.get("agentMentionAlias"),
                                   latestRunId=run_id, latestRunState=run_state, attention=attention))
 
     context = db.exec(select(Message.context_json).where(

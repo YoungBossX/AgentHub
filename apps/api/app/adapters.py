@@ -60,6 +60,13 @@ class AgentRunRequest(AdapterModel):
     mcp_token: Optional[str] = Field(default=None, exclude=True, repr=False)
     images: tuple[ImageInput, ...] = Field(default=(), exclude=True, repr=False)
     has_attachments: bool = Field(default=False, exclude=True)
+    worker_dialogue: bool = Field(default=False, exclude=True)
+    private_input: bool = Field(default=False, exclude=True)
+
+    @property
+    def use_stdin(self) -> bool:
+        return self.has_attachments or self.private_input or len(self.instruction) > 12000
+
     task_run_id: str = Field(alias="taskRunId")
     session_id: str = Field(alias="sessionId")
     workspace_id: str = Field(alias="workspaceId")

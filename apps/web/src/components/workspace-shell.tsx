@@ -3,6 +3,9 @@
 import { CodeEditProvider } from "./user-code-edit-context"
 import { CodeQuoteContext, MAX_QUOTED_CODE_CHARS, type CodeQuote } from "./code-quote-context"
 
+import { WorkerDialogue } from "./worker-dialogue"
+import { indexedGroups } from "./group-history"
+import { BotRecipients, botContext } from "./bot-recipients"
 import { selectComposerMention } from "./composer-mentions"
 import { useWorkbenchViewport } from "./use-workbench-viewport"
 import { useMessageAttachments } from "./use-message-attachments"
@@ -107,6 +110,7 @@ export function WorkspaceShell({
   const { messages, setMessages } = history
   const [tasks, setTasks] = useState<SessionTask[]>([])
   const [draft, setDraft] = useState("")
+  const [botScopes, setBotScopes] = useState<{ session: string; modes: Record<string, string> }>({ session: "", modes: {} })
   const [repairDraft, setRepairDraft] = useState<{ sessionId: string; draft: RepairDraft } | null>(null)
   const [artifactRefreshVersion, setArtifactRefreshVersion] = useState(0)
   const [evidenceArtifactItems, setEvidenceArtifactItems] = useState<ArtifactPanelItem[]>([])
@@ -132,6 +136,8 @@ export function WorkspaceShell({
     })
   }, [])
 
+  const [dialogueSession, setDialogueSession] = useState<string | null>(null)
+  const botModes = botScopes.session === selectedSessionId ? botScopes.modes : {}
   const visibleDraft = repairDraft && repairDraft.sessionId !== selectedSessionId ? "" : draft
   const attachments = useMessageAttachments(backendUrl, selectedSessionId)
   const selectedSessionIdRef = useRef(selectedSessionId)
@@ -150,6 +156,7 @@ export function WorkspaceShell({
     [selectedSessionId, sessions],
   )
   const visibleTasks = useMemo(() => tasks.filter((task) => task.sessionId === selectedSessionId), [tasks, selectedSessionId])
+  const dialogueGroups = useMemo(() => Array.from(indexedGroups(visibleTasks).values()).filter(group => group.dialogue), [visibleTasks])
   const artifactItems = useMemo(() => {
     const runIds = new Set(visibleTasks.flatMap((task) => task.taskRuns.map((run) => run.id)))
     return mergeArtifactPanelItems(evidenceArtifactItems.filter((item) => runIds.has(item.taskRunId)), workbenchSessionId === selectedSessionId ? workbenchArtifacts : [])
@@ -424,7 +431,7 @@ export function WorkspaceShell({
         selectedSessionId,
         content,
         fetch,
-        { ...buildComposerMessageContext(activeContextItems), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
+        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
         conversationMode === "direct" ? "direct" : "coordinated",
@@ -447,6 +454,8 @@ export function WorkspaceShell({
       attachments.sent(sessionId, attachmentIds)
       if (selectedSessionIdRef.current === sessionId) setRepairDraft(current => current === repairDraft ? null : current)
       if (selectedSessionIdRef.current === sessionId) setSkillOverride({ sessionId, ids: null })
+      setDialogueSession(current => current === sessionId ? null : current)
+      if (selectedSessionIdRef.current === sessionId) setBotScopes({ session: sessionId, modes: {} })
       if (selectedSessionIdRef.current === sessionId) setDraft((current) => current.trim() === content ? "" : current)
       const [page, nextTasks] = await Promise.all([
         listMessagePage(backendUrl, selectedSessionId),
@@ -526,6 +535,9 @@ export function WorkspaceShell({
               setView(next)
               requestAnimationFrame(() => { if (taskId) document.getElementById(`task-${taskId}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); else if (next === "conversation") composerRef.current?.focus() })
             }} /></div> : null}
+            {dialogueGroups.map(group => <WorkerDialogue key={group.groupId} backendUrl={backendUrl}
+              sessionId={group.sessionId} groupId={group.groupId} title={group.members.values().next().value ?? "动态协作"}
+              onChange={refreshSelectedTasks} />)}
             <div className="mx-auto max-w-3xl" hidden={view !== "conversation"}>
               {selectedSession?.archivedAt ? <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs"><span>会话已归档 · 历史保留，不中断任务</span><button type="button" disabled={isPending} onClick={() => handleOrganizeSession(selectedSession.id, { archived: false })} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1">恢复会话</button></div> : null}
               <ChatThread backendUrl={backendUrl} agents={initialAgents} messages={visibleMessages} history={history} onQuoteMessage={handleQuoteMessage} onRetryGroupSummary={handleRetryGroupSummary} onPinMessage={handlePinMessage} onRegenerateMessage={regeneration.run} actionsPending={isPending || regeneration.pending} selectedSession={selectedSession} taskCount={visibleTasks.length}
@@ -572,6 +584,10 @@ export function WorkspaceShell({
           </ConversationScroll>
           {selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
+              <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
+                draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
+                dialogue={dialogueSession === selectedSession.id} onDialogue={enabled => setDialogueSession(enabled ? selectedSession.id : null)}
+                setModes={modes => setBotScopes({ session: selectedSession.id, modes })} onDraft={setDraft} />
               <MessageComposer
                 inputRef={composerRef}
                 placeholder={conversationMode === "direct" ? "@ 一个 Bot 后输入任务…" : "交给主控，或 @ 指定参与的 Bot…"}

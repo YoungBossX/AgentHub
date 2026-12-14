@@ -66,6 +66,7 @@ def evaluate_command(
     expected_cwd: Optional[Union[str, Path]] = None,
     expected_image_paths: Sequence[str] = (),
     expected_mcp_tools: Sequence[str] = (),
+    expected_launch: dict | None = None,
 ) -> GuardrailDecision:
     parts = _command_parts(command)
     display = shlex.join(parts)
@@ -75,6 +76,20 @@ def evaluate_command(
             requested_action=display,
             command=display,
         )
+
+    if expected_launch:
+        from app.bot_settings import launch_args
+
+        binary = Path(parts[0]).name.lower().removesuffix(".exe")
+        adapter = {"codex": "codex", "claude": "claude_code"}.get(binary)
+        try:
+            options = launch_args(adapter, expected_launch)
+        except ValueError:
+            options = []
+        if not options or parts[1:1 + len(options)] != options:
+            return _approval_decision(reason="Bot launch options do not match the selected profile.",
+                                      requested_action=display, command=display)
+        parts = [parts[0], *parts[1 + len(options):]]
 
     if _is_allowed_project_command(parts) or _is_allowed_runtime_command(
         parts,

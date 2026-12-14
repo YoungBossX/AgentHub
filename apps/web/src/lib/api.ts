@@ -201,7 +201,15 @@ export type AgentCompatibility = {
   requiredCapabilities: string[]
 }
 
+export type BotSettings = {
+  duty: string
+  memory: string
+  model: string
+  effort: "" | "low" | "medium" | "high"
+}
+
 export type AgentDirectoryEntry = {
+  botSettings?: BotSettings | null
   systemPrompt?: string
   mentionAlias?: string | null
   toolPolicy?: string | null
@@ -390,7 +398,7 @@ export type GroupSummary = {
     inputFingerprint: string
     outcome: string
     tasks: {
-      taskId: string; title: string; displayName: string; state: string
+      taskId: string; title: string; displayName: string; mentionAlias?: string; state: string
       runId: string | null; adapterType: string | null; attemptCount: number
       errorCode: string | null; missingEvidence: string[]
       artifacts: { artifactId: string; type: string; version: number; contentHash: string; readOnlySnapshot?: boolean; changedFiles?: string[] }[]
@@ -770,6 +778,7 @@ export async function listWorkspaceTargets(
 }
 
 export type CustomAgentInput = {
+  botSettings?: BotSettings
   displayName: string
   mentionAlias: string
   role: string

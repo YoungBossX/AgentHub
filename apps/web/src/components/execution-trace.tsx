@@ -1,5 +1,6 @@
 "use client"
 
+import { customAgentName } from "./task-card-data"
 import {
   Code2,
   FileDiff,
@@ -225,7 +226,7 @@ function buildTraceNodes({
             ? "Existing upstream review artifacts satisfied this join; no separate provider run was executed."
             : "Waiting for all upstream outputs, integration and review gates."
           : "Waiting for UI Start run.",
-      identity: `${agentLabel(task.assignedAgentRole)} · @${
+      identity: customAgentName(task) ?? `${agentLabel(task.assignedAgentRole)} · @${
         task.assignedAgentRole ?? "unassigned"
       }`,
       key: "coding",

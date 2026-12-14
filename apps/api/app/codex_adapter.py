@@ -20,6 +20,7 @@ from app.adapters import (
     AgentEvent,
     AgentRunRequest,
 )
+from app.bot_settings import launch_args
 from app.guardrails import evaluate_command
 from app.process_environment import adapter_process_env
 from app.process_environment import redact_process_evidence
@@ -173,7 +174,7 @@ class CodexAdapter(AgentAdapter):
             self._runs[run_id] = state
             return AdapterRun(adapterRunId=run_id)
 
-        guardrail_decision = evaluate_command(command, expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools)
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -186,7 +187,7 @@ class CodexAdapter(AgentAdapter):
             return AdapterRun(adapterRunId=run_id)
 
         try:
-            kwargs = {"input_text": request.instruction} if request.has_attachments or len(request.instruction) > 12000 else {}
+            kwargs = {"input_text": request.instruction} if request.use_stdin else {}
             if request.mcp_tools:
                 if not request.mcp_token:
                     raise ValueError("MCP execution credential is missing.")
@@ -244,6 +245,9 @@ class CodexAdapter(AgentAdapter):
         stderr_excerpt = ""
         terminal_event_seen = False
         specific_error_seen = False
+        from app.worker_dialogue import worker_output
+
+        final_text = None
         pending_completion: Optional[AgentEvent] = None
         error_event_seen = False
 
@@ -255,6 +259,10 @@ class CodexAdapter(AgentAdapter):
             index += 1
             try:
                 raw_event = json.loads(line)
+                if isinstance(raw_event, dict) and raw_event.get("type") == "item.completed" and not terminal_event_seen:
+                    item = raw_event.get("item")
+                    final_text = (item.get("text") if isinstance(item, dict)
+                                  and item.get("type") == "agent_message" else None)
                 if isinstance(raw_event, dict) and raw_event.get('type') in {'turn.completed', 'turn.finished'}:
                     state.provider_usage = provider_usage(raw_event, 'codex')
             except json.JSONDecodeError:
@@ -322,7 +330,7 @@ class CodexAdapter(AgentAdapter):
         if state.process.returncode == 0 and pending_completion is not None:
             yield _event(
                 "completed", request.task_run_id,
-                {**pending_completion.payload, "exitCode": 0, "stderr": stderr_excerpt},
+                {**pending_completion.payload, **worker_output(request, final_text, getattr(state.process, "evidence_environment", None)), "exitCode": 0, "stderr": stderr_excerpt},
             )
             return
 
@@ -366,6 +374,7 @@ class CodexAdapter(AgentAdapter):
     def _build_command(self, request: AgentRunRequest, cwd: Path) -> list[str]:
         return [
             self._codex_binary,
+            *launch_args("codex", request.permission_profile.get("launch", {})),
             *(mcp_arguments(request.mcp_tools) if request.mcp_tools else []),
             *(["-c", 'windows.sandbox="unelevated"'] if sys.platform == "win32" else []),
             "--ask-for-approval",
@@ -381,7 +390,7 @@ class CodexAdapter(AgentAdapter):
             "--ignore-user-config",
             "--ignore-rules",
             "--",
-            "-" if request.has_attachments or len(request.instruction) > 12000 else request.instruction,
+            "-" if request.use_stdin else request.instruction,
         ]
 
     def _state_for(self, run_id: str) -> CodexRunState:

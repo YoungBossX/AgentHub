@@ -40,14 +40,20 @@ def enqueue_ready_group_tasks(db: DbSession, *, session_id: str | None = None) -
     query = select(Task).order_by(Task.priority, Task.created_at, Task.id)
     if session_id is not None:
         query = query.where(Task.session_id == session_id)
+    from app.worker_dialogue import dispatch_status
+
     enqueued = []
     for task in db.exec(query).all():
-        if task.status not in {"pending", "waiting_dependency", "waiting_target_lock", "blocked"} or not automatic_group_task(task):
+        if task.status in {"completed", "failed"} or not automatic_group_task(task):
             continue
-        if db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is not None:
+        paused, resume = dispatch_status(db, task)
+        if paused:
             continue
-        decision = evaluate_and_apply_scheduler_readiness(db, task)
-        if not decision.runnable:
+        if not resume and task.status not in {"pending", "waiting_dependency", "waiting_target_lock", "blocked"}:
+            continue
+        if not resume and db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is not None:
+            continue
+        if not resume and not evaluate_and_apply_scheduler_readiness(db, task).runnable:
             continue
         try:
             session = db.get(Session, task.session_id)
@@ -60,12 +66,12 @@ def enqueue_ready_group_tasks(db: DbSession, *, session_id: str | None = None) -
             target = get_target_for_workspace(db, session.workspace_id, plan.get("targetId"))
             if target.requires_approval or target.requires_platform_mode:
                 raise TaskRunLifecycleError("Automatic groups cannot bypass target approval.")
-            run = create_task_run(db, task.id, automatic_group=True)
+            run = create_task_run(db, task.id, automatic_group=True, retry_of_run_id=resume)
         except (TaskRunLifecycleError, TargetRegistryError) as exc:
             db.rollback()
             db.refresh(task)
             # Another creator may have won while this worker was preparing.
-            if automatic_group_task(task) and db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is None:
+            if not dispatch_status(db, task)[0] and automatic_group_task(task) and db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is None:
                 _record_preparation_rejection(db, task, str(exc))
             continue
         enqueued.append(run.id)
@@ -118,9 +124,13 @@ def _record_preparation_rejection(db: DbSession, task: Task, reason: str) -> Non
 
 
 def has_pending_automatic_groups(db: DbSession) -> bool:
-    for task in db.exec(select(Task).where(Task.status.notin_(["completed", "failed", "interrupted"]))).all():
+    from app.worker_dialogue import dispatch_status
+
+    for task in db.exec(select(Task).where(Task.status.notin_(["completed", "failed"]))).all():
         if automatic_group_task(task):
-            return True
+            paused, resume = dispatch_status(db, task)
+            if not paused and (resume or task.status != "interrupted"):
+                return True
     return False
 
 

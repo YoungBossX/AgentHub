@@ -21,9 +21,12 @@ from app.task_runs import TaskRunLifecycleError, claim_task_run_for_worker, crea
 
 @pytest.fixture
 def runtime(tmp_path):
+    yield from group_runtime(tmp_path, tmp_path / "group-repo")
+
+
+def group_runtime(tmp_path, root):
     from pathlib import Path
 
-    root = tmp_path / "group-repo"
     source = root / "apps/demo/src"
     source.mkdir(parents=True)
     baseline = Path(__file__).resolve().parents[3] / "apps/demo/src"

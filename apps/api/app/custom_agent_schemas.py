@@ -1,3 +1,4 @@
+from app.bot_settings import BotSettings
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -15,3 +16,9 @@ class CustomAgentRequest(BaseModel):
     enabled: bool = True
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class BotSaveRequest(CustomAgentRequest):
+    # The old role field is an optional compatibility hint for existing clients.
+    role: str = "auto"
+    bot_settings: BotSettings | None = Field(default=None, alias="botSettings")

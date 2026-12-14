@@ -109,8 +109,9 @@ def test_direct_alias_routes_actual_profile_and_rejects_foreign_unknown_and_ambi
     assert len(tasks) == 1
     plan = json.loads(tasks[0].plan_json)
     assert plan["agentProfileId"] == profile.id and plan["agentProfileDisplayName"] == profile.display_name
-    save(db, mention_alias="another-ui")
-    with pytest.raises(MentionParseError, match="ambiguous"): parse_mentions(db, "@ui-designer @another-ui", workspace_id(db))
+    other = save(db, mention_alias="another-ui")
+    parsed = parse_mentions(db, "@ui-designer @another-ui @ui-designer", workspace_id(db))
+    assert parsed.recipients == [("frontend", profile.id), ("frontend", other.id)]
     with pytest.raises(MentionParseError, match="Unknown"): parse_mentions(db, "@ui-designer", "foreign")
     with pytest.raises(MentionParseError, match="Unknown"): parse_mentions(db, "@unknown", workspace_id(db))
 
