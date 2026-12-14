@@ -70,7 +70,7 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
       aria-label="工作台视图"
       className="mt-2 flex gap-3 overflow-x-auto sm:gap-6"
     >
-      {([{ id: "conversation", label: "对话", count: null }, { id: "process", label: "执行过程", count: taskCount }, { id: "results", label: "成果", count: artifactCount }] as const).map((tab) => <button
+      {([{ id: "conversation", label: "对话", count: null }, { id: "process", label: "执行过程", count: taskCount }, { id: "results", label: "成果", count: artifactCount }, { id: "git", label: "Git", count: null }] as const).map((tab) => <button
         key={tab.id}
         aria-pressed={view === tab.id}
         onClick={() => onViewChange(tab.id)}

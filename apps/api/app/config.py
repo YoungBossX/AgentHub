@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -10,6 +11,7 @@ class Settings(BaseSettings):
     app_name: str = "AgentHub API"
     database_url: str = "sqlite:///data/agenthub.sqlite3"
     frontend_origin: str = "http://127.0.0.1:3000"
+    github_token: SecretStr | None = Field(default=None, exclude=True, repr=False)
     llm_planner_enabled: bool = False
     llm_planner_provider: str = "disabled"
     llm_planner_timeout_sec: int = 60

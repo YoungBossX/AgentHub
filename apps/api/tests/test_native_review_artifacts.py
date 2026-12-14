@@ -149,9 +149,10 @@ def test_native_readonly_command_requests_exact_assessment_schema(fixture):
     from app.guardrails import evaluate_command
     db, run, _, _ = fixture
     binding = capture_native_review_binding(db, run)
-    request = SimpleNamespace(permission_profile={"toolPolicy": "claude_read_only"},
+    request = SimpleNamespace(permission_profile={"toolPolicy": "claude_read_only"}, native_session=None,
         plan_context={"nativeReviewContract": binding}, instruction="审查真实源码", has_attachments=False, use_stdin=False)
     command = ClaudeCodeAdapter(read_only=True)._build_command(request)
+    assert "--no-session-persistence" in command
     assert "--json-schema" in command
     index = command.index("--json-schema")
     assert json.loads(command[index + 1]) == NativeAssessment.model_json_schema()

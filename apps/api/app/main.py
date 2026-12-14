@@ -34,6 +34,7 @@ from app.routes import task_artifacts as task_artifact_routes
 from app.routes import task_runs as task_run_routes
 from app.routes.agent_settings import router as agent_settings_router
 from app.routes.attachments import router as attachments_router
+from app.routes.session_git import router as session_git_router
 from app.routes.user_code_edits import router as user_code_edits_router
 from app.routes.health import router as health_router
 from app.routes.messages import router as messages_router
@@ -190,6 +191,7 @@ app.include_router(registries_router)
 app.include_router(messages_router)
 app.include_router(message_history_router)
 app.include_router(attachments_router)
+app.include_router(session_git_router)
 app.include_router(user_code_edits_router)
 app.include_router(sessions_router)
 app.include_router(targets_router)

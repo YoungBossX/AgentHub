@@ -29,6 +29,7 @@ import {
 } from "react"
 
 import { ArtifactPanel } from "@/components/artifact-panel"
+import { SessionGit } from "./session-git"
 import { SessionSourceArchive } from "./session-source-archive"
 import { SessionProgress, SessionResults } from "./session-overview"
 import { SessionGuidance } from "./session-guidance"
@@ -535,6 +536,11 @@ export function WorkspaceShell({
             } : undefined}
             onToggleSidebar={() => setSidebarOpen((open) => !open)} onToggleInspector={() => { if (window.matchMedia("(min-width: 1200px)").matches) inspector.toggleDesktop(); else inspector.toggleMobile() }} />
           {syncError ? <div className="mx-5 mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{syncError}</div> : null}
+          {view === "git" && <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            {selectedSession ? <SessionGit key={selectedSession.id} sessionId={selectedSession.id} backendUrl={backendUrl} archived={!!selectedSession.archivedAt} />
+              : <p className="text-sm">请先选择会话。</p>}
+          </div>}
+          <div hidden={view === "git"} className={view === "git" ? "hidden" : "contents"}>
           <ConversationScroll sessionId={selectedSessionId} active={view === "conversation"} historical={history.historical} loading={history.loading} messages={visibleMessages}>
             {selectedSession ? <div className="mx-auto max-w-4xl"><SessionGuidance tasks={visibleTasks} artifacts={artifactItems} messages={history.latestMessages} onNavigate={(next, taskId) => {
               setView(next)
@@ -588,7 +594,8 @@ export function WorkspaceShell({
               <SessionResults artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} />
             </div>
           </ConversationScroll>
-          {selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
+          </div>
+          {view !== "git" && selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}

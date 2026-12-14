@@ -93,7 +93,7 @@ def _digest(value: object) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def _selection(db: DbSession, workspace_id: str):
+def select_no_tool_planner(db: DbSession, workspace_id: str):
     snapshot = get_effective_runtime_config(db, workspace_id)
     config = snapshot.roles["planner"]
     if snapshot.config_source != "default" and not config.enabled:
@@ -140,7 +140,7 @@ def _catalog(db: DbSession, workspace_id: str, scope: list[str] | None) -> dict:
 def generate_agent_configuration(db: DbSession, workspace_id: str, request: AgentCreationRequest) -> dict:
     if db.get(Workspace, workspace_id) is None:
         raise HTTPException(404, "Workspace not found")
-    args, binding, scope, identity = _selection(db, workspace_id)
+    args, binding, scope, identity = select_no_tool_planner(db, workspace_id)
     payload = {
         "agentToolPolicy": "planner_no_tools", "agentSystemPrompt": binding["text"],
         "agentConfigurationRequest": {
@@ -167,7 +167,7 @@ def generate_agent_configuration(db: DbSession, workspace_id: str, request: Agen
     if result.status != "succeeded":
         raise HTTPException(502, "配置生成失败或超时，请检查 Planner 连接后重试；当前草稿未更改。")
     db.rollback()
-    if db.get(Workspace, workspace_id) is None or _selection(db, workspace_id)[3] != identity:
+    if db.get(Workspace, workspace_id) is None or select_no_tool_planner(db, workspace_id)[3] != identity:
         raise HTTPException(409, "生成期间规划配置已改变，请核对设置后重新生成。")
     try:
         raw = result.raw_output
