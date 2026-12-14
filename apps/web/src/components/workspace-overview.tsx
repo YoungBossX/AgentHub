@@ -1,4 +1,5 @@
 "use client"
+import { WorkspaceActivity } from "./workspace-activity"
 
 import { Archive, ArrowUpRight, ChevronRight, FlaskConical, GitBranch, Pin, Plus, Search } from "lucide-react"
 import { BrandMark } from "./brand-mark"
@@ -71,7 +72,11 @@ export function WorkspaceOverview({ backendUrl, workspace, sessions, healthSlot 
               <BrandMark />
               <span className="truncate">AgentHub</span>
             </div>
-            <ThemeToggle />
+            <div className="flex items-center gap-1">
+              <WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
+                go={(session, task) => router.push("/?" + new URLSearchParams({ session, focusTask: task }))} />
+              <ThemeToggle />
+            </div>
           </div>
           <p className="mt-4 text-xs font-medium text-[var(--text-muted)] lg:mt-7">仓库</p>
           <div className="mt-1.5 min-w-0 rounded-lg bg-[var(--surface-raised)] px-3 py-2.5 lg:py-3">

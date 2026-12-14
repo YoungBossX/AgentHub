@@ -309,7 +309,9 @@ def _is_sensitive_key(key: str) -> bool:
     normalized = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)
     normalized = re.sub(r"[^a-zA-Z0-9]+", "_", normalized).strip("_").lower()
     return (
-        normalized in _SENSITIVE_KEY_EXACT
+        normalized.startswith("agenthub_account_")
+        or normalized in {"agenthub_slack_hook", "agenthub_feishu_hook", "agenthub_dingtalk_hook"}
+        or normalized in _SENSITIVE_KEY_EXACT
         or normalized in _SENSITIVE_PROXY_KEYS
         or normalized.endswith(_SENSITIVE_KEY_SUFFIXES)
     )

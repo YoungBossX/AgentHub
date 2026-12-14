@@ -1,5 +1,32 @@
 # AgentHub 变更日志
 
+## 2026-12-14 · V1 真实 CLI 与本机手机链路复测
+
+- [独立测评数据](evidence/remote-mobile/live-evaluation.json) 在最初离线验收后追加。仅构造 Demo，Codex 和 Claude Code 各启动两次。首轮编码和绑定 Diff 审查共 30.00 秒。签名 PR 事件通过自定义 CLI 调用 Claude 分析静态结果，重复投递没有重复计费调用。
+- Edge 手机视口经真实回环服务配对、发任务和查看新 Diff。单 Bot 计划未自动启动，由桌面 API 手动启动，Codex 执行 29.26 秒。重复配对码和已撤销凭证被拒绝。二维码由脚本解析，未测试实体手机或跨设备隧道。仅一次验收，不作为性能分布或可用性统计。
+
+## 2026-12-14 · V1 9 跨主机协作与移动端
+
+- SSH 与 WSL 固定工作进程把任务交给指定主机的 Demo Bot，支持并发检查、进度与 Diff、人工接力。独立回环手机入口提供一次性配对、发送、审批、拒绝、中断及撤销。默认关闭。 [验收记录](../openspec/changes/agenthub-remote-mobile/verification.md)
+
+## 2026-12-14 · V1 8 扩展工具与配置共享
+
+- 新增三个分析 CLI 预设及自定义程序、账号与每日限额、受限本机 MCP 服务、Bot 与 Skill 分享。分析独立于写入型 TaskRun，自动化可按配置交给分析 Bot。 [验收记录](../openspec/changes/agenthub-operator-tools/verification.md)
+
+## 2026-12-14 · V1 7 Bot 自动化与外部接入
+
+- 每日 Demo 源码静态检查，签名中继处理 Issue、PR、CI 和消息分类，写入会话。其他设置可暂停、恢复、重试及查看记录。通知只发送规则名和完成状态。 [验收记录](../openspec/changes/agenthub-bot-automation/verification.md)
+
+## 2026-12-14 · V1 6.6 跨会话通知与待办
+
+- 工作区首页及会话页提供通知入口。可见时每 20 秒读取一次聚合结果，每类最多 100 项。按最新尝试区分待处理和最近结果，已读仅存本机，可跳回原任务。 [验收记录](../openspec/changes/agenthub-workspace-activity/verification.md)
+
+## 2026-12-14 · V1 第六阶段 6.5 浏览器元素点选修改
+
+- 在当前内置 Demo 的健康预览中点选元素，试调文字颜色、背景色、字号和圆角。可随时还原，加入草稿后恢复原样。只在用户发送后进入已有 Bot 修改流程。
+- 会话草稿在当前工作台按会话隔离。向选中预览单独传递消息端口，仅接收受限的结构位置、尺寸及数值样式。保留原 iframe 沙箱和权限策略，外部项目不注入点选脚本。
+- [使用说明](local-usage.md#预览点选修改) · [验收记录](../openspec/changes/agenthub-preview-design/verification.md) · [复现脚本](evidence/preview-design/smoke.mjs)。
+
 ## 2026-12-14 · V1 第六阶段 6.4 会话文件资源管理器
 
 - 新增可分屏的“文件”标签，按需读取内置 Demo 会话工作树。支持目录展开、路径搜索、文本预览、文件内查找、复制相对路径和手动刷新。升级保留已有布局及关闭的标签。

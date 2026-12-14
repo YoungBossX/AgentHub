@@ -62,6 +62,7 @@ def test_real_preview_denies_unrelated_protected_and_alias_reads(tmp_path):
                     pass
                 time.sleep(0.1)
             else: raise AssertionError("Preview did not start within its startup budget.")
+            assert "agenthub.pick.v1" not in client.get("/").text
             main = client.get("/src/main.tsx")
             assert main.status_code == 200, main.text[:2000]
             for url in [vite_fs_url(unrelated), f"/@fs/{unrelated.as_posix()}", "/.env", "/secrets/token.txt", "/public/.env", "/src/denied.txt",

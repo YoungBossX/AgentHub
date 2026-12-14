@@ -23,7 +23,7 @@ SEED = {
     ".gitignore", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.base.json",
     "scripts/local-api.py", "scripts/demo-backend-check.py", "scripts/demo-build-smoke.test.mjs",
     "scripts/demo-validation-build.mjs", "scripts/demo-requirement-check.mjs",
-    "scripts/preview-serving-paths.mjs", "scripts/preview-vite.config.mjs",
+    "scripts/preview-serving-paths.mjs", "scripts/preview-vite.config.mjs", "scripts/preview-picker.mjs",
     "scripts/workflow-contacts-check.mjs", "scripts/workflow-api-bridge.py",
     "patches/braces@3.0.3.patch", "patches/monaco-editor@0.56.0.patch",
 }

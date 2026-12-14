@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-14",
+  "branch": "V1",
+  "baseCommit": "6dc3a46875ac838d262f7d40569c9460184add24",
+  "localChange": "6.5",
+  "system": "Windows",
+  "node": "22.23.5",
+  "python": "3.12.7",
+  "web": {
+    "files": 67,
+    "passed": 485,
+    "failed": 0,
+    "workers": 4,
+    "elapsedSeconds": 20.52,
+    "newTests": 6
+  },
+  "previewApi": {
+    "passed": 27,
+    "failed": 0,
+    "elapsedSeconds": 4.91,
+    "newTests": 2,
+    "bySuite": {
+      "test_preview_serving_scope": 1,
+      "test_previews": 26
+    }
+  },
+  "localTools": {
+    "passed": 76,
+    "failed": 0
+  },
+  "browser": {
+    "edge": "159.0.4402.55",
+    "viewports": [
+      [
+        980,
+        900
+      ],
+      [
+        390,
+        800
+      ]
+    ],
+    "clicks": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "fontPx": [
+      16,
+      17,
+      16,
+      17,
+      16
+    ],
+    "styleControlsVerified": 4,
+    "structureChangeCancelled": true,
+    "passwordRejected": true,
+    "privateMarkersInDraft": false,
+    "pageErrors": 0
+  },
+  "scope": "Local Edge, actual PreviewPanel and temporary React app via SubprocessPreviewRunner. Browser draft callback plus separate WorkspaceShell integration test. No model requests, packaged release or performance baseline."
+}

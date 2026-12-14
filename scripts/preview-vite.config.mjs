@@ -1,4 +1,5 @@
 // Server-owned preview profile. Project code cannot broaden serving permissions.
+import { previewPicker } from "./preview-picker.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -115,7 +116,7 @@ const guard = {
 };
 
 export default {
-  root, plugins: [guard, react()], envDir: false,
+  root, plugins: [guard, process.env.AGENTHUB_PREVIEW_PICKER === "1" && previewPicker, react()], envDir: false,
   // Keep preview caches out of protected installed dependencies.
   cacheDir: process.env.AGENTHUB_PREVIEW_CACHE_DIR,
   server: { host: "127.0.0.1", strictPort: true, fs: { strict: true, allow: roots,

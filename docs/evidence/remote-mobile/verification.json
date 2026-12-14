@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-14",
+  "branch": "V1",
+  "base": "6dc3a46",
+  "scope": "local offline changes, stages 6.5 to 9",
+  "api": {
+    "passed": 233,
+    "seconds": 39.21,
+    "byModule": {
+      "test_remote_mobile": 8,
+      "test_operator_tools": 7,
+      "test_bot_automation": 6,
+      "test_workspace_activity": 1,
+      "test_skills": 28,
+      "test_bot_identities": 8,
+      "test_custom_agents": 24,
+      "test_session_files": 12,
+      "test_process_environment": 5,
+      "test_local_request_guard": 34,
+      "test_guardrails": 61,
+      "test_diffs": 12,
+      "test_previews": 26,
+      "test_preview_serving_scope": 1
+    }
+  },
+  "web": {
+    "files": 71,
+    "passed": 489,
+    "seconds": 28.98,
+    "workers": 4
+  },
+  "checks": [
+    "pnpm check",
+    "Edge offline mobile smoke"
+  ],
+  "mobile": {
+    "edge": "159.0.4402.55",
+    "viewport": [
+      390,
+      844
+    ],
+    "actions": [
+      "approve",
+      "deny",
+      "interrupt",
+      "send"
+    ],
+    "pageErrors": 0,
+    "responses": "in-memory"
+  },
+  "excluded": [
+    "real provider CLI calls",
+    "external messaging",
+    "remote host connectivity",
+    "physical phones",
+    "production deployments"
+  ]
+}

@@ -10,6 +10,7 @@ from sqlmodel import Session as DbSession
 from app.config import get_settings, sqlite_path_from_url
 from app.maintenance_lease import database_lease
 from app.local_request_guard import LocalRequestGuard
+from app import automation, operator_tools, remote, mobile
 from app.db import engine, init_database
 from app.db_migrations import prepare_database, require_current_schema
 from app.message_regeneration import recover_interrupted_requests
@@ -86,10 +87,14 @@ async def _runtime_lifespan() -> AsyncIterator[None]:
         get_preview_service().startup()
         from app.group_execution import group_execution_loop
 
+        scheduler = asyncio.create_task(automation.schedule(engine))
         group_worker = asyncio.create_task(group_execution_loop())
         try:
             yield
         finally:
+            scheduler.cancel()
+            with suppress(asyncio.CancelledError):
+                await scheduler
             group_worker.cancel()
             try:
                 with suppress(asyncio.CancelledError):
@@ -192,6 +197,10 @@ app.include_router(registries_router)
 app.include_router(messages_router)
 app.include_router(message_history_router)
 app.include_router(attachments_router)
+app.include_router(remote.router)
+app.include_router(mobile.router)
+app.include_router(operator_tools.router)
+app.include_router(automation.router)
 app.include_router(session_files_router)
 app.include_router(session_git_router)
 app.include_router(user_code_edits_router)

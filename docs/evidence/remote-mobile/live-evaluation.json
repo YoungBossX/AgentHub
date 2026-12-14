@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-14",
+  "base": "6dc3a46",
+  "branch": "V1",
+  "scope": "One live rehearsal, synthetic two-file Demo and isolated SQLite, no checkout source",
+  "launches": {
+    "codex": 2,
+    "claude": 2
+  },
+  "codingAndReview": {
+    "calls": [
+      "codex",
+      "claude"
+    ],
+    "elapsedSeconds": 30.0,
+    "runs": [
+      {
+        "adapter": "codex",
+        "state": "completed",
+        "error": null,
+        "mode": "write",
+        "seconds": 24.0
+      },
+      {
+        "adapter": "claude_code",
+        "state": "completed",
+        "error": null,
+        "mode": "readonly",
+        "seconds": 3.99
+      }
+    ],
+    "activity": [
+      "completed",
+      "completed"
+    ],
+    "button": true,
+    "heading": true,
+    "onlyApp": true,
+    "diffHash": "df16714608e117fce40d54ae79bdeced4a7ee8a732adf6331a9847495e560598",
+    "verdict": "passed",
+    "reviewBoundToWriterDiff": true,
+    "mentionsLabel": true,
+    "group": "completed"
+  },
+  "signedPrRelay": {
+    "badSignatureStatus": 403,
+    "pausedStatus": 409,
+    "elapsedSeconds": 1.56,
+    "status": "completed",
+    "redelivery": "duplicate",
+    "history": 1,
+    "accountUsed": 1,
+    "cliLaunched": true,
+    "systemReports": 1,
+    "debugCountCorrect": true,
+    "skippedCountCorrect": true,
+    "recommendation": true,
+    "input": "synthetic PR #37 with two static findings",
+    "transport": "loopback HTTP, custom stdin adapter to Claude Code, no tools",
+    "modelInput": "static finding counts, not raw patch"
+  },
+  "mobile": {
+    "client": "Edge, 390x844, actual gateway and API on loopback, no mocked responses",
+    "qr": "decoded generated matrix in memory, no camera",
+    "testHarnessCorrection": "initial test decoder excluded two extra rows/columns of data at QR finder boundaries. Corrected decoder and checked token digest before successful pairing.",
+    "manualStartRequired": true,
+    "planAutoStart": false,
+    "manualStartEndpoint": "POST /tasks/{id}/runs",
+    "diffHash": "154c87002c4b5471cc8456800cb90df2887c99d2475c27239bb6f7aa30d4a775",
+    "browser": "159.0.4402.55",
+    "errors": 0,
+    "fragmentCleared": true,
+    "priorDiff": true,
+    "sentStatus": 200,
+    "planned": 1,
+    "newDiff": true,
+    "completedVisible": true,
+    "reusedCodeRejected": true,
+    "revoked": true,
+    "revocationObserved": true,
+    "lastState": "completed",
+    "lastSeconds": 29.26,
+    "preservedHeadingAndUpdatedLabel": true
+  },
+  "notVerified": [
+    "physical phone or camera",
+    "SSH and WSL hosts",
+    "real GitHub or messaging integration",
+    "live approval, denial or interruption",
+    "other CLI presets",
+    "billing totals",
+    "reliability over repeated runs"
+  ]
+}

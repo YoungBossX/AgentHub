@@ -636,6 +636,30 @@ def test_start_preview_uses_external_target_root(
     ]
 
 
+@pytest.mark.parametrize("external", [True, False])
+def test_only_builtin_demo_enables_picker(db, demo_worktree, tmp_path, monkeypatch, external):
+    if external:
+        root = tmp_path / "other-vite-app"
+        root.mkdir()
+        run_id = create_external_task_run_fixture(db, workspace_worktree=tmp_path / "canonical", external_root=root)
+    else:
+        run_id = create_task_run_fixture(db, demo_worktree)
+    runner = SubprocessPreviewRunner()
+    recorded = RecordingRunner()
+    flags = []
+
+    def start(command, cwd, **options):
+        flags.append(options["enable_picker"])
+        return recorded.start(command, cwd)
+
+    monkeypatch.setattr(runner, "start_bounded", start)
+    monkeypatch.setattr(runner, "diagnostics", recorded.diagnostics)
+    service = PreviewService(process_runner=runner, health_checker=StaticHealthChecker(healthy=True),
+                             port_allocator=lambda: 4325, health_attempts=1)
+    service.start_task_run_preview(db, run_id)
+    assert flags == [not external]
+
+
 def test_preview_rejects_backend_target_before_starting_process(
     db: DbSession,
     tmp_path: Path,

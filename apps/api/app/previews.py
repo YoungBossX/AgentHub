@@ -120,13 +120,13 @@ class SubprocessPreviewRunner:
     def start(self, command: list[str], cwd: Path) -> PreviewProcess:
         return self.start_bounded(command, cwd)
 
-    def start_bounded(self, command: list[str], cwd: Path, *, denied_paths=()) -> PreviewProcess:
+    def start_bounded(self, command: list[str], cwd: Path, *, denied_paths=(), enable_picker=False) -> PreviewProcess:
         with self._lock:
             if self._closed:
                 raise PreviewError("Preview runner is shutting down; restart the API before launching a preview.")
-            return self._start(command, cwd, denied_paths=denied_paths)
+            return self._start(command, cwd, denied_paths=denied_paths, enable_picker=enable_picker)
 
-    def _start(self, command: list[str], cwd: Path, *, denied_paths=()) -> PreviewProcess:
+    def _start(self, command: list[str], cwd: Path, *, denied_paths=(), enable_picker=False) -> PreviewProcess:
         log_file = tempfile.NamedTemporaryFile(
             mode="w+",
             encoding="utf-8",
@@ -139,6 +139,7 @@ class SubprocessPreviewRunner:
         from app.worktrees import repo_root
         profile = repo_root() / "scripts/preview-vite.config.mjs"
         cache_path = Path(tempfile.mkdtemp(prefix="agenthub-preview-cache-"))
+        env["AGENTHUB_PREVIEW_PICKER"] = "1" if enable_picker else "0"
         env["AGENTHUB_PREVIEW_CACHE_DIR"] = str(cache_path)
         env["AGENTHUB_PREVIEW_DENIED_PATHS"] = json.dumps(list(denied_paths))
         launch_command = _resolve_preview_launch_command(
@@ -300,7 +301,10 @@ class PreviewService:
         url = f"http://127.0.0.1:{port}"
         try:
             if isinstance(self.process_runner, SubprocessPreviewRunner):
-                process = self.process_runner.start_bounded(command, preview_root, denied_paths=preview_target.denied_paths)
+                process = self.process_runner.start_bounded(
+                    command, preview_root, denied_paths=preview_target.denied_paths,
+                    enable_picker=preview_target.target_id == DEMO_FRONTEND_TARGET_ID,
+                )
             else:
                 process = self.process_runner.start(command, preview_root)
         except OSError as exc:

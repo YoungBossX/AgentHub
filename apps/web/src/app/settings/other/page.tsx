@@ -1,6 +1,9 @@
+import { RemoteMobile } from "@/components/remote-mobile"
+import { OperatorTools } from "@/components/operator-tools"
+import { AutomationCenter } from "@/components/automation-center"
 import Link from "next/link"
 import { settingsChatHref, type SettingsPageProps } from "@/lib/settings-navigation"
-import { ArrowLeft, MoreHorizontal } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 
 export default async function OtherSettingsPage({ searchParams }: SettingsPageProps) {
   const returnHref = settingsChatHref((await searchParams).session)
@@ -25,17 +28,9 @@ export default async function OtherSettingsPage({ searchParams }: SettingsPagePr
           </Link>
         </header>
 
-        <section className="rounded-lg border border-dashed border-[var(--border)] bg-white p-8 text-center shadow-sm">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--surface-muted)] text-slate-700">
-            <MoreHorizontal aria-hidden="true" size={20} />
-          </span>
-          <h2 className="mt-4 text-base font-semibold text-slate-950">
-            功能暂未开放
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--muted-foreground)]">
-            其他设置入口已保留，后续可以继续扩展为更多本地偏好或工作台配置。
-          </p>
-        </section>
+        <RemoteMobile backendUrl={process.env.BACKEND_URL ?? "http://127.0.0.1:8000"} />
+        <OperatorTools backendUrl={process.env.BACKEND_URL ?? "http://127.0.0.1:8000"} />
+        <AutomationCenter backendUrl={process.env.BACKEND_URL ?? "http://127.0.0.1:8000"} />
       </div>
     </main>
   )

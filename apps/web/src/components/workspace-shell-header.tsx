@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import type { WorkbenchStage } from "./session-workbench-state"
 import { WorkspaceTabs, type useWorkspacePanes } from "./workspace-panes"
 import { ThemeToggle } from "./theme-toggle"
-export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, panes, artifactCount, onToggleSidebar, onToggleInspector, onReviewDiff }: {
-  conversationMode: "direct" | "group"; healthSlot?: ReactNode; onModeChange: (mode: "direct" | "group") => void
+export function WorkspaceHeader({ activity, conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, panes, artifactCount, onToggleSidebar, onToggleInspector, onReviewDiff }: {
+  activity?: ReactNode; conversationMode: "direct" | "group"; healthSlot?: ReactNode; onModeChange: (mode: "direct" | "group") => void
   selectedSessionTitle: string; taskCount: number; stages: WorkbenchStage[]; panes: ReturnType<typeof useWorkspacePanes>
   artifactCount: number; onToggleSidebar: () => void; onToggleInspector: () => void; onReviewDiff?: () => void
 }) {
@@ -36,6 +36,7 @@ export function WorkspaceHeader({ conversationMode, healthSlot, onModeChange, se
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="hidden xl:block">{healthSlot}</div>
+        {activity}
         <ThemeToggle />
         <ConversationModeSwitch
           mode={conversationMode}

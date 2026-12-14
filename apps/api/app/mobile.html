@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentHub · 手机协作</title>
+<style nonce="NONCE">
+body{font:15px/1.55 system-ui;margin:0 auto;max-width:42rem;background:#f5f7fa;color:#142037;padding:16px}
+h1{font-size:21px}h2{font-size:16px;overflow-wrap:anywhere}article,form{padding:14px;border:1px solid #dce2ed;border-radius:12px;background:white;margin-top:14px}
+button{background:#184aba;color:white;font:inherit;border:0;border-radius:8px;padding:10px 16px;margin:4px}
+button:disabled{opacity:.5}textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #bcc7d5;border-radius:6px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef3fa;padding:10px;font-size:13px}
+</style>
+<h1>AgentHub · 手机协作</h1>
+<p id="status" role="status">正在配对…</p>
+<form hidden><textarea required maxlength="2000" rows="3" placeholder="向本会话发送任务"></textarea><button>发送任务</button></form>
+<p id="receipt" role="status"></p>
+<main></main>
+<script nonce="NONCE">
+let token = location.hash.slice(1), pending = false
+history.replaceState(null, "", "/")
+const statusLine = document.querySelector("#status"), form = document.querySelector("form")
+const main = document.querySelector("main"), input = document.querySelector("textarea")
+async function call(action, values = {}) {
+  const response = await fetch("/action", {method:"POST", headers:{"Content-Type":"application/json","X-Mobile":"1"},
+    body:JSON.stringify({token, action, ...values})})
+  if (!response.ok) throw Error()
+  return response.json()
+}
+function add(parent, tag, text) {
+  const el = document.createElement(tag)
+  el.textContent = text
+  parent.append(el)
+  return el
+}
+async function perform(action, label, values) {
+  if (pending || !confirm("确认" + label + "？可能执行命令、修改文件或消耗额度。")) return
+  pending = true
+  try {
+    const receipt = await call(action, {...values, confirmed:true})
+    if (action === "send") {
+      input.value = ""
+      document.querySelector("#receipt").textContent = receipt.planned ?
+        "已生成 " + receipt.planned + " 个任务" : "消息已送达，未生成执行任务，请查看桌面会话。"
+    }
+  } catch { alert("未确认操作结果，请核对进度，避免重复提交。") }
+  finally { pending = false; await refresh() }
+}
+async function refresh() {
+  if (pending || document.hidden) return
+  pending = true
+  try {
+    const data = await call("progress")
+    statusLine.textContent = data.session + " · " + new Date().toLocaleTimeString()
+    form.hidden = false
+    const opened = new Set(Array.from(main.querySelectorAll("details[open]"), el => el.dataset.run))
+    main.replaceChildren()
+    for (const item of data.items) {
+      const card = add(main, "article", "")
+      add(card, "h2", item.title)
+      add(card, "p", item.state)
+      if (item.diff) {
+        const details = add(card, "details", "")
+        details.dataset.run = item.run
+        details.open = opened.has(item.run)
+        add(details, "summary", "查看 Diff")
+        add(details, "pre", item.diff)
+      }
+      if (item.approval) add(card, "pre", JSON.stringify(JSON.parse(item.approval), null, 2))
+      for (const [action,label] of Object.entries(item.approval ? {approve:"批准",deny:"拒绝"} :
+          item.run && ["streaming","running","queued","starting"].includes(item.state) ? {interrupt:"中断"} : {})) {
+        add(card, "button", label).onclick = () => perform(action, label + "「" + item.title + "」", {run:item.run,revision:item.revision})
+      }
+    }
+    if (!data.items.length) add(main,"p","暂无任务")
+  } catch {
+    form.hidden = true
+    main.replaceChildren()
+    statusLine.textContent = "连接不可用或授权已过期，请检查隧道并重新扫码。"
+  } finally { pending = false }
+}
+form.onsubmit = e => {e.preventDefault(); perform("send", "发送任务", {text:input.value})}
+call("pair").then(data => {
+  token = data.token
+  refresh()
+  setInterval(refresh, 7000)
+}).catch(() => { statusLine.textContent = "配对失败，请从桌面重新生成二维码。" })
+</script>
+</html>

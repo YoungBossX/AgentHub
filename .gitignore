@@ -161,6 +161,10 @@ docs/evidence/session-files/*
 !docs/evidence/session-files/smoke.mjs
 !docs/evidence/session-files/verification.json
 !docs/evidence/session-files/README.md
+!docs/evidence/preview-design/
+docs/evidence/preview-design/*
+!docs/evidence/preview-design/smoke.mjs
+!docs/evidence/preview-design/verification.json
 !docs/evidence/native-qa-evaluation/
 docs/evidence/native-qa-evaluation/*
 !docs/evidence/native-qa-evaluation/*.json
@@ -456,3 +460,11 @@ docs/evidence/intent-boundaries/*
 !docs/superpowers/specs/
 docs/superpowers/specs/*
 !docs/superpowers/specs/2026-10-19-database-integrity-design.md
+
+# Local operator guide and reviewed offline evidence only
+!docs/operator-guide.md
+!docs/evidence/remote-mobile/
+docs/evidence/remote-mobile/*
+!docs/evidence/remote-mobile/smoke.mjs
+!docs/evidence/remote-mobile/verification.json
+!docs/evidence/remote-mobile/live-evaluation.json

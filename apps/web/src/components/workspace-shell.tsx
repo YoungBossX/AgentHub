@@ -1,4 +1,5 @@
 "use client"
+import { WorkspaceActivity } from "./workspace-activity"
 
 import { CodeEditProvider } from "./user-code-edit-context"
 import { CodeQuoteContext, MAX_QUOTED_CODE_CHARS, type CodeQuote } from "./code-quote-context"
@@ -30,6 +31,7 @@ import {
 
 import { ArtifactPanel } from "@/components/artifact-panel"
 import { SessionFiles } from "./session-files"
+import { currentDemoPreview } from "./preview-design"
 import { BotMonitor } from "./bot-monitor"
 import { SessionGit } from "./session-git"
 import { SessionSourceArchive } from "./session-source-archive"
@@ -113,7 +115,18 @@ export function WorkspaceShell({
     error => reportSyncError("无法加载会话消息", error), () => setSyncError(null))
   const { messages, setMessages } = history
   const [tasks, setTasks] = useState<SessionTask[]>([])
-  const [draft, setDraft] = useState("")
+  const [drafts, setDrafts] = useState<Map<string, string>>(() => new Map())
+  const draft = drafts.get(selectedSessionId ?? "") ?? ""
+  function setDraft(update: string | ((current: string) => string)) {
+    const key = selectedSessionId ?? ""
+    setDrafts(previous => {
+      const value = typeof update === "string" ? update : update(previous.get(key) ?? "")
+      const next = new Map(previous)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    })
+  }
   const [botScopes, setBotScopes] = useState<{ session: string; modes: Record<string, string> }>({ session: "", modes: {} })
   const [repairDraft, setRepairDraft] = useState<{ sessionId: string; draft: RepairDraft } | null>(null)
   const [artifactRefreshVersion, setArtifactRefreshVersion] = useState(0)
@@ -132,6 +145,10 @@ export function WorkspaceShell({
   const panes = useWorkspacePanes(workspace?.id ?? "none", selectedSessionId)
   const { activate: setView, visible } = panes
   const lead = visible.includes("conversation") ? "conversation" : visible.find(v => v === "process" || v === "results")
+  const [jump, setJump] = useState<{session: string; task: string} | null>(() => {
+    const task = searchParams.get("focusTask")
+    return task && selectedSessionId ? { session: selectedSessionId, task } : null
+  })
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [eventsBySession, setEventsBySession] = useState<Record<string, SessionVisualEvent[]>>({})
   const onVisualEvent = useCallback((event: SessionVisualEvent) => {
@@ -276,6 +293,7 @@ export function WorkspaceShell({
     setWorkbenchArtifacts([])
     setSelectedArtifactId(null)
     const params = new URLSearchParams(searchParams.toString())
+    params.delete("focusTask")
     params.set("session", sessionId)
     router.replace(`${pathname}?${params.toString()}`)
   }
@@ -410,6 +428,17 @@ export function WorkspaceShell({
     setContextSessionId(selectedSessionId)
   }
 
+  const canDesign = selectedSession?.sessionType === "demo" && !selectedSession.archivedAt
+    && (selectedSession.activeFrontendTargetId ?? "demo-frontend") === "demo-frontend"
+    && currentDemoPreview(visibleTasks, selectedPreview) && !repairDraft && !inspectorCollapsed
+  function addDesignDraft(text: string) {
+    if (!canDesign || !selectedSessionId || selectedSessionIdRef.current !== selectedSessionId) return
+    setDraft(current => current.trim() ? current + "\n\n" + text : text)
+    setView("conversation")
+    inspector.dismissOverlay()
+    requestAnimationFrame(() => composerRef.current?.focus())
+  }
+
   function handleQuoteCode(quote: CodeQuote) {
     const artifact = artifactItems.find(item => item.artifact.artifactId === quote.artifactId)
     if (!artifact || !quote.text.trim() || Array.from(quote.text).length > MAX_QUOTED_CODE_CHARS) return
@@ -487,6 +516,16 @@ export function WorkspaceShell({
     }, "无法发送消息")
   }
 
+  useEffect(() => {
+    if (!jump || jump.session !== selectedSessionId || !visibleTasks.some(t => t.id === jump.task)) return
+    const timer = requestAnimationFrame(() => {
+      setView("process")
+      setJump(null)
+      requestAnimationFrame(() => document.getElementById("task-" + jump.task)?.scrollIntoView?.({ block: "center" }))
+    })
+    return () => cancelAnimationFrame(timer)
+  }, [jump, selectedSessionId, visibleTasks, setView])
+
   if (!workspace) {
     return (
       <section className="m-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
@@ -547,6 +586,15 @@ export function WorkspaceShell({
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
+            activity={<WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
+              go={(session, task) => {
+                if (!sessions.some(item => item.id === session)) {
+                  router.push("/?" + new URLSearchParams({ session, focusTask: task }))
+                  return
+                }
+                setJump({ session, task })
+                selectSession(session)
+              }} />}
             selectedSessionTitle={selectedSession?.title ?? "未选择会话"} taskCount={visibleTasks.length} stages={stages}
             panes={panes} artifactCount={artifactItems.length}
             onReviewDiff={reviewDiff ? () => {
@@ -682,7 +730,7 @@ export function WorkspaceShell({
               </p></div> : null}
         </main>
         <div className="workbench-inspector flex min-h-0 min-w-0 flex-col">
-          <ArtifactPanel artifactItems={artifactItems} busy={isPending} frameKey={previewFrameKey}
+          <ArtifactPanel onDesignDraft={canDesign ? addDesignDraft : undefined} artifactItems={artifactItems} busy={isPending} frameKey={previewFrameKey}
             expanded={inspectorExpanded} onToggleExpand={inspector.toggleExpanded}
             onClose={() => { setSelectedArtifactId(null); inspector.close() }}
             onCreateDeploy={handleCreateDeployment} onOpenPreview={handleOpenPreview} onRefresh={handleRefreshPreviews}

@@ -40,6 +40,15 @@ from app.worktrees import WorktreeError, WorktreeService
 router = APIRouter()
 
 
+@router.get("/workspaces/{workspace_id}/activity")
+def activity(workspace_id: str, response: Response, db: DbSession = Depends(get_db)):
+    from app.workspace_activity import workspace_activity
+    if get_workspace(db, workspace_id) is None:
+        raise HTTPException(404, "Workspace not found")
+    response.headers["Cache-Control"] = "no-store"
+    return workspace_activity(db, workspace_id)
+
+
 @router.get(
     "/workspaces/{workspace_id}/sessions",
     response_model=list[SessionResponse],

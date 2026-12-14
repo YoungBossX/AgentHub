@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ApiRequestError, type ChatMessage } from "@/lib/api"
 
+import { samplePreviewArtifact } from "./__fixtures__/sample-preview"
 import { WorkspaceShell } from "./workspace-shell"
 
 const navigationMocks = vi.hoisted(() => ({
@@ -426,6 +427,46 @@ describe("WorkspaceShell", () => {
     expect(MockEventSource.instances).toHaveLength(1)
     expect(apiMocks.listSessionTasks).toHaveBeenCalledTimes(1)
     expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
+  })
+
+  it("appends a design request without sending or carrying the draft to another Session", async () => {
+    const now = "2026-12-14T12:00:00Z"
+    const port = { onmessage: null as null | ((event: { data: unknown }) => void), postMessage: vi.fn(), close: vi.fn() }
+    vi.stubGlobal("MessageChannel", class { port1 = port; port2 = {} })
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => Response.json([])))
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listTaskRunPreviews.mockResolvedValue([samplePreviewArtifact])
+    apiMocks.listSessionTasks.mockResolvedValue([{
+      id: "design", title: "Demo 预览", sessionId: "session-1", intentType: "frontend_change", priority: 1,
+      assignedAgentId: "agent-frontend", assignedAgentRole: "frontend", dependsOnTaskIds: [], createdAt: now, updatedAt: now,
+      status: "completed", planJson: { targetId: "demo-frontend" },
+      taskRuns: [{ id: "run-1", taskId: "design", sessionId: "session-1", agentId: "agent-frontend",
+        adapterType: "scripted_mock", state: "completed", createdAt: now, updatedAt: now, startedAt: now, endedAt: now, metricsJson: {} }],
+    }])
+    const shell = () => <WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={initialAgents}
+      initialSessions={searchableSessions} workspace={workspace} />
+    const view = render(shell())
+    const input = () => screen.getByRole("textbox", { name: "消息" }) as HTMLTextAreaElement
+    fireEvent.change(input(), { target: { value: "@frontend 原草稿" } })
+    fireEvent.click(screen.getByRole("button", { name: /执行过程/ }))
+    fireEvent.click(await screen.findByText("预览健康"))
+    const trigger = await screen.findByText("点选修改")
+    const frame = screen.getByTitle("Vite React 预览") as HTMLIFrameElement
+    vi.spyOn(frame.contentWindow!, "postMessage").mockImplementation(() => {})
+    fireEvent.click(trigger)
+    act(() => {
+      port.onmessage?.({ data: { type: "ready" } })
+      port.onmessage?.({ data: { type: "picked", steps: [1], tag: "button", font: 14, radius: 4, width: 30, height: 10 } })
+    })
+    fireEvent.change(screen.getByLabelText("元素修改要求"), { target: { value: "按钮居中" } })
+    fireEvent.click(screen.getByText("加入对话草稿"))
+    expect(input().value).toMatch(/^@frontend 原草稿[\s\S]*button:nth-child\(1\)[\s\S]*按钮居中$/)
+    expect(apiMocks.createSessionMessage).not.toHaveBeenCalled()
+    expect(apiMocks.createTaskRun).not.toHaveBeenCalled()
+    navigationMocks.search = "session=session-2"
+    view.rerender(shell())
+    expect(input().value).toBe("")
+    expect(screen.queryByText("点选修改")).toBeNull()
   })
 
   it("sends the first message only to the explicit new session even when another is listed first", async () => {

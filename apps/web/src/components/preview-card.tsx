@@ -13,11 +13,12 @@ import {
   Square,
   X,
 } from "lucide-react"
-import { type ChangeEvent, useState } from "react"
+import { type ChangeEvent, useRef, useState } from "react"
 
 import { DeployCard } from "./deploy-card"
 import { DiffCard } from "./diff-card"
 import { QaEvidence } from "./qa-evidence"
+import { PreviewDesign } from "./preview-design"
 import { ReviewRepair } from "./review-repair"
 import { UserCodeEditStatus } from "./user-code-edit-context"
 import { Button } from "@/components/ui/button"
@@ -53,6 +54,7 @@ type PreviewPanelProps = {
   onClose?: () => void
   onCreateDeploy?: (previewId: string) => void
   onOpenPreview?: (preview: PreviewArtifact) => void
+  onDesignDraft?: (text: string) => void
   onRefresh?: (taskRunId: string) => void
   onSaveArtifactEdit?: (artifactId: string, contentMd: string, summary: string) => void
   onSelectArtifact?: (artifactId: string) => void
@@ -383,6 +385,7 @@ export function PreviewPanel({
   onClose,
   onCreateDeploy,
   onOpenPreview,
+  onDesignDraft,
   onRefresh,
   onSaveArtifactEdit,
   onSelectArtifact,
@@ -537,6 +540,7 @@ export function PreviewPanel({
             item={selectedItem}
             onCreateDeploy={onCreateDeploy}
             onOpenPreview={onOpenPreview}
+            onDesignDraft={onDesignDraft}
             onRefresh={onRefresh}
             onSaveArtifactEdit={onSaveArtifactEdit}
             onStopPreview={onStopPreview}
@@ -593,6 +597,7 @@ function ArtifactDetail({
   item,
   onCreateDeploy,
   onOpenPreview,
+  onDesignDraft,
   onRefresh,
   onSaveArtifactEdit,
   onStopPreview,
@@ -602,10 +607,12 @@ function ArtifactDetail({
   item: ArtifactPanelItem
   onCreateDeploy?: (previewId: string) => void
   onOpenPreview?: (preview: PreviewArtifact) => void
+  onDesignDraft?: (text: string) => void
   onRefresh?: (taskRunId: string) => void
   onSaveArtifactEdit?: (artifactId: string, contentMd: string, summary: string) => void
   onStopPreview?: (previewId: string) => void
 }) {
+  const previewFrame = useRef<HTMLIFrameElement>(null)
   if (item.kind === "diff") {
     return <DiffCard key={item.id} diff={item.artifact} initiallyExpanded />
   }
@@ -639,15 +646,20 @@ function ArtifactDetail({
         preview={item.artifact}
       />
       {isPreviewHealthy(item.artifact) ? (
-        <iframe
-          allow={PREVIEW_IFRAME_PERMISSIONS}
-          className="min-h-[420px] w-full rounded-lg border border-[var(--border)] bg-white shadow-sm"
-          key={`${item.artifact.id}-${frameKey}`}
-          referrerPolicy="no-referrer"
-          sandbox={PREVIEW_IFRAME_SANDBOX}
-          src={item.artifact.url}
-          title="Vite React 预览"
-        />
+        <>
+          {onDesignDraft && <PreviewDesign key={JSON.stringify([item.id, item.artifact.id, item.artifact.url, frameKey])}
+            frame={previewFrame} preview={item.artifact} onDraft={onDesignDraft} />}
+          <iframe
+            ref={previewFrame}
+            allow={PREVIEW_IFRAME_PERMISSIONS}
+            className="min-h-[420px] w-full rounded-lg border border-[var(--border)] bg-white shadow-sm"
+            key={`${item.artifact.id}-${frameKey}`}
+            referrerPolicy="no-referrer"
+            sandbox={PREVIEW_IFRAME_SANDBOX}
+            src={item.artifact.url}
+            title="Vite React 预览"
+          />
+        </>
       ) : (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           <h4 className="font-semibold">预览未运行</h4>
