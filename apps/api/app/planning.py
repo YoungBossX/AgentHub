@@ -23,14 +23,16 @@ from app.memory_snapshots import (
 from app.models import AgentProfileDraft, Message, Task
 from app.models import Session as AgentHubSession
 from app.planner_providers import PlannerProviderError, resolve_planner_provider
-from app.intent_decisions import IntentDecision, boundary_reply, decision_from_outcome, routing_text
+from app.intent_decisions import IntentDecision, boundary_reply, decision_from_outcome, mention_aliases, routing_text
 from app.repositories import list_session_tasks
+from app.target_registry import DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID
 from app.planning_intents import (
     AppContractIntent,
     FollowupChange,
     FrontendIntent,
     MentionParseError,
     ParsedMentions,
+    coding_assistant_role,
     parse_app_contract_intent,
     parse_followup_change,
     parse_frontend_intent,
@@ -187,9 +189,15 @@ def _context_handoff_for_task(db: DbSession, task: Task) -> dict[str, Any]:
 
 def parse_bot_recipients(
     db: DbSession, content: str, workspace_id: str | None, mode: str | None,
-    bindings: dict | None = None,
+    bindings: dict | None = None, *, assistant_role: str | None = None,
 ) -> ParsedMentions:
     parsed = parse_mentions(db, content, workspace_id, bindings)
+    if assistant_role is not None:
+        if mode != "direct" or parsed.roles or assistant_role not in ("frontend", "backend", "qa"):
+            raise MentionParseError("编程助手仅支持单一执行范围。")
+        # Re-check the enabled built-in on every dispatch, including regeneration.
+        _enabled_agent_or_raise(db, assistant_role)
+        parsed = ParsedMentions([(assistant_role, None)])
     if mode == "direct":
         if len(parsed.roles) != 1 or parsed.roles[0] == "orchestrator":
             raise MentionParseError("单 Bot 模式需要且只能 @ 一个执行 Bot；如需调度，请切换到主控协作。")
@@ -211,7 +219,6 @@ def _resolve_direct_custom_assignment(
     db: DbSession, message: Message, content: str, parsed: ParsedMentions,
 ) -> tuple[AgentProfileDraft, str] | None:
     from app.agent_profile_drafts import supported_targets_for_draft
-    from app.target_registry import DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID
 
     role, custom_id = parsed.recipients[0]
     if not custom_id:
@@ -231,10 +238,38 @@ def _resolve_direct_custom_assignment(
     return profile, target_id
 
 
-def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> dict:
+def _coding_target(db: DbSession, message: Message, role: str) -> str:
+    session = _session_for_message(db, message)
+    targets = {"frontend": session.active_frontend_target_id, "backend": session.active_backend_target_id}
+    # Review follows the same frontend-first selection as direct QA planning.
+    for side in (targets if role == "qa" else (role,)):
+        selected = targets[side]
+        if selected and selected != "demo-" + side:
+            target = _active_external_target_for_role(db, message, side)
+            if not target:
+                raise MentionParseError("当前项目目标不可用，请重新选择。")
+            return target.target_id
+    if role == "qa":
+        return "session"
+    if session.session_type != "demo" or (
+        not targets[role] and any((target or "").startswith("external-") for target in targets.values())
+    ):
+        raise MentionParseError("请先为该范围选择项目目标。")
+    return "demo-" + role
+
+
+def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> tuple[dict, dict | None]:
     """Reject invalid assignments before binding uploads; planning still rechecks live policy."""
     context = json.loads(message.context_json)
-    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, context.get("botBindings"))
+    assistant_role = None
+    if "codingAssistant" in context:
+        if mode != "direct" or context["codingAssistant"] not in ("auto", "frontend", "backend", "qa"):
+            raise MentionParseError("编程助手需要单 Bot 模式和有效的执行范围。")
+        # Explicit mentions always go through normal identity and binding checks.
+        if not mention_aliases(routing_text(message.content_md)):
+            assistant_role = coding_assistant_role(message.content_md, context["codingAssistant"])
+    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, context.get("botBindings"),
+                                  assistant_role=assistant_role)
     if "nativeSession" in context:
         if (mode != "direct" or context["nativeSession"] not in ("new", "resume")
                 or parsed.recipients[0][0] not in ("frontend", "backend") or not parsed.recipients[0][1]
@@ -252,7 +287,7 @@ def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mo
     return {
         db.get(AgentProfileDraft, pid).mention_alias: {"profileId": pid, "mode": role}
         for role, pid in parsed.recipients if pid
-    }
+    }, ({"role": assistant_role, "targetId": _coding_target(db, message, assistant_role)} if assistant_role else None)
 
 
 def plan_for_message(
@@ -261,12 +296,24 @@ def plan_for_message(
     content: str,
 ) -> list[Task]:
     session = db.get(AgentHubSession, message.session_id)
-    mode = json.loads(message.context_json).get("_botMode")
+    context = json.loads(message.context_json)
+    mode = context.get("_botMode")
+    assistant = context.get("_codingAssistant") if mode == "direct" else None
+    if assistant is not None and (
+        not isinstance(assistant, dict) or assistant.get("role") not in ("frontend", "backend", "qa")
+        or not isinstance(assistant.get("targetId"), str)
+    ):
+        raise MentionParseError("编程助手的执行范围无效，请重新选择。")
     parsed = parse_bot_recipients(db, content, session.workspace_id if session else None, mode,
-                                  json.loads(message.context_json).get("botBindings"))
+                                  context.get("botBindings"), assistant_role=assistant["role"] if assistant else None)
+    if assistant and _coding_target(db, message, assistant["role"]) != assistant["targetId"]:
+        raise MentionParseError("编程助手的项目目标已变更，请重新确认。")
     decision = recognize_intent(content, roles=tuple(parsed.roles))
     _record_intent_decision(db, message, decision)
-    tasks = _plan_for_message(db, message, content, parsed=parsed, decision=decision)
+    tasks = _plan_for_message(
+        db, message, content, parsed=parsed, decision=decision,
+        demo_selected=assistant == {"role": "frontend", "targetId": DEMO_FRONTEND_TARGET_ID},
+    )
     if tasks:
         first_plan = json.loads(tasks[0].plan_json)
         group = first_plan.get("groupAssignment", {})
@@ -281,6 +328,9 @@ def plan_for_message(
         plan["intentDecision"] = evidence
         if mode in ("direct", "coordinated"):
             plan["botMode"] = mode
+        if assistant:
+            plan["codingAssistant"] = assistant["role"]
+            plan["routing"] = "coding_assistant"
         task.plan_json = json.dumps(plan, separators=(",", ":"))
         db.add(task)
     if tasks:
@@ -300,7 +350,7 @@ def _record_intent_decision(db: DbSession, message: Message, decision: IntentDec
 
 def _plan_for_message(
     db: DbSession, message: Message, content: str, *,
-    parsed: ParsedMentions, decision: IntentDecision,
+    parsed: ParsedMentions, decision: IntentDecision, demo_selected: bool = False,
 ) -> list[Task]:
     existing_tasks = list_session_tasks(db, message.session_id)
     active_tasks = _active_planning_tasks(existing_tasks)
@@ -504,6 +554,7 @@ def _plan_for_message(
             message,
             routed_role,
             existing_tasks=existing_tasks,
+            demo_selected=demo_selected,
         )
         if assignment is not None:
             profile, target_id = assignment

@@ -19,12 +19,13 @@ import {
   PinOff,
   Archive,
   ArchiveRestore,
+  Trash2,
 } from "lucide-react"
 
 import type { AgentContact, Workspace, WorkspaceSession } from "@/lib/api"
 import { compareApiTimestamps, formatCompactDateTime } from "@/lib/date-format"
 import { LocalTime, TimeZoneLabel, useLocalTimeZone } from "./local-time"
-import { SidebarAgentContacts } from "./sidebar-agent-contacts"
+import { SidebarAgentContacts, type CodingAssistantChoice } from "./sidebar-agent-contacts"
 import { cn } from "@/lib/utils"
 import { workspaceSettingsHref } from "@/lib/settings-navigation"
 
@@ -33,8 +34,10 @@ type SessionSidebarProps = {
   agents: AgentContact[]
   isPending: boolean
   onCreateSession: () => void
+  codingAssistant?: CodingAssistantChoice
   onMentionAgent?: (role: string) => void
   onSelectSession: (sessionId: string) => void
+  onDeleteSession?: (session: WorkspaceSession) => void
   onOrganizeSession?: (sessionId: string, changes: { pinned?: boolean; archived?: boolean }) => void
   selectedSessionId: string | null
   sessions: WorkspaceSession[]
@@ -49,7 +52,9 @@ export function SessionSidebar({
   onCreateSession,
   onSelectSession,
   onMentionAgent,
+  codingAssistant,
   onOrganizeSession,
+  onDeleteSession,
   selectedSessionId,
   sessions,
   taskCount,
@@ -138,10 +143,10 @@ export function SessionSidebar({
             const selected = session.id === selectedSessionId
             const smoke = session.title.toLowerCase().includes("smoke")
             return (
-              <div key={session.id} data-session-id={session.id} className={cn("flex min-w-0 items-center rounded-lg border-l-2", selected ? "border-l-[var(--primary)] bg-[var(--primary-soft)]" : "border-l-transparent hover:bg-[var(--surface)]", smoke && !selected && "opacity-55")}>
+              <div key={session.id} data-session-id={session.id} className={cn("@container relative min-w-0 rounded-lg border-l-2", selected ? "border-l-[var(--primary)] bg-[var(--primary-soft)]" : "border-l-transparent hover:bg-[var(--surface)]", smoke && !selected && "opacity-55")}>
               <button
                 className={cn(
-                  "grid min-w-0 flex-1 gap-1.5 overflow-hidden px-2 py-2.5 text-left transition",
+                  "grid w-full min-w-0 gap-1 overflow-hidden px-2 py-2.5 text-left transition",
                   selected
                     ? "text-[var(--primary)]"
                     : "text-[var(--foreground)]",
@@ -149,17 +154,13 @@ export function SessionSidebar({
                 onClick={() => onSelectSession(session.id)}
                 type="button"
               >
-                <span className="flex min-w-0 items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-base font-semibold">
-                      {session.pinnedAt ? <Pin aria-label="已置顶" size={11} className="mr-1 inline" /> : null}
-                      {session.title}
-                    </span>
-                    <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]">
-                      <LocalTime value={session.lastMessageAt} emptyLabel="暂无消息" />
-                    </span>
-                  </span>
-                  {smoke && !selected ? null : <SessionStatusDot status={session.archivedAt ? "archived" : session.status} />}
+                <span title={session.title} className={cn("block min-w-0 truncate text-base font-semibold",
+                  onOrganizeSession ? "@[11rem]:pr-24" : "pr-4")}>
+                  {session.pinnedAt ? <Pin aria-label="已置顶" size={11} className="mr-1 inline" /> : null}
+                  {session.title}
+                </span>
+                <span className="block truncate text-xs text-[var(--muted-foreground)]">
+                  <LocalTime value={session.lastMessageAt} emptyLabel="暂无消息" />
                 </span>
                 {selected ? (
                   <span className="text-xs font-semibold text-[var(--foreground)]">
@@ -167,10 +168,21 @@ export function SessionSidebar({
                   </span>
                 ) : null}
               </button>
-              {onOrganizeSession ? <div className="flex shrink-0 flex-col gap-1 pr-1">
-                <button type="button" disabled={isPending} aria-label={`${session.pinnedAt ? "取消置顶会话" : "置顶会话"}：${session.title}`} title={session.pinnedAt ? "取消置顶" : "置顶会话"} onClick={() => onOrganizeSession(session.id, { pinned: !session.pinnedAt })} className="rounded p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-40">{session.pinnedAt ? <PinOff size={13} /> : <Pin size={13} />}</button>
-                <button type="button" disabled={isPending} aria-label={`${session.archivedAt ? "恢复会话" : "归档会话"}：${session.title}`} title={session.archivedAt ? "恢复到最近会话" : "归档会话（保留记录与运行）"} onClick={() => onOrganizeSession(session.id, { archived: !session.archivedAt })} className="rounded p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-40">{session.archivedAt ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button>
-              </div> : null}
+              <div className={cn("flex flex-nowrap items-center justify-end",
+                onOrganizeSession ? "px-1 pb-1 @[11rem]:absolute @[11rem]:right-0 @[11rem]:top-2 @[11rem]:pb-0" : "absolute right-2 top-4")}>
+                {smoke && !selected ? null : <SessionStatusDot status={session.archivedAt ? "archived" : session.status} />}
+                {onOrganizeSession && <>
+                  <button type="button" disabled={isPending} aria-label={`${session.pinnedAt ? "取消置顶会话" : "置顶会话"}：${session.title}`} title={session.pinnedAt ? "取消置顶" : "置顶会话"} onClick={() => onOrganizeSession(session.id, { pinned: !session.pinnedAt })} className="rounded p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-40">{session.pinnedAt ? <PinOff size={13} /> : <Pin size={13} />}</button>
+                  <button type="button" disabled={isPending} aria-label={`${session.archivedAt ? "恢复会话" : "归档会话"}：${session.title}`} title={session.archivedAt ? "恢复到最近会话" : "归档会话（保留记录与运行）"} onClick={() => onOrganizeSession(session.id, { archived: !session.archivedAt })} className="rounded p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-40">{session.archivedAt ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button>
+                  {onDeleteSession && (
+                    <button type="button" disabled={isPending} aria-label={`删除会话：${session.title}`} title="永久删除会话"
+                      onClick={() => onDeleteSession(session)}
+                      className="rounded p-1.5 text-[var(--muted-foreground)] hover:bg-red-500/10 hover:text-red-600 focus-visible:text-red-600 disabled:opacity-40">
+                      <Trash2 size={13} aria-hidden="true" />
+                    </button>
+                  )}
+                </>}
+              </div>
               </div>
             )
           })}
@@ -181,7 +193,7 @@ export function SessionSidebar({
             </div>
           ) : null}
         </div>
-        <SidebarAgentContacts key={selectedSessionId} agents={agents}
+        <SidebarAgentContacts key={selectedSessionId} agents={agents} codingAssistant={codingAssistant}
           session={sessions.find((session) => session.id === selectedSessionId) ?? null}
           onMentionAgent={onMentionAgent} />
       </nav>
@@ -191,7 +203,7 @@ export function SessionSidebar({
           <SidebarSettingsLink
             href={workspaceSettingsHref("/settings/contacts", selectedSessionId)}
             icon={<Users aria-hidden="true" size={17} />}
-            label="协作 Agent 设置"
+            label="协作助手 设置"
             meta={`${agents.length} 个`}
           />
           <SidebarSettingsLink
@@ -273,7 +285,7 @@ function SessionStatusDot({ status }: { status: string }) {
     <span
       aria-label={status}
       className={cn(
-        "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
+        "mr-1 h-2.5 w-2.5 shrink-0 rounded-full",
         status === "active" ? "bg-blue-600" : "bg-slate-300",
       )}
     />

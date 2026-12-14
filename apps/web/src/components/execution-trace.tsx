@@ -206,11 +206,11 @@ function buildTraceNodes({
     {
       adapterType: "scripted_mock",
       detail: task.createdByMessageId
-        ? "Manager created a persisted task plan for this requirement."
+        ? "任务协调员已为该需求创建并保存计划。"
         : "Task is present without a linked source message.",
-      identity: "Manager Agent · @orchestrator",
+      identity: "任务协调员 · @orchestrator",
       key: "manager",
-      label: "Manager planned",
+      label: "任务规划",
       status: task.status === "failed" ? "failed" : "completed",
     },
     {
@@ -255,9 +255,9 @@ function buildTraceNodes({
         : latestDiff
           ? "Review artifact has not been loaded yet."
           : "Waiting for a diff before review.",
-      identity: "Review Agent · @review",
+      identity: "代码审查",
       key: "review",
-      label: "Review Agent reviewed",
+      label: "代码审查结果",
       status: traceStatusForReview(latestReview),
     },
     {
@@ -287,10 +287,10 @@ function buildTraceNodes({
 
 function agentLabel(role: string | null) {
   const labels: Record<string, string> = {
-    backend: "Backend Agent",
-    frontend: "Frontend Agent",
-    orchestrator: "Manager Agent",
-    qa: "QA Agent",
+    backend: "后端开发",
+    frontend: "前端开发",
+    orchestrator: "任务协调员",
+    qa: "测试验收",
   }
   return labels[role ?? ""] ?? "Coding Agent"
 }

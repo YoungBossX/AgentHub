@@ -23,7 +23,7 @@ def test_agent_directory_lists_builtins_drafts_runtime_selection_and_provider_st
         entries = response.json()["entries"]
         frontend = _entry_by_role(entries, "frontend")
         assert frontend["entryType"] == "built_in"
-        assert frontend["displayName"] == "Frontend Agent"
+        assert frontend["displayName"] == "前端开发"
         assert frontend["providerId"] == "local-codex-cli"
         assert frontend["adapterType"] == "codex"
         assert frontend["authStatus"] == "unchecked"

@@ -1,5 +1,37 @@
 # AgentHub 变更日志
 
+## 2026-12-14 · V1 9.4 默认通用编程助手
+
+- 单 Bot 默认展示编程助手，按关键词和会话目标选择前端、后端或代码检查，也可手动指定单条消息的范围。保留自建助手、旧别名、主控协作和现有启动权限。任务卡显示范围，选择有误时保留草稿并展示具体原因。 [验收记录](../openspec/changes/agenthub-coding-assistant/verification.md)
+
+## 2026-12-14 · V1 9.3.4 精简初始助手列表
+
+- 会话侧栏按当前模式展示可指派助手，默认显示前端开发、后端开发和测试验收，主控协作时增加任务协调员。可通过「创建助手」补充自定义分工。完整目录和运行配置保留。 [验收记录](../openspec/changes/agenthub-sidebar-bot-defaults/verification.md)
+
+## 2026-12-14 · V1 9.3.3 进入会话默认单 Bot
+
+- 工作台首次打开每个会话默认使用单 Bot。当前页面内按会话保留手动选择的主控协作，刷新后恢复默认值。指派规则和后端接口不变。 [验收记录](../openspec/changes/agenthub-default-direct-mode/verification.md)
+
+## 2026-12-14 · V1 9.3.2 会话操作横向排列
+
+- 会话卡片的状态点、置顶、归档或恢复、删除横向排列。侧栏过窄时，整排操作移到文字下方。 [验收记录](../openspec/changes/agenthub-session-actions-row/verification.md)
+
+## 2026-12-14 · V1 9.3.1 内置助手中文名称
+
+- 任务协调员、前端开发、后端开发、测试验收沿用原有指派别名。代码审查标为预留角色，备用演示脚本标为系统服务。侧栏与联系人设置共用中文能力和目标说明，保留自定义助手名称。 [验收记录](../openspec/changes/agenthub-bot-display-names/verification.md)
+
+## 2026-12-14 · V1 9.3 永久删除单个会话
+
+- 最近与已归档会话均提供删除按钮。确认框显示会话名、创建时间和不可恢复的影响。服务端验证工作区、标题、版本及活动状态，按依赖顺序在同一事务内删除所属数据库记录，保留项目文件、工作树和共享记忆。 [验收记录](../openspec/changes/agenthub-session-delete/verification.md)
+
+## 2026-12-14 · V1 9.2.1 桌面编辑菜单中文化
+
+- 将编辑菜单的七项操作统一为中文，保留原有分组、原生操作和快捷键。 [验收记录](../openspec/changes/agenthub-desktop-menu-zh/verification.md)
+
+## 2026-12-14 · V1 9.2 Windows 系统托盘与后台运行
+
+- 工作台加载后创建 Windows 托盘图标，主窗口关闭时隐藏并保持服务运行。左键恢复，右键可显示、隐藏、在浏览器打开工作台或退出。退出沿用原有服务清理流程，图标加载失败时保留正常关闭行为。便携版打包清单补入托盘模块与品牌图标。 [验收记录](../openspec/changes/agenthub-desktop-system-tray/verification.md)
+
 ## 2026-12-14 · V1 9.1.1 Demo 按钮与标题的英文范围解析
 
 - 英文改字指令末尾的 in the demo app 不再混入目标文字。保留引号内原文和其他需求的规划边界。 [验收记录](../openspec/changes/agenthub-mobile-demo-copy/verification.md)

@@ -20,7 +20,7 @@ export default async function ContactSettingsPage({ searchParams }: SettingsPage
               AgentHub 设置
             </p>
             <h1 className="mt-1 text-2xl font-semibold text-slate-950">
-              协作 Agent 设置
+              协作助手 设置
             </h1>
           </div>
           <Link

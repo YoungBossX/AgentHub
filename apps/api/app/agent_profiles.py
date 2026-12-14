@@ -37,7 +37,7 @@ class AgentProfile:
 
 BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
     "orchestrator": {
-        "displayName": "Manager / Orchestrator",
+        "displayName": "任务协调员",
         "avatarInitials": "MO",
         "capabilityTags": ["diff_analysis", "code_review"],
         "supportedRoles": ["orchestrator", "manager"],
@@ -45,10 +45,10 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["read_only", "debug"],
         "safeForWrite": False,
         "safeForReview": True,
-        "description": "Plans the local workflow and coordinates role agents.",
+        "description": "拆解需求、安排任务，协调多个助手一起完成工作。",
     },
     "frontend": {
-        "displayName": "Frontend Agent",
+        "displayName": "前端开发",
         "avatarInitials": "FE",
         "capabilityTags": ["code_write", "diff_analysis", "preview"],
         "supportedRoles": ["frontend"],
@@ -56,10 +56,10 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["frontend"],
         "safeForWrite": True,
         "safeForReview": False,
-        "description": "Executes bounded frontend changes inside assigned target paths.",
+        "description": "负责页面布局、样式和交互，在指定的前端项目中修改代码。",
     },
     "backend": {
-        "displayName": "Backend Agent",
+        "displayName": "后端开发",
         "avatarInitials": "BE",
         "capabilityTags": ["code_write", "test_run", "diff_analysis", "platform_change"],
         "supportedRoles": ["backend"],
@@ -67,10 +67,10 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["backend", "platform_maintenance"],
         "safeForWrite": True,
         "safeForReview": False,
-        "description": "Works on safe application backend targets, not AgentHub platform backend by default.",
+        "description": "负责应用接口、数据处理和业务逻辑，默认不修改 AgentHub 平台后端。",
     },
     "qa": {
-        "displayName": "QA Agent",
+        "displayName": "测试验收",
         "avatarInitials": "QA",
         "capabilityTags": ["code_review", "test_run", "diff_analysis", "preview"],
         "supportedRoles": ["qa", "review"],
@@ -78,10 +78,10 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["qa", "review", "read_only"],
         "safeForWrite": False,
         "safeForReview": True,
-        "description": "Reviews workflow evidence and validates target outputs without changing dispatch.",
+        "description": "根据需求核对改动和测试结果，指出未通过的项目。",
     },
     "review": {
-        "displayName": "Review Agent",
+        "displayName": "代码审查",
         "avatarInitials": "RV",
         "capabilityTags": ["code_review", "diff_analysis"],
         "supportedRoles": ["review", "qa"],
@@ -89,11 +89,11 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["review", "read_only"],
         "safeForWrite": False,
         "safeForReview": True,
-        "description": "Represents the read-oriented review workflow and scripted review fallback.",
+        "description": "检查代码改动中的问题和风险，提供审查建议。",
         "status": "planned",
     },
     "fallback": {
-        "displayName": "Fallback Agent / ScriptedMock",
+        "displayName": "备用演示脚本",
         "avatarInitials": "FB",
         "capabilityTags": ["code_write", "diff_analysis"],
         "supportedRoles": ["fallback"],
@@ -101,7 +101,7 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
         "supportedModes": ["frontend"],
         "safeForWrite": True,
         "safeForReview": False,
-        "description": "Documents the preserved ScriptedMockAdapter reliability path.",
+        "description": "演示任务需要备用方案时，系统按预设脚本修改演示文件。脚本不会调用模型。",
         "status": "available",
     },
 }
@@ -109,7 +109,7 @@ BUILT_IN_AGENT_PROFILE_METADATA: dict[str, dict[str, Any]] = {
 VIRTUAL_AGENT_PROFILE_AGENTS: tuple[Agent, ...] = (
     Agent(
         id="virtual-review-agent",
-        name="Review Agent",
+        name=BUILT_IN_AGENT_PROFILE_METADATA["review"]["displayName"],
         role="review",
         adapter_type="scripted_mock",
         provider="local-scripted-review",
@@ -117,7 +117,7 @@ VIRTUAL_AGENT_PROFILE_AGENTS: tuple[Agent, ...] = (
     ),
     Agent(
         id="virtual-fallback-agent",
-        name="Fallback Agent / ScriptedMock",
+        name=BUILT_IN_AGENT_PROFILE_METADATA["fallback"]["displayName"],
         role="fallback",
         adapter_type="scripted_mock",
         provider="local-scripted-mock",

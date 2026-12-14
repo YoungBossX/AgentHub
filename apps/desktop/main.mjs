@@ -6,6 +6,7 @@ import path from "node:path";
 import { launchLocal, parseOptions } from "../../scripts/local-dev.mjs";
 import { createTerminalMenu } from "./terminal.mjs";
 import { launchPortable } from "./portable.mjs";
+import { installSystemTray, showWorkbench } from "./system-tray.mjs";
 import { createWindowIcon } from "./window-icon.mjs";
 import { acceptsWorkbenchDocument, parseWorkbenchBounds, workbenchWindowOptions, webUrl as parseWebUrl } from "./window-policy.mjs";
 
@@ -14,6 +15,7 @@ app.setName(app.isPackaged ? "AgentHub Portable" : "AgentHub Desktop Dev");
 let runtime;
 let window;
 let windowReady = false;
+let systemTray;
 let quitting = false;
 let failed = false;
 
@@ -22,15 +24,15 @@ if (!app.requestSingleInstanceLock()) {
   app.exit(1);
 } else {
   app.on("second-instance", () => {
-    if (!window) return;
-    if (window.isMinimized()) window.restore();
-    window.focus();
+    if (windowReady && !quitting && !failed) showWorkbench(window);
   });
   app.on("window-all-closed", () => app.quit());
   app.on("before-quit", event => {
     event.preventDefault();
     if (quitting) return;
     quitting = true;
+    systemTray?.dispose();
+    systemTray = undefined;
     rememberPlacement(window);
     window?.destroy();
     void closeRuntime().finally(() => app.exit(failed ? 1 : 0));
@@ -72,14 +74,14 @@ async function start() {
   const display = placement
     ? screen.getDisplayMatching(placement)
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const icon = createWindowIcon();
   window = new BrowserWindow({
     title: "AgentHub",
-    icon: createWindowIcon(),
+    icon,
     ...workbenchWindowOptions(display.workArea, placement),
     show: false,
     webPreferences: { partition: "persist:agenthub-workbench", nodeIntegration: false, contextIsolation: true, sandbox: true, webviewTag: false },
   });
-  window.once("close", () => rememberPlacement(window));
   window.on("closed", () => { window = undefined; windowReady = false; });
   const contents = window.webContents;
   const allowedWorkbench = url => parseWebUrl(url)?.origin === origin;
@@ -111,16 +113,27 @@ async function start() {
     nodeExecutable: app.isPackaged ? path.join(process.resourcesPath, "runtime/node/node.exe") : process.env.AGENTHUB_DESKTOP_NODE,
     workspace: app.isPackaged ? path.join(app.getPath("userData"), "workspace") : path.resolve(app.getAppPath(), "../.."),
   });
+  const openBrowser = () => {
+    const current = window?.webContents.getURL();
+    void openInBrowser(allowedWorkbench(current) ? current : webUrl);
+  };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "AgentHub", submenu: [
-      { id: "open-workbench-in-browser", label: "在浏览器打开工作台", click: () => {
-        const current = window?.webContents.getURL();
-        void openInBrowser(allowedWorkbench(current) ? current : webUrl);
-      } },
+      { id: "open-workbench-in-browser", label: "在浏览器打开工作台", click: openBrowser },
       { type: "separator" },
       { label: "退出", role: "quit" },
     ] },
-    { label: "编辑", role: "editMenu" },
+    { label: "编辑", submenu: [
+      { label: "撤销", role: "undo" },
+      { label: "重做", role: "redo" },
+      { type: "separator" },
+      { label: "剪切", role: "cut" },
+      { label: "复制", role: "copy" },
+      { label: "粘贴", role: "paste" },
+      { label: "删除", role: "delete" },
+      { type: "separator" },
+      { label: "全选", role: "selectAll" },
+    ] },
     terminal,
     { label: "视图", submenu: [
       { label: "放大", role: "zoomIn" },
@@ -132,6 +145,15 @@ async function start() {
   await window.loadURL(webUrl);
   if (!quitting && !failed && window) {
     windowReady = true;
+    try {
+      systemTray = installSystemTray(window, icon, {
+        openBrowser, quit: () => app.quit(), remember: () => rememberPlacement(window),
+      });
+      console.log("[desktop] System tray ready.");
+    } catch (error) {
+      window.once("close", () => rememberPlacement(window));
+      console.warn(`[desktop] System tray unavailable; closing the window will exit. ${error.message}`);
+    }
     window.show();
   }
   console.log(`[desktop] Workbench: ${webUrl}`);
@@ -175,6 +197,8 @@ async function closeRuntime() {
 async function showFailure(error) {
   if (quitting || failed) return;
   failed = true;
+  systemTray?.dispose();
+  systemTray = undefined;
   console.error(`[desktop] ${error.message}`);
   window?.hide();
   await closeRuntime();

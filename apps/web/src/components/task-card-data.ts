@@ -163,6 +163,12 @@ export function customAgentName(task: SessionTask): string | null {
   } | undefined
   const name = selection?.customProfile?.displayName ?? task.planJson.agentProfileDisplayName
   const alias = selection?.customProfile?.mentionAlias ?? task.planJson.agentMentionAlias
-  if (typeof name !== "string") return null
+  if (typeof name !== "string") {
+    const scope = task.planJson.codingAssistant
+    if (scope === "frontend") return "编程助手 · 前端"
+    if (scope === "backend") return "编程助手 · 后端"
+    if (scope === "qa") return "编程助手 · 代码检查"
+    return null
+  }
   return typeof alias === "string" ? name + " @" + alias : name
 }

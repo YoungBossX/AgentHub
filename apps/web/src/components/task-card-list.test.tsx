@@ -792,9 +792,9 @@ describe("TaskCardList", () => {
     )
 
     expect(await screen.findByText("Diff produced")).toBeTruthy()
-    expect(screen.getByText("Manager planned")).toBeTruthy()
+    expect(screen.getByText("任务规划")).toBeTruthy()
     expect(screen.getByText("Coding Agent ran")).toBeTruthy()
-    expect(screen.getByText("Review Agent reviewed")).toBeTruthy()
+    expect(screen.getByText("代码审查结果")).toBeTruthy()
     expect(screen.getByText("Preview healthy")).toBeTruthy()
     expect(screen.getAllByText("Mock deploy ready").length).toBeGreaterThan(0)
     expect(screen.getByText("Fallback")).toBeTruthy()

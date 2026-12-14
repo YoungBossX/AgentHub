@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 import {
+  ApiRequestError,
   approveTaskRun,
   checkAgentRuntimeProvider,
   createAgentProfileDraft,
@@ -1553,4 +1554,13 @@ describe("task API", () => {
     expect(created.provider).toBe("mock")
     expect(deployments[0].deployLogUri).toBe("mock://deployments/deployment-1/logs")
   })
+})
+
+
+it("preserves actionable coding assistant errors in the composer", async () => {
+  const detail = "无法确定执行范围，请选择前端、后端或检查，或切换到主控协作。"
+  const post = async () => new Response(JSON.stringify({ detail }), { status: 400 })
+  const sent = createSessionMessage("http://api", "session", "优化加载速度", post, { codingAssistant: "auto" }, [], null, "direct")
+  await expect(sent).rejects.toBeInstanceOf(ApiRequestError)
+  await expect(sent).rejects.toThrow(detail)
 })

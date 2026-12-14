@@ -744,6 +744,17 @@ export async function listWorkspaceSessions(
   return (await response.json()) as WorkspaceSession[]
 }
 
+export async function deleteSession(backendUrl: string, session: WorkspaceSession, fetcher: Fetcher = fetch): Promise<void> {
+  const response = await controlledRequest(fetcher, apiUrl(backendUrl, `/sessions/${encodeURIComponent(session.id)}`), {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      workspaceId: session.workspaceId, expectedTitle: session.title, expectedUpdatedAt: session.updatedAt, confirm: true,
+    }),
+  })
+  if (response.status !== 204) throw new ApiRequestError(await responseErrorMessage(response, "删除失败，请刷新后重试。"))
+}
+
 export async function organizeSession(backendUrl: string, sessionId: string, changes: { pinned?: boolean; archived?: boolean }, fetcher: Fetcher = fetch): Promise<WorkspaceSession> {
   const response = await controlledRequest(fetcher, apiUrl(backendUrl, `/sessions/${encodeURIComponent(sessionId)}/organization`), {
     method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes),
@@ -1197,7 +1208,7 @@ export async function createSessionMessage(
   })
 
   if (!response.ok) {
-    throw await attachmentRequestError(response, "无法发送消息")
+    throw new ApiRequestError(await responseErrorMessage(response, "无法发送消息 (" + response.status + ")"))
   }
 
   return (await response.json()) as ChatMessage

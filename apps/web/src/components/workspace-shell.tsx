@@ -7,7 +7,7 @@ import { CodeQuoteContext, MAX_QUOTED_CODE_CHARS, type CodeQuote } from "./code-
 import { WorkerDialogue } from "./worker-dialogue"
 import { indexedGroups } from "./group-history"
 import { BotRecipients, botContext, type NativeChoice } from "./bot-recipients"
-import { selectComposerMention } from "./composer-mentions"
+import { clearComposerRecipients, selectComposerMention } from "./composer-mentions"
 import { useWorkbenchViewport } from "./use-workbench-viewport"
 import { useMessageAttachments } from "./use-message-attachments"
 import { useMessageHistory } from "./use-message-history"
@@ -64,6 +64,8 @@ import {
   MessageComposer,
 } from "@/components/message-composer"
 import { type ArtifactPanelItem } from "@/components/preview-card"
+import { SessionDeleteDialog } from "./session-delete-dialog"
+import { sidebarContacts } from "@/lib/agent-contact-labels"
 import { SessionSidebar } from "@/components/session-sidebar"
 import { type ArtifactContextIntent, TaskCardList } from "@/components/task-card-list"
 import {
@@ -102,7 +104,10 @@ export function WorkspaceShell({
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
   const [sessions, setSessions] = useState(initialSessions)
-  const selectedSessionId = searchParams.get("session") ?? sessions[0]?.id ?? null
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceSession | null>(null)
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set())
+  const requestedId = searchParams.get("session") ?? sessions[0]?.id ?? null
+  const selectedSessionId = requestedId && deletedIds.has(requestedId) ? null : requestedId
   const [syncError, setSyncError] = useState<string | null>(null)
   const reportSyncError = useCallback(
     (action: string, error: unknown) => {
@@ -139,7 +144,19 @@ export function WorkspaceShell({
   const [contextSessionId, setContextSessionId] = useState<string | null>(null)
   const [contextItems, setContextItems] = useState<ComposerContextItem[]>([])
   const [skillOverride, setSkillOverride] = useState<{ sessionId: string | null; ids: string[] | null }>({ sessionId: null, ids: null })
-  const [conversationMode, setConversationMode] = useState<"direct" | "group">("group")
+  const [codingSelection, setCodingSelection] = useState<{ sessionId: string; scope: string } | null>(null)
+  const codingScope = codingSelection?.sessionId === selectedSessionId ? codingSelection.scope : "auto"
+  const [groupSessions, setGroupSessions] = useState<Set<string>>(() => new Set())
+  const conversationMode = selectedSessionId && groupSessions.has(selectedSessionId) ? "group" : "direct"
+  function setConversationMode(mode: "direct" | "group") {
+    if (!selectedSessionId) return
+    setGroupSessions(previous => {
+      const next = new Set(previous)
+      if (mode === "group") next.add(selectedSessionId)
+      else next.delete(selectedSessionId)
+      return next
+    })
+  }
   const [previewFrameKey, setPreviewFrameKey] = useState(0)
 
   const panes = useWorkspacePanes(workspace?.id ?? "none", selectedSessionId)
@@ -165,10 +182,14 @@ export function WorkspaceShell({
   const [dialogueSession, setDialogueSession] = useState<string | null>(null)
   const botModes = botScopes.session === selectedSessionId ? botScopes.modes : {}
   const visibleDraft = repairDraft && repairDraft.sessionId !== selectedSessionId ? "" : draft
+  const codingRoles = initialAgents.filter(agent => agent.contactType === "agent" && agent.status === "available"
+    && ["frontend", "backend", "qa"].includes(agent.role)).map(agent => agent.role)
+  const showCodingAssistant = conversationMode === "direct" && codingRoles.length > 0
+  const defaultAssistantActive = showCodingAssistant && !/^\s*@[A-Za-z]/.test(visibleDraft)
   const attachments = useMessageAttachments(backendUrl, selectedSessionId)
   const selectedSessionIdRef = useRef(selectedSessionId)
   const regeneration = useMessageRegeneration(backendUrl, selectedSessionId, (sessionId, nextMessages, nextTasks, created, page) => {
-    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, lastMessageAt: created.createdAt } : session))
+    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, lastMessageAt: created.createdAt, updatedAt: created.createdAt } : session))
     if (selectedSessionIdRef.current !== sessionId) return
     messageRevisionRef.current += 1
     if (page) history.showLatestPage(page)
@@ -181,6 +202,8 @@ export function WorkspaceShell({
     () => sessions.find((session) => session.id === selectedSessionId) ?? null,
     [selectedSessionId, sessions],
   )
+  const hasExternalTarget = [selectedSession?.activeFrontendTargetId, selectedSession?.activeBackendTargetId]
+    .some(target => target?.startsWith("external-"))
   const visibleTasks = useMemo(() => tasks.filter((task) => task.sessionId === selectedSessionId), [tasks, selectedSessionId])
   const dialogueGroups = useMemo(() => Array.from(indexedGroups(visibleTasks).values()).filter(group => group.dialogue), [visibleTasks])
   const artifactItems = useMemo(() => {
@@ -298,6 +321,21 @@ export function WorkspaceShell({
     router.replace(`${pathname}?${params.toString()}`)
   }
 
+  function handleSessionDeleted(deleted: WorkspaceSession) {
+    setDeleteTarget(null)
+    setDeletedIds(previous => new Set(previous).add(deleted.id))
+    setSessions(current => current.filter(session => session.id !== deleted.id))
+    setDrafts(current => {
+      const next = new Map(current)
+      next.delete(deleted.id)
+      return next
+    })
+    if (selectedSessionIdRef.current !== deleted.id) return
+    const next = sessions.find(session => session.id !== deleted.id && !!session.archivedAt === !!deleted.archivedAt)
+    if (next) selectSession(next.id)
+    else router.replace("/")
+  }
+
   function handleOrganizeSession(sessionId: string, changes: { pinned?: boolean; archived?: boolean }) {
     runClientAction(async () => {
       const updated = await organizeSession(backendUrl, sessionId, changes)
@@ -408,7 +446,7 @@ export function WorkspaceShell({
         (item) => !item.artifact || item.artifact.kind === "workbench" || artifacts.some((artifact) => artifact.id === item.artifact?.id),
       ),
     )
-  }, [])
+  }, [setSelectedArtifactId])
 
   function handleUseArtifactContext(
     artifact: ArtifactPanelItem,
@@ -469,7 +507,9 @@ export function WorkspaceShell({
         selectedSessionId,
         content,
         fetch,
-        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId, nativeChoice), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
+        { ...buildComposerMessageContext(activeContextItems),
+          ...(defaultAssistantActive ? { codingAssistant: codingScope } : {}),
+          ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId, nativeChoice), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
         conversationMode === "direct" ? "direct" : "coordinated",
@@ -490,6 +530,7 @@ export function WorkspaceShell({
         throw error
       }
       attachments.sent(sessionId, attachmentIds)
+      setCodingSelection(current => current?.sessionId === sessionId ? null : current)
       if (selectedSessionIdRef.current === sessionId) setRepairDraft(current => current === repairDraft ? null : current)
       if (selectedSessionIdRef.current === sessionId) setSkillOverride({ sessionId, ids: null })
       setNativeSelection(current => current?.sessionId === sessionId ? null : current)
@@ -507,7 +548,7 @@ export function WorkspaceShell({
       setSessions((current) =>
         current.map((session) =>
           session.id === selectedSessionId
-            ? { ...session, lastMessageAt: created.createdAt }
+            ? { ...session, lastMessageAt: created.createdAt, updatedAt: created.createdAt }
             : session,
         ),
       )
@@ -554,6 +595,8 @@ export function WorkspaceShell({
 
   return (
     <CodeEditProvider backendUrl={backendUrl} sessionId={selectedSessionId}>
+    {deleteTarget && <SessionDeleteDialog backendUrl={backendUrl} session={deleteTarget}
+      onCancel={() => setDeleteTarget(null)} onDeleted={handleSessionDeleted} />}
     <ReviewRepairContext.Provider value={{ backendUrl, sessionId: selectedSessionId, revision: artifactRefreshVersion,
       onDraft: (sessionId, value) => {
         if (selectedSessionIdRef.current !== sessionId) return
@@ -569,15 +612,24 @@ export function WorkspaceShell({
     <section ref={viewportRef} className="workspace-viewport h-dvh overflow-hidden bg-white" data-region="app-shell">
       <WorkbenchLayout onCollapseInspector={inspector.close} inspectorCollapsed={inspectorCollapsed} inspectorExpanded={inspectorExpanded} className={`workbench-layout h-full min-h-0 ${inspectorExpanded ? "inspector-expanded" : ""} ${inspectorOpen ? "inspector-open" : ""} ${sidebarOpen ? "sidebar-open" : ""} ${inspectorCollapsed ? "inspector-collapsed" : ""}`}>
         <div className="workbench-sidebar min-h-0" hidden={inspectorExpanded}>
-          <SessionSidebar onClose={() => setSidebarOpen(false)} agents={initialAgents} isPending={isPending} onCreateSession={handleCreateSession} onSelectSession={selectSession}
-            onOrganizeSession={handleOrganizeSession}
+          <SessionSidebar onClose={() => setSidebarOpen(false)} agents={sidebarContacts(initialAgents, conversationMode)} isPending={isPending} onCreateSession={handleCreateSession} onSelectSession={selectSession}
+            onOrganizeSession={handleOrganizeSession} onDeleteSession={setDeleteTarget}
+            codingAssistant={showCodingAssistant ? { active: defaultAssistantActive, select: () => {
+              if (!defaultAssistantActive) {
+                setRepairDraft(null)
+                setNativeSelection(null)
+                setCodingSelection(null)
+                setDraft(clearComposerRecipients(visibleDraft))
+              }
+              setView("conversation")
+              setSidebarOpen(false)
+              composerRef.current?.focus()
+            } } : undefined}
             onMentionAgent={(alias) => {
               const fromAnotherSession = repairDraft && repairDraft.sessionId !== selectedSessionId
               if (fromAnotherSession) setRepairDraft(null)
-              const coordinator = initialAgents.some(agent => agent.role === "orchestrator" && (agent.mentionAlias ?? agent.role) === alias)
-              const mode = coordinator ? "group" : conversationMode
-              if (coordinator) setConversationMode(mode)
-              setDraft((current) => selectComposerMention(fromAnotherSession ? "" : current, alias, mode))
+              setCodingSelection(null)
+              setDraft((current) => selectComposerMention(fromAnotherSession ? "" : current, alias, conversationMode))
               setView("conversation")
               setSidebarOpen(false)
               composerRef.current?.focus()
@@ -703,7 +755,8 @@ export function WorkspaceShell({
                 setModes={modes => setBotScopes({ session: selectedSession.id, modes })} onDraft={setDraft} />
               <MessageComposer
                 inputRef={composerRef}
-                placeholder={conversationMode === "direct" ? "@ 一个 Bot 后输入任务…" : "交给主控，或 @ 指定参与的 Bot…"}
+                placeholder={conversationMode === "group" ? "交给主控，或 @ 指定参与的 Bot…" :
+                  defaultAssistantActive ? "直接描述编程需求，或 @ 自建助手…" : "输入要交给助手的任务…"}
                 skillSelector={workspace ? <SkillSelector backendUrl={backendUrl} workspaceId={workspace.id}
                   selected={skillOverride.sessionId === selectedSessionId ? skillOverride.ids : null} disabled={isPending}
                   onChange={ids => setSkillOverride({ sessionId: selectedSessionId, ids })} /> : null}
@@ -724,10 +777,20 @@ export function WorkspaceShell({
                   setContextItems((current) => removeContextItem(current, itemId))
                 }
                 onSubmit={handleSendMessage}
-              /><p className="mx-auto mt-2 max-w-3xl text-[10px] text-[var(--text-muted)]">
-                {conversationMode === "direct" ? "单 Bot · 从侧栏选择或 @ 一个执行 Bot" : "主控协作 · 主控负责规划与调度，可 @ 指定参与的 Bot"}
-                <span className="hidden sm:inline"> · Enter 发送 · Shift + Enter 换行</span>
-              </p></div> : null}
+              />
+              <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center gap-x-2 text-xs text-[var(--text-muted)]">
+                {defaultAssistantActive ? <label className="inline-flex items-center gap-2">编程助手
+                  <select aria-label="本次执行范围" value={codingScope} disabled={isPending}
+                    onChange={event => setCodingSelection({ sessionId: selectedSession.id, scope: event.target.value })}
+                    className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--foreground)]">
+                    <option value="auto">自动判断</option>
+                    {codingRoles.includes("frontend") && (!hasExternalTarget || selectedSession.activeFrontendTargetId) && <option value="frontend">{selectedSession.activeFrontendTargetId?.startsWith("external-") ? "项目前端" : "演示前端"}</option>}
+                    {codingRoles.includes("backend") && (!hasExternalTarget || selectedSession.activeBackendTargetId) && <option value="backend">{selectedSession.activeBackendTargetId?.startsWith("external-") ? "项目后端" : "演示后端"}</option>}
+                    {codingRoles.includes("qa") && <option value="qa">代码检查</option>}
+                  </select>
+                </label> : conversationMode === "direct" ? "单 Bot · 指派一位助手" : "主控协作 · 主控负责规划与调度，可 @ 指定参与的 Bot"}
+                <span className="ml-auto hidden text-[10px] sm:inline">Enter 发送 · Shift + Enter 换行</span>
+              </div></div> : null}
         </main>
         <div className="workbench-inspector flex min-h-0 min-w-0 flex-col">
           <ArtifactPanel onDesignDraft={canDesign ? addDesignDraft : undefined} artifactItems={artifactItems} busy={isPending} frameKey={previewFrameKey}

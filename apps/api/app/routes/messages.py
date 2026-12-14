@@ -198,13 +198,15 @@ def create_message(
         stream_state=request.stream_state,
         context_json=json.dumps(request.context, separators=(",", ":")),
     )
+    if "codingAssistant" in request.context and request.bot_mode != "direct":
+        raise HTTPException(400, "编程助手仅支持单 Bot 模式。")
     if "nativeSession" in request.context and (request.bot_mode != "direct" or request.attachment_ids):
         raise HTTPException(400, "原生会话仅支持无附件的自定义编码 Bot 直聊。")
     if request.bot_mode is not None:
         if request.sender_type != "user":
             raise HTTPException(status_code=400, detail="Only user messages may select a Bot execution mode.")
         try:
-            bot_bindings = preflight_bot_message(db, message, session.workspace_id, request.bot_mode)
+            bot_bindings, assistant = preflight_bot_message(db, message, session.workspace_id, request.bot_mode)
         except MentionParseError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -214,10 +216,14 @@ def create_message(
     context.pop("_plannerContextBudget", None)
     context.pop("_intentDecision", None)
     context.pop("_botMode", None)
+    context.pop("codingAssistant", None)
+    context.pop("_codingAssistant", None)
     context.pop("_workerDialogue", None)
     context.pop("botBindings", None)
     if request.bot_mode is not None:
         context["_botMode"] = request.bot_mode
+        if assistant:
+            context["_codingAssistant"] = assistant
         if bot_bindings:
             context["botBindings"] = bot_bindings
     from app.review_repairs import bind_message

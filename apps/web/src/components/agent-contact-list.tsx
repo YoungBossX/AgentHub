@@ -4,6 +4,7 @@ import { type ReactNode } from "react"
 import { UserRound, Users } from "lucide-react"
 
 import type { AgentContact } from "@/lib/api"
+import { capabilityLabel, contactSubtitle, targetLabel } from "@/lib/agent-contact-labels"
 import { cn } from "@/lib/utils"
 import { AgentAvatar } from "./agent-avatar"
 
@@ -27,7 +28,7 @@ export function AgentContactList({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-normal text-[var(--text-muted)]">
-            协作 Agent
+            协作助手
           </p>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             {agents.length} 个协作角色
@@ -37,20 +38,20 @@ export function AgentContactList({
       </div>
 
       <div
-        aria-label="Agent visual mode"
+        aria-label="协作方式"
         className="grid grid-cols-2 rounded-full bg-white/70 p-1 shadow-sm ring-1 ring-white/80"
         role="group"
       >
         <AgentModeButton
           active={mode === "direct"}
           icon={<UserRound aria-hidden="true" size={13} />}
-          label="Direct chat"
+          label="单独对话"
           onClick={() => onModeChange("direct")}
         />
         <AgentModeButton
           active={mode === "group"}
           icon={<Users aria-hidden="true" size={13} />}
-          label="Group workflow"
+          label="多助手协作"
           onClick={() => onModeChange("group")}
         />
       </div>
@@ -80,29 +81,29 @@ export function AgentContactList({
                     <AgentStatus status={agent.status} />
                   </span>
                   <span className="mt-0.5 block truncate font-mono text-[11px] text-[var(--muted-foreground)]">
-                    @{agent.role} · {agent.adapterType}
+                    {contactSubtitle(agent)} · {agent.adapterType}
                   </span>
                 </span>
               </span>
               <span className="flex min-w-0 flex-wrap gap-1 overflow-hidden">
                 <AgentMetaPill label={agent.providerId} tone="provider" />
                 {agent.supportedTargets.slice(0, 1).map((target) => (
-                  <AgentMetaPill key={target} label={target} tone="target" />
+                  <AgentMetaPill key={target} label={targetLabel(target)} tone="target" />
                 ))}
                 {agent.supportedTargets.length > 1 ? (
                   <AgentMetaPill
-                    label={`+${agent.supportedTargets.length - 1} targets`}
+                    label={`+${agent.supportedTargets.length - 1} 个目标`}
                     tone="target"
                   />
                 ) : null}
               </span>
               <span className="flex min-w-0 flex-wrap gap-1 overflow-hidden">
                 {agent.capabilityTags.slice(0, 2).map((tag) => (
-                  <AgentMetaPill key={tag} label={tag} tone="capability" />
+                  <AgentMetaPill key={tag} label={capabilityLabel(tag)} tone="capability" />
                 ))}
                 {agent.capabilityTags.length > 2 ? (
                   <AgentMetaPill
-                    label={`+${agent.capabilityTags.length - 2} caps`}
+                    label={`+${agent.capabilityTags.length - 2} 项能力`}
                     tone="capability"
                   />
                 ) : null}

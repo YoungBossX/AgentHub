@@ -444,6 +444,14 @@ class SessionUpdateRequest(BaseModel):
     status: Optional[str] = None
 
 
+class SessionDeleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workspace_id: str = Field(alias="workspaceId")
+    expected_title: str = Field(alias="expectedTitle")
+    expected_updated_at: datetime = Field(alias="expectedUpdatedAt")
+    confirm: bool = Field(strict=True)
+
+
 class SessionOrganizationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pinned: Optional[bool] = Field(default=None, strict=True)

@@ -591,6 +591,7 @@ def _create_direct_assignment_tasks(
     *,
     existing_tasks: list[Task],
     persist: bool = True,
+    demo_selected: bool = False,
 ) -> list[Task]:
     if role == "backend":
         active_backend_target = _active_external_target_for_role(db, message, "backend")
@@ -671,7 +672,7 @@ def _create_direct_assignment_tasks(
                     depends_on=[] if not existing_tasks else [existing_tasks[-1].id],
                 )
             ]
-        if not _is_safe_demo_frontend_request(message.content_md):
+        if not _is_safe_demo_frontend_request(message.content_md, demo_selected=demo_selected):
             _create_orchestrator_boundary_message(
                 db,
                 message,

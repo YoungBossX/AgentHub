@@ -3,6 +3,7 @@ import { Braces, Check, Database, GitFork, LifeBuoy, ScanSearch, Sparkles } from
 import { cn } from "@/lib/utils"
 
 const portraits = new Map([
+  ["coding", { hue: 202, Mark: Braces }],
   ["orchestrator", { hue: 252, Mark: GitFork }],
   ["frontend", { hue: 166, Mark: Braces }],
   ["backend", { hue: 28, Mark: Database }],

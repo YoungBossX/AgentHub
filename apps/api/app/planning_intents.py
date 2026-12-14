@@ -405,7 +405,7 @@ def recognize_intent(content: str, *, roles: tuple[str, ...] = ()) -> IntentDeci
     return boundary
 
 
-def _is_safe_demo_frontend_request(content: str) -> bool:
+def _is_safe_demo_frontend_request(content: str, *, demo_selected: bool = False) -> bool:
     normalized = remove_agent_mentions(content).lower()
     if _is_unsupported_broad_request(normalized):
         return False
@@ -427,7 +427,7 @@ def _is_safe_demo_frontend_request(content: str) -> bool:
     demo_heading = re.search(
         r"(?<![a-z0-9_#.-])h1#demo-heading(?![a-z0-9_#-]|\.[a-z0-9_#.-])", routing_text(normalized),
     )
-    return any(signal in normalized for signal in safe_signals) or demo_heading is not None
+    return demo_selected or any(signal in normalized for signal in safe_signals) or demo_heading is not None
 
 
 def _is_passthrough_frontend_request(content: str) -> bool:
@@ -504,6 +504,36 @@ def _is_safe_external_frontend_request(content: str) -> bool:
         "文案",
     ]
     return any(signal in normalized for signal in safe_signals)
+
+
+def coding_assistant_role(content: str, scope: str) -> str:
+    """Resolve one built-in policy without changing message text or authorizing execution."""
+    if _is_explicit_platform_mode_request(content) or _is_unsupported_broad_request(routing_text(content).lower()):
+        raise MentionParseError("当前需求超出编程助手范围，请明确单个应用目标或切换到主控协作。")
+    if scope != "auto":
+        return scope
+
+    decision = recognize_intent(content)
+    text = routing_text(content).lower()
+    if decision.request_type == "review" or re.match(
+        r"^\s*(?:请|帮我)?\s*(?:测试|验收|检查|验证|test\b|verify\b)", text
+    ):
+        return "qa"
+    # A quoted replacement value such as “后端 API” cannot choose the target.
+    backend = bool(re.search(r"后端|服务端|接口|数据库|(?<![a-z0-9_])(?:api|backend|server|database|fastapi|sql)(?![a-z0-9_])", text))
+    frontend = bool(re.search(
+        r"前端|前后端|页面|登录页|按钮|标题|样式|布局|表单|界面|组件|输入框|主题色|"
+        r"(?<![a-z0-9_])(?:frontend|page|button|heading|layout|css|html|react|ui|dashboard)(?![a-z0-9_])", text))
+    if frontend and backend:
+        raise MentionParseError("需求同时涉及前端和后端，请选择本次范围或切换到主控协作。")
+    if backend:
+        return "backend"
+    if frontend or decision.action or _is_safe_demo_frontend_request(text):
+        return "frontend"
+    if decision.route in ("reply", "clarify"):
+        # Preserve the existing non-writing response boundary for questions and negations.
+        return "qa"
+    raise MentionParseError("无法确定执行范围，请选择前端、后端或检查，或切换到主控协作。")
 
 
 def _requires_backend_target(content: str) -> bool:

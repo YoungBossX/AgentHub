@@ -396,14 +396,21 @@ def test_workspace_agent_registry_returns_im_contacts(client: TestClient) -> Non
         "review",
         "fallback",
     ]
-    assert contacts[0]["displayName"] == "Manager / Orchestrator"
+    assert [item["displayName"] for item in contacts] == [
+        "任务协调员", "前端开发", "后端开发", "测试验收", "代码审查", "备用演示脚本",
+    ]
+    assert [item["contactType"] for item in contacts] == ["agent"] * 4 + ["placeholder", "service"]
+    assert all(any("一" <= char <= "龥" for char in item["description"]) for item in contacts)
+    profiles = client.get(f"/workspaces/{workspace.id}/agent-profiles").json()
+    assert [(item["displayName"], item["description"]) for item in contacts] == [
+        (item["displayName"], item["description"]) for item in profiles
+    ]
     assert contacts[0]["adapterType"] == "scripted_mock"
     assert contacts[0]["providerId"] == "local-scripted-mock"
     assert contacts[0]["safeForWrite"] is False
     assert contacts[0]["safeForReview"] is True
 
     frontend = contacts[1]
-    assert frontend["displayName"] == "Frontend Agent"
     assert frontend["adapterType"] == "codex"
     assert frontend["providerId"] == "local-codex-cli"
     assert "code_write" in frontend["capabilityTags"]
@@ -412,14 +419,12 @@ def test_workspace_agent_registry_returns_im_contacts(client: TestClient) -> Non
     assert frontend["safeForWrite"] is True
 
     review = contacts[-2]
-    assert review["displayName"] == "Review Agent"
     assert review["providerId"] == "local-claude-code-cli"
     assert review["status"] == "planned"
     assert review["contactType"] == "placeholder"
     assert review["safeForReview"] is True
 
     fallback = contacts[-1]
-    assert fallback["displayName"] == "Fallback Agent / ScriptedMock"
     assert fallback["adapterType"] == "scripted_mock"
     assert fallback["providerId"] == "local-scripted-mock"
     assert fallback["contactType"] == "service"
@@ -449,7 +454,7 @@ def test_workspace_agent_profiles_return_registry_profile_contract(client: TestC
         "mentionAlias": None,
         "toolPolicy": None,
         "id": frontend["id"],
-        "displayName": "Frontend Agent",
+        "displayName": "前端开发",
         "avatarInitials": "FE",
         "role": "frontend",
         "adapterType": "codex",
@@ -460,7 +465,7 @@ def test_workspace_agent_profiles_return_registry_profile_contract(client: TestC
         "supportedModes": ["frontend"],
         "safeForWrite": True,
         "safeForReview": False,
-        "description": "Executes bounded frontend changes inside assigned target paths.",
+        "description": "负责页面布局、样式和交互，在指定的前端项目中修改代码。",
         "status": "available",
     }
 
@@ -472,7 +477,7 @@ def test_workspace_agent_profiles_return_registry_profile_contract(client: TestC
     ]
     assert backend["supportedRoles"] == ["backend"]
     assert backend["safeForWrite"] is True
-    assert "AgentHub platform backend" in backend["description"]
+    assert "默认不修改 AgentHub 平台后端" in backend["description"]
 
     review = profiles[-2]
     assert review["id"] == "virtual-review-agent"
@@ -3120,3 +3125,108 @@ def test_mixed_negation_stops_before_any_writer_plan(client, monkeypatch, prefix
     assert not attempted
     with next(db_from_override()) as db:
         assert db.exec(select(Task)).all() == db.exec(select(TaskRun)).all() == []
+
+
+@pytest.mark.parametrize("content,scope,role", [
+    ("把按钮文案改成“后端 API”", "auto", "frontend"),
+    ("新增一个用户查询接口", "auto", "backend"),
+    ("新增用户API", "auto", "backend"),
+    ("Add a FastAPI endpoint for users", "auto", "backend"),
+    ("检查代码是否符合需求", "auto", "qa"),
+    ("优化加载速度", "backend", "backend"),
+    ("优化加载速度", "frontend", "frontend"),
+    ("检查最近的改动", "qa", "qa"),
+])
+def test_coding_assistant_routes_one_scope_without_changing_text(client, content, scope, role, monkeypatch):
+    monkeypatch.setattr(planning_module, "resolve_planner_provider", lambda *a, **kw: pytest.fail("No planner"))
+    with next(db_from_override()) as db:
+        sid = db.exec(select(Session)).one().id
+    response = client.post(f"/sessions/{sid}/messages", json={"contentMd": content, "botMode": "direct",
+                           "context": {"codingAssistant": scope, "_codingAssistant": "orchestrator"}})
+    assert response.status_code == 201, response.text
+    with next(db_from_override()) as db:
+        original = db.get(Message, response.json()["id"])
+        assert original.content_md == content
+        context = json.loads(original.context_json)
+        assert context["_codingAssistant"]["role"] == role and "codingAssistant" not in context
+        task = db.exec(select(Task)).one()
+        plan = json.loads(task.plan_json)
+        assert db.get(Agent, task.assigned_agent_id).role == role
+        assert plan["routing"] == "coding_assistant" and plan["codingAssistant"] == role
+        assert plan["botMode"] == "direct" and plan["originalRequest"] == content
+        assert not plan["autoStart"]
+        assert not db.exec(select(TaskRun)).all()
+        if role != "qa":
+            assert plan["targetId"] == "demo-" + role
+
+
+@pytest.mark.parametrize("content,scope", [
+    ("优化加载速度", "auto"), ("修改前后端代码", "auto"), ("修改前端页面和后端接口", "auto"),
+    ("修改 apps/api 后端接口", "auto"), ("修改 API", "platform"), ("修改 API", []), ("平台维护模式 修改接口", "backend"),
+    ("@frontend @backend 修改页面", "auto"), ("@unknown 修改页面", "auto"),
+    ("@orchestrator 修改页面", "auto"),
+])
+def test_coding_assistant_rejects_ambiguous_or_invalid_before_binding(client, content, scope):
+    with next(db_from_override()) as db:
+        sid = db.exec(select(Session)).one().id
+    response = client.post(f"/sessions/{sid}/messages", json={"contentMd": content, "botMode": "direct",
+                           "context": {"codingAssistant": scope}})
+    assert response.status_code == 400, response.text
+    with next(db_from_override()) as db:
+        assert not db.exec(select(Message)).all()
+        assert not db.exec(select(Task)).all()
+
+
+def test_coding_assistant_opt_in_mentions_and_replay_checks(client):
+    with next(db_from_override()) as db:
+        sid = db.exec(select(Session)).one().id
+    path = f"/sessions/{sid}/messages"
+    payload = {"contentMd": "新增用户接口", "botMode": "direct"}
+    assert client.post(path, json=payload).status_code == 400
+    assert client.post(path, json={**payload, "context": {"_codingAssistant": "backend"}}).status_code == 400
+    payload["context"] = {"codingAssistant": "auto"}
+    assert client.post(path, json={**payload, "botMode": "coordinated"}).status_code == 400
+    result = client.post(path, json={**payload, "contentMd": "@frontend 修改页面"})
+    assert result.status_code == 201
+    with next(db_from_override()) as db:
+        assert "_codingAssistant" not in json.loads(db.get(Message, result.json()["id"]).context_json)
+    result = client.post(path, json=payload)
+    assert result.status_code == 201
+    with next(db_from_override()) as db:
+        agent = db.exec(select(Agent).where(Agent.role == "backend")).one()
+        agent.enabled = False
+        db.add(agent)
+        db.commit()
+        original = db.get(Message, result.json()["id"])
+        with pytest.raises(MentionParseError):
+            planning_module.plan_for_message(db, original, original.content_md)
+    assert client.post(path, json=payload).status_code == 400
+
+
+def test_coding_assistant_respects_no_action(client):
+    with next(db_from_override()) as db:
+        sid = db.exec(select(Session)).one().id
+    result = client.post(f"/sessions/{sid}/messages", json={
+        "contentMd": "先不要修改代码。", "botMode": "direct", "context": {"codingAssistant": "auto"},
+    })
+    assert result.status_code == 201
+    with next(db_from_override()) as db:
+        assert not db.exec(select(Task)).all()
+
+
+def test_coding_assistant_rejects_unavailable_target_on_replay(client):
+    with next(db_from_override()) as db:
+        sid = db.exec(select(Session)).one().id
+    result = client.post(f"/sessions/{sid}/messages", json={
+        "contentMd": "把按钮改成继续", "botMode": "direct", "context": {"codingAssistant": "auto"},
+    })
+    assert result.status_code == 201
+    with next(db_from_override()) as db:
+        session = db.get(Session, sid)
+        session.active_frontend_target_id = "external-missing"
+        db.add(session)
+        db.commit()
+        original = db.get(Message, result.json()["id"])
+        with pytest.raises(MentionParseError, match="项目目标"):
+            planning_module.plan_for_message(db, original, original.content_md)
+        assert len(db.exec(select(Task)).all()) == 1

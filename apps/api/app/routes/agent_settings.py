@@ -15,7 +15,9 @@ from app.agent_profile_drafts import (
     create_agent_profile_draft,
     list_agent_profile_drafts,
 )
-from app.agent_profiles import AgentProfile, list_agent_profile_registry, profile_for_agent
+from app.agent_profiles import (
+    BUILT_IN_AGENT_PROFILE_METADATA, AgentProfile, list_agent_profile_registry, profile_for_agent, profile_for_draft,
+)
 from app.agent_runtime_config import (
     RuntimeConfigSnapshot,
     RuntimeConfigValidationResult,
@@ -39,7 +41,6 @@ from app.custom_agents import CustomAgentError, CustomAgentInput, save_custom_ag
 from app.custom_agent_schemas import BotSaveRequest
 from app.bot_settings import BotSettings, bot_settings
 from app.agent_creation import AgentCreationRequest, generate_agent_configuration
-from app.agent_profiles import profile_for_draft
 from app.provider_configs import ProviderConfig, list_provider_configs
 from app.provider_health import ProviderHealthCheckResult, check_runtime_role_provider
 from app.repositories import get_enabled_agents, get_workspace
@@ -69,7 +70,7 @@ router = APIRouter()
 VIRTUAL_AGENT_CONTACTS: tuple[AgentContactResponse, ...] = (
     AgentContactResponse(
         id="virtual-review-agent",
-        displayName="Review Agent",
+        displayName=BUILT_IN_AGENT_PROFILE_METADATA["review"]["displayName"],
         avatarInitials="RV",
         role="review",
         adapterType="claude_code",
@@ -80,12 +81,12 @@ VIRTUAL_AGENT_CONTACTS: tuple[AgentContactResponse, ...] = (
         status="planned",
         safeForWrite=False,
         safeForReview=True,
-        description="P5 placeholder for the future non-blocking review workflow.",
+        description=BUILT_IN_AGENT_PROFILE_METADATA["review"]["description"],
         contactType="placeholder",
     ),
     AgentContactResponse(
         id="virtual-fallback-agent",
-        displayName="Fallback Agent / ScriptedMock",
+        displayName=BUILT_IN_AGENT_PROFILE_METADATA["fallback"]["displayName"],
         avatarInitials="FB",
         role="fallback",
         adapterType="scripted_mock",
@@ -96,7 +97,7 @@ VIRTUAL_AGENT_CONTACTS: tuple[AgentContactResponse, ...] = (
         status="available",
         safeForWrite=True,
         safeForReview=False,
-        description="Documents the preserved ScriptedMockAdapter reliability path.",
+        description=BUILT_IN_AGENT_PROFILE_METADATA["fallback"]["description"],
         contactType="service",
     ),
 )

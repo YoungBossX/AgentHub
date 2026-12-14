@@ -24,11 +24,13 @@ from app.repositories import (
 )
 from app.schemas import (
     SessionCreateRequest,
+    SessionDeleteRequest,
     SessionResponse,
     SessionTargetSelectionRequest,
     SessionUpdateRequest,
     SessionOrganizationRequest,
 )
+from app.session_deletion import delete_session_records
 from app.session_repository import managed_head
 from app.user_code_edits import _idle
 from app.user_edit_fences import pending_user_edit
@@ -157,6 +159,12 @@ def refresh_memory_snapshot_for_session(
     if refreshed is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     return refreshed
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def delete_session(session_id: str, request: SessionDeleteRequest, db: DbSession = Depends(get_db)) -> Response:
+    delete_session_records(db, session_id, request)
+    return Response(status_code=204)
 
 
 @router.patch("/sessions/{session_id}", response_model=SessionResponse)
