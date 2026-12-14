@@ -157,6 +157,36 @@ def dependencies(source, project, out, names):
     return package_graph({name: modules/name for name in names}, out, source)
 
 
+def terminal_packages(source, destination):
+    """Ship only the renderer assets and Windows ConPTY runtime used by the desktop."""
+    files = {
+        "@xterm/xterm": ("lib/xterm.js", "css/xterm.css"),
+        "@xterm/addon-fit": ("lib/addon-fit.js",),
+        "node-pty": (
+            "lib/index.js", "lib/windowsTerminal.js", "lib/windowsPtyAgent.js",
+            "lib/windowsConoutConnection.js", "lib/shared/conout.js", "lib/worker/conoutSocketWorker.js",
+            "lib/eventEmitter2.js", "lib/terminal.js", "lib/utils.js", "lib/interfaces.js", "lib/types.js",
+            "prebuilds/win32-x64/conpty.node", "prebuilds/win32-x64/conpty/conpty.dll",
+            "prebuilds/win32-x64/conpty/OpenConsole.exe",
+        ),
+    }
+    pins = json.loads((ROOT/"apps/desktop/package.json").read_text())["dependencies"]
+    versions = {}
+    for name, items in files.items():
+        package = (source/"apps/desktop/node_modules"/name).resolve(strict=True)
+        if not package.is_relative_to(source.resolve()):
+            raise ValueError("Desktop dependency outside declared tree.")
+        meta = json.loads((package/"package.json").read_text(encoding="utf-8"))
+        if meta["name"] != name or meta["version"] != pins[name]:
+            raise ValueError("Unexpected desktop dependency: " + name)
+        for file in ("package.json", "LICENSE", *items):
+            if not (package/file).resolve().is_relative_to(package):
+                raise ValueError("Invalid terminal asset.")
+            copy_file(package/file, destination/name/file)
+        versions[name + "@" + meta["version"]] = meta["license"]
+    return versions
+
+
 def build_runtime(args, root):
     assets, deps = args.assets, args.deps
     python = assets/"py314/python-3.14.11-embed-amd64.zip"
@@ -264,7 +294,9 @@ def assemble(args, out, *, rehearsal=False):
     seed["packageManager"] = "pnpm@10.34.10"
     seed_manifest.write_text(json.dumps(seed, indent=2) + "\n", encoding="utf-8")
     for file in ("scripts/local-dev.mjs", "scripts/local-port-check.mjs", "apps/desktop/main.mjs",
-                 "apps/desktop/portable.mjs", "apps/desktop/window-icon.mjs", "apps/desktop/window-policy.mjs"):
+                 "apps/desktop/portable.mjs", "apps/desktop/window-icon.mjs", "apps/desktop/window-policy.mjs",
+                 "apps/desktop/terminal.mjs", "apps/desktop/terminal-policy.mjs", "apps/desktop/terminal-host.cjs",
+                 "apps/desktop/terminal-preload.cjs", "apps/desktop/terminal-renderer.js", "apps/desktop/terminal.html"):
         copy_file(ROOT/file, app/file)
     (app/"package.json").write_text(json.dumps({"name":"agenthub-portable", "productName":"AgentHub Portable",
                                               "version":"1.0.0-rc.1", "type":"module", "main":"apps/desktop/main.mjs"}))
@@ -295,6 +327,7 @@ def assemble(args, out, *, rehearsal=False):
         config_file.write_text(json.dumps(info), encoding="utf-8")
         config_file.with_suffix(".js").write_text("self.__SERVER_FILES_MANIFEST=" + json.dumps(info), encoding="utf-8")
     versions = json.loads((runtime/"third-party.json").read_text())
+    versions["terminalPackages"] = terminal_packages(args.deps, app/"apps/desktop/node_modules")
     versions["webPackages"] = dependencies(args.web, "apps/web", web/"node_modules",
                                             json.loads((web_src/"package.json").read_text())["dependencies"])
     if "dompurify@3.5.0" not in versions["webPackages"] or "dompurify@3.4.17" in versions["webPackages"]:

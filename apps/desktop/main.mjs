@@ -4,6 +4,7 @@ import { createConnection } from "node:net";
 import path from "node:path";
 
 import { launchLocal, parseOptions } from "../../scripts/local-dev.mjs";
+import { createTerminalMenu } from "./terminal.mjs";
 import { launchPortable } from "./portable.mjs";
 import { createWindowIcon } from "./window-icon.mjs";
 import { acceptsWorkbenchDocument, parseWorkbenchBounds, workbenchWindowOptions, webUrl as parseWebUrl } from "./window-policy.mjs";
@@ -105,6 +106,11 @@ async function start() {
   contents.session.setPermissionRequestHandler((requester, permission, callback, details) =>
     callback(canCopy(requester, permission, details.requestingUrl, details)));
   contents.session.setPermissionCheckHandler(canCopy);
+  const terminal = createTerminalMenu(window, {
+    apiUrl, launchIdentity, origin,
+    nodeExecutable: app.isPackaged ? path.join(process.resourcesPath, "runtime/node/node.exe") : process.env.AGENTHUB_DESKTOP_NODE,
+    workspace: app.isPackaged ? path.join(app.getPath("userData"), "workspace") : path.resolve(app.getAppPath(), "../.."),
+  });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "AgentHub", submenu: [
       { id: "open-workbench-in-browser", label: "在浏览器打开工作台", click: () => {
@@ -115,6 +121,7 @@ async function start() {
       { label: "退出", role: "quit" },
     ] },
     { label: "编辑", role: "editMenu" },
+    terminal,
     { label: "视图", submenu: [
       { label: "放大", role: "zoomIn" },
       { label: "缩小", role: "zoomOut" },

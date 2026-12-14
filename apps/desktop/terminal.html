@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="./node_modules/@xterm/xterm/css/xterm.css">
+  <style>
+    :root { color-scheme: dark; color: #e6edf7; background: #101722; font: 13px "Segoe UI", sans-serif }
+    body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto }
+    header, footer { display: flex; gap: 14px; align-items: center; padding: 10px 16px; background: #192333 }
+    header { border-bottom: 1px solid #29394f }
+    strong, button { flex: none }
+    #path { direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; color: #a8bad0; font-family: Consolas, monospace }
+    button { border: 1px solid #455971; border-radius: 5px; padding: 4px 10px; color: inherit; background: transparent; cursor: pointer }
+    button:hover { background: #26364b }
+    main { padding: 12px 4px 6px 14px; overflow: hidden }
+    footer { color: #a8bad0; font-size: 12px; justify-content: space-between; padding-block: 6px }
+    #status { color: #70ddba }
+    #status.stopped { color: #ffce8f }
+  </style>
+</head>
+<body>
+  <header><strong>Windows PowerShell</strong><span id="path"></span><button id="clear">清屏</button></header>
+  <main aria-label="交互式终端"></main>
+  <footer><span id="status" role="status">正在启动…</span><span>本机用户权限 · 仅限本人操作</span></footer>
+  <script src="./node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="./node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="./terminal-renderer.js"></script>
+</body>
+</html>

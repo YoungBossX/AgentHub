@@ -12,6 +12,8 @@ The offline assembler performs no downloads, installs, service changes, signing 
 - `wheel-ready/`: exact PyPI filenames in the wheel lock, using cp314 win_amd64 rather than free-threaded cp314t for native packages. Keep the wheel metadata and bundled licenses.
 - `pnpm-10.34.10.tgz`: [registry archive](https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz). This **runtime** pin includes cross-spawn 7.1.2. The portable-only Git seed matches this version; the local preview launcher disables version auto-switch and enables offline mode. The project build tool stays separate.
 
+The desktop dependency tree must include the pinned xterm packages and node-pty Windows x64 prebuild. The assembler copies only the required renderer assets, ConPTY runtime, package metadata and licenses. No native compilation is required. On a development checkout with Electron installed, run the isolated terminal smoke using the Electron executable with apps/desktop/terminal-smoke.mjs as its entry point.
+
 ## Recipe
 
 Run on a clean committed revision with no prior .next. Use absolute cache, release and short scratch paths, all outside the checkout. The output folder, ZIP and checksum must not already exist. The application launcher and test harnesses use only their own child processes and profiles. No provider credentials should be set up for these tests.

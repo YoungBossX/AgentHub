@@ -11,7 +11,7 @@
     "dev:desktop": "pnpm --filter @agenthub/desktop run dev:desktop",
     "setup:desktop": "pnpm --filter @agenthub/desktop run setup",
     "doctor:local": "node scripts/local-dev.mjs --doctor",
-    "test:local": "node --test scripts/local-dev.test.mjs apps/desktop/window-policy.test.mjs apps/desktop/portable.test.mjs scripts/dependency-security.test.mjs scripts/preview-serving-paths.test.mjs scripts/db-migrations.test.mjs scripts/ci-browser-probe.test.mjs",
+    "test:local": "node --test scripts/local-dev.test.mjs apps/desktop/window-policy.test.mjs apps/desktop/terminal-policy.test.mjs apps/desktop/portable.test.mjs scripts/dependency-security.test.mjs scripts/preview-serving-paths.test.mjs scripts/db-migrations.test.mjs scripts/ci-browser-probe.test.mjs",
     "dev:web": "pnpm --filter @agenthub/web dev",
     "dev:api": "bash scripts/dev-api.sh",
     "check": "node --check scripts/local-dev.mjs && node --check scripts/preview-vite.config.mjs && pnpm --filter @agenthub/desktop check && pnpm check:web && pnpm check:api && pnpm check:demo && pnpm check:demo-api",

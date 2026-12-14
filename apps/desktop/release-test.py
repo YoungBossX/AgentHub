@@ -18,6 +18,15 @@ class PackagingTests(unittest.TestCase):
                      "apps/demo/node_modules/n", "apps/demo/../secret", "apps/web/.next/history"):
             self.assertFalse(release.seed_file(name), name)
 
+    def test_terminal_rejects_unpinned_dependency(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root/"apps/desktop/node_modules/@xterm/xterm"
+            package.mkdir(parents=True)
+            (package/"package.json").write_text('{"name":"@xterm/xterm","version":"0.0.0"}')
+            with self.assertRaisesRegex(ValueError, "Unexpected desktop dependency"):
+                release.terminal_packages(root, root/"output")
+
     def test_no_overwrite_or_output_inside_checkout(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

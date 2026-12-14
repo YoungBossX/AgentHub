@@ -29,6 +29,10 @@ from app.schemas import (
     SessionUpdateRequest,
     SessionOrganizationRequest,
 )
+from app.session_repository import managed_head
+from app.user_code_edits import _idle
+from app.user_edit_fences import pending_user_edit
+from app.user_patch import UserPatchConflict
 from app.source_archive import DEMO_FILES, source_archive
 from app.target_registry import TargetRegistryError, get_target_for_workspace
 from app.worktrees import WorktreeError, WorktreeService
@@ -92,6 +96,28 @@ def create_workspace_session(
 
     session.worktree_path = str(worktree_path)
     return persist_session(db, session)
+
+
+@router.get("/sessions/{session_id}/terminal-context")
+def terminal_context(
+    session_id: str,
+    response: Response,
+    db: DbSession = Depends(get_db),
+    worktrees: WorktreeService = Depends(get_worktree_service),
+):
+    """Validate the starting directory only. There is no HTTP shell or input channel."""
+    session = get_session(db, session_id)
+    if not session:
+        raise HTTPException(404, "找不到会话。")
+    if session.session_type != "demo" or session.archived_at or pending_user_edit(db, session_id):
+        raise HTTPException(409, "当前会话不支持打开终端。")
+    try:
+        _idle(db, session_id)
+        root, head, _ = managed_head(session, worktrees)
+    except (OSError, ValueError, UserPatchConflict, WorktreeError, subprocess.SubprocessError) as exc:
+        raise HTTPException(409, "工作树不可用或会话正在执行任务。") from exc
+    response.headers["Cache-Control"] = "no-store"
+    return {"sessionId": session.id, "workspaceId": session.workspace_id, "cwd": str(root), "head": head}
 
 
 @router.get("/sessions/{session_id}", response_model=SessionResponse)

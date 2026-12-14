@@ -4,5 +4,6 @@ packages:
 strictDepBuilds: true
 allowBuilds:
   esbuild: true
+  node-pty: false  # Windows x64 uses the pinned ConPTY prebuild.
   sharp: true
   unrs-resolver: true
