@@ -233,8 +233,17 @@ def _resolve_direct_custom_assignment(
 
 def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mode: str) -> dict:
     """Reject invalid assignments before binding uploads; planning still rechecks live policy."""
-    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, json.loads(message.context_json).get("botBindings"))
-    if mode == "direct" and parsed.recipients[0][1]:
+    context = json.loads(message.context_json)
+    parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, context.get("botBindings"))
+    if "nativeSession" in context:
+        if (mode != "direct" or context["nativeSession"] not in ("new", "resume")
+                or parsed.recipients[0][0] not in ("frontend", "backend") or not parsed.recipients[0][1]
+                or context.get("parallelGroup") or context.get("interactiveGroup")):
+            raise MentionParseError("原生会话仅支持单个自定义编码 Bot 直聊，请选择新建或续接。")
+        _, target_id = _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
+        if target_id not in {"demo-frontend", "demo-backend"}:
+            raise MentionParseError("原生会话暂仅支持内置 Demo。")
+    elif mode == "direct" and parsed.recipients[0][1]:
         decision = recognize_intent(message.content_md, roles=tuple(parsed.roles))
         if decision.allows_rule_fallback and not _review_requested_from_writer(parsed, decision):
             _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
@@ -501,6 +510,9 @@ def _plan_for_message(
             for task in tasks:
                 plan = json.loads(task.plan_json)
                 plan.update({"agentProfileId": profile.id, "agentProfileDisplayName": profile.display_name, "agentMentionAlias": profile.mention_alias})
+                context = json.loads(message.context_json)
+                if context.get("_botMode") == "direct" and "nativeSession" in context:
+                    plan["nativeSession"] = context["nativeSession"]
                 if profile.tool_policy == "claude_read_only":
                     from app.target_registry import get_target_for_workspace
 

@@ -20,6 +20,7 @@ from app.task_run_scope import TaskRunScopeError
 from app.process_environment import redact_process_evidence
 from app.attachment_inputs import ImageInput
 from app.execution_telemetry import AdapterTiming
+from app.native_sessions import NativeIdentityError, NativeLaunch, observe
 
 AgentEventType = Literal[
     "message.delta",
@@ -62,10 +63,11 @@ class AgentRunRequest(AdapterModel):
     has_attachments: bool = Field(default=False, exclude=True)
     worker_dialogue: bool = Field(default=False, exclude=True)
     private_input: bool = Field(default=False, exclude=True)
+    native_session: NativeLaunch | None = Field(default=None, exclude=True, repr=False)
 
     @property
     def use_stdin(self) -> bool:
-        return self.has_attachments or self.private_input or len(self.instruction) > 12000
+        return self.native_session is not None or self.has_attachments or self.private_input or len(self.instruction) > 12000
 
     task_run_id: str = Field(alias="taskRunId")
     session_id: str = Field(alias="sessionId")
@@ -334,6 +336,8 @@ def _persist_guarded_agent_event(
         ):
             db.rollback()
             return None
+        if request.native_session:
+            observe(db, task_run, request.native_session, event)
         safe_payload = redact_process_evidence(event.payload)
         stored = stage_task_run_event(
             db,
@@ -355,6 +359,9 @@ def _persist_guarded_agent_event(
         terminal_state = _stage_task_run_event_state(db, task_run, task, safe_event)
         db.commit()
         db.refresh(stored)
+    except NativeIdentityError:
+        db.rollback()
+        raise
     except Exception as exc:
         _rollback_adapter_event_fence(db, primary_error=exc)
         raise _adapter_event_ownership_error() from exc

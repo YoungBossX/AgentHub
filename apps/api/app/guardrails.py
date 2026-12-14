@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session as DbSession
 
 from app.events import append_task_run_event
+from app.native_sessions import NativeLaunch
 from app.models import Task, TaskRun
 from app.models import utc_now
 
@@ -67,6 +68,7 @@ def evaluate_command(
     expected_image_paths: Sequence[str] = (),
     expected_mcp_tools: Sequence[str] = (),
     expected_launch: dict | None = None,
+    expected_native: NativeLaunch | None = None,
 ) -> GuardrailDecision:
     parts = _command_parts(command)
     display = shlex.join(parts)
@@ -90,6 +92,13 @@ def evaluate_command(
             return _approval_decision(reason="Bot launch options do not match the selected profile.",
                                       requested_action=display, command=display)
         parts = [parts[0], *parts[1 + len(options):]]
+
+    if expected_native:
+        if (not expected_image_paths and not expected_mcp_tools
+                and _native_command(parts, expected_native, expected_cwd)):
+            return GuardrailDecision(allowed=True)
+        return _approval_decision(reason="Invalid native session command.",
+                                  requested_action="native session", command="native session")
 
     if _is_allowed_project_command(parts) or _is_allowed_runtime_command(
         parts,
@@ -257,6 +266,23 @@ def _is_allowed_runtime_command(
         return True
 
     return False
+
+
+def _native_command(parts: list[str], launch: NativeLaunch, cwd) -> bool:
+    # Normalize ONLY the exact server-selected persistence arguments, then
+    # require every original containment flag and standard-input boundary.
+    if launch.adapter == "codex":
+        suffix = ["resume", launch.resume_id] if launch.resume_id else []
+        tail = ["--ignore-user-config", "--ignore-rules", *suffix, "--", "-"]
+        if parts[-len(tail):] != tail:
+            return False
+        original = [*parts[:-len(tail)], "--ephemeral", *tail[:2], "--", "-"]
+        return _is_codex_command(original, expected_cwd=cwd)
+    suffix = ["--resume", launch.resume_id] if launch.resume_id else []
+    if (len(parts) != 19 + len(suffix) or parts[15:15 + len(suffix)] != suffix
+            or parts[9] == "Read" or parts[-2:] != ["--input-format", "stream-json"]):
+        return False
+    return _is_claude_code_command([*parts[:15], "--no-session-persistence", *parts[15 + len(suffix):]])
 
 
 def _is_codex_command(

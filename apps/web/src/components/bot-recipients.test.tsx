@@ -63,3 +63,20 @@ it("binds parallel isolation only to two selected writers and never mixes dialog
   expect(botContext(agents, props.draft, {}, true, true)).not.toHaveProperty("parallelGroup")
   expect(botContext(agents, props.draft, { b: "review" }, false, true)).not.toHaveProperty("parallelGroup")
 })
+
+it("pins native continuation to a single direct writer and target", () => {
+  const onNative = vi.fn()
+  const choice = { botId: "a", target: "frontend", mode: "resume" } as const
+  const view = render(<BotRecipients {...props} group={false} draft="@alpha task" onNative={onNative} />)
+  const select = screen.getByLabelText("原生会话") as HTMLSelectElement
+  expect(select.value).toBe("")
+  fireEvent.change(select, { target: { value: "resume" } })
+  expect(onNative).toHaveBeenCalledWith(choice)
+  expect(botContext(agents, "@alpha task", {}, false, false, choice)).toHaveProperty("nativeSession", "resume")
+  for (const draft of ["@bravo task", props.draft, "task"]) {
+    expect(botContext(agents, draft, {}, false, false, choice)).not.toHaveProperty("nativeSession")
+  }
+  expect(botContext(agents, "@alpha task", { a: "backend" }, false, false, choice)).not.toHaveProperty("nativeSession")
+  view.rerender(<BotRecipients {...props} group draft="@alpha task" onNative={onNative} native={choice} />)
+  expect(screen.queryByLabelText("原生会话")).toBeNull()
+})

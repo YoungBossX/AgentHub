@@ -135,6 +135,7 @@ def create_task_run(
     fallback_from_run_id: Optional[str] = None,
     retry_metadata: Optional[dict[str, Any]] = None,
     automatic_group: bool = False,
+    fresh_native: bool = False,
 ) -> TaskRun:
     task = _task_or_raise(db, task_id)
     session = _session_or_raise(db, task.session_id)
@@ -360,6 +361,14 @@ def create_task_run(
         except DialogueError as exc:
             db.rollback()
             raise TaskRunLifecycleError(str(exc)) from exc
+    if "nativeSession" in _plan_json(task) and selected_adapter != "scripted_mock":
+        from app.native_sessions import reserve
+
+        try:
+            reserve(db, session, task, metrics, worktree_path, _plan_json(task)["nativeSession"], fresh=fresh_native)
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            db.rollback()
+            raise TaskRunLifecycleError(str(exc) if isinstance(exc, ValueError) else "无法核验原生会话。") from exc
     approval_payload = _platform_approval_payload(task)
     initial_state = "waiting_approval" if approval_payload is not None else "queued"
     task.status = _task_status_for_run_state(initial_state)
@@ -923,6 +932,7 @@ def retry_task_run(
     task_run_id: str,
     *,
     retry_mode: str = "current_state",
+    fresh_native: bool = False,
 ) -> TaskRun:
     previous = _retryable_run_or_raise(db, task_run_id)
     retry_metadata = _retry_metadata_for_previous_run(
@@ -933,6 +943,7 @@ def retry_task_run(
         db,
         task_id=previous.task_id,
         adapter_type=adapter_type_for_run(db, previous),
+        fresh_native=fresh_native,
         retry_of_run_id=previous.id,
         retry_metadata=retry_metadata,
     )
@@ -987,6 +998,10 @@ def metrics_for_run(task_run: TaskRun) -> dict[str, Any]:
     metrics.pop("mcpBinding", None)
     metrics.pop("_workerTurn", None)
     metrics.pop("_parallelRework", None)
+    native = metrics.pop("_nativeSession", None)
+    if native:
+        metrics["nativeSession"] = {"mode": native["mode"], "sourceRunId": native.get("sourceRunId"),
+                                    "confirmed": bool(native.get("id")) and task_run.state == "completed"}
     metrics.pop("_nativeReviewBinding", None)
     metrics.pop("_reviewRepairLaunch", None)
     metrics.pop("_reviewRepairOutput", None)

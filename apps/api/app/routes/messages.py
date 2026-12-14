@@ -198,6 +198,8 @@ def create_message(
         stream_state=request.stream_state,
         context_json=json.dumps(request.context, separators=(",", ":")),
     )
+    if "nativeSession" in request.context and (request.bot_mode != "direct" or request.attachment_ids):
+        raise HTTPException(400, "原生会话仅支持无附件的自定义编码 Bot 直聊。")
     if request.bot_mode is not None:
         if request.sender_type != "user":
             raise HTTPException(status_code=400, detail="Only user messages may select a Bot execution mode.")

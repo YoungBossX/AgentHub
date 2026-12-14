@@ -20,16 +20,18 @@ const fixture = [
   'const targets = ["frontend","backend"].map(type => ({ targetId:"demo-"+type, name:type, allowedAgents:[type,"review","qa"] }))',
   'const agents = ["alpha","bravo"].map(alias => ({ id:"id-"+alias, displayName:"Designer", mentionAlias:alias, contactType:"custom", status:"available", role:"frontend", supportedModes:["frontend","backend"] }))',
   'function Check() {',
+  '  const [native, setNative] = useState(null), [direct, setDirect] = useState(false)',
   '  const [parallel, setParallel] = useState(false)',
   '  const writers = ["alpha", "bravo"].map(id => ({ id, title:id, createdByMessageId:"g", planJson:{agentMentionAlias:id}, taskRuns:[{id:"run-"+id, state:"completed"}] }))',
   '  const anchor = {...writers[1], planJson:{groupAssignment:{parallel:{writers:["alpha","bravo"],joinId:"bravo"}},integration:{artifactId:"cf"}},integrationArtifacts:[{artifactType:"conflict",artifactId:"cf",conflictingFiles:["App.tsx"]}]}',
   '  const [dialogue, setDialogue] = useState(false)',
   '  const [modes, setModes] = useState({}), [draft, setDraft] = useState("task")',
   '  return <><CustomAgentEditor backendUrl={location.origin} workspaceId="local" targets={targets} editing={null} onSaved={async()=>{}} onCancel={()=>{}} />',
-  '  <BotRecipients workspaceId="local" agents={agents} draft={draft} group dialogue={dialogue} onDialogue={setDialogue} parallel={parallel} onParallel={setParallel} modes={modes} setModes={setModes} onDraft={setDraft}/>',
+  '  <button onClick={()=>{setDirect(true); setDraft("@alpha update demo"); setDialogue(false)}}>单 Bot 验收</button>',
+  '  <BotRecipients workspaceId="local" agents={agents} draft={draft} group={!direct} native={native} onNative={setNative} dialogue={dialogue} onDialogue={setDialogue} parallel={parallel} onParallel={setParallel} modes={modes} setModes={setModes} onDraft={setDraft}/>',
   '  {parallel && <ParallelJoin anchor={anchor} tasks={writers} backendUrl={location.origin}/>} ',
   '  {dialogue && <WorkerDialogue backendUrl={location.origin} sessionId="s" groupId="g" title="Demo" onChange={()=>{}}/>}',
-  '  <output>{JSON.stringify({draft,...botContext(agents,draft,modes,dialogue,parallel)})}</output></>',
+  '  <output>{JSON.stringify({draft,...botContext(agents,draft,modes,dialogue,parallel,direct ? native : null)})}</output></>',
   '}',
   'createRoot(document.getElementById("root")).render(<Check/>)',
 ].join("\n")
@@ -123,9 +125,19 @@ try {
   await click("答复并继续")
   await page.getByText(/已收到回复，等待恢复/).waitFor()
   assert.deepEqual(answers, [{ body:{ revision:1, kind:"answer", taskId:"a", runId:"r", text:"欢迎" }, control:"local-workspace" }])
+  await click("单 Bot 验收")
+  const native = page.getByLabel("原生会话", { exact: true })
+  assert.equal(await native.inputValue(), "")
+  for (const mode of ["new", "resume"]) {
+    await native.selectOption(mode)
+    assert.equal(JSON.parse(await page.locator("output").innerText()).nativeSession, mode)
+  }
+  await page.getByLabel("@alpha 本次执行范围").selectOption("backend")
+  assert.equal(await native.inputValue(), "")
+  assert.equal(JSON.parse(await page.locator("output").innerText()).nativeSession, undefined)
   assert.equal(saved.length, 1)
   assert.deepEqual(errors, [])
-  console.log("Bot configuration, scoped targets, saved group reload independent IDs, parallel branch rework and worker answer controls passed.")
+  console.log("Bot configuration, scoped targets, saved group reload independent IDs, parallel branch rework, worker answers and native session selection passed.")
 } finally {
   await browser.close()
 }

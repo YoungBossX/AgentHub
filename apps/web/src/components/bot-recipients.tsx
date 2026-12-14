@@ -33,13 +33,29 @@ function supportsParallel(bots: AgentContact[], modes: Selection) {
   return bots.filter(bot => ["frontend", "backend"].includes(modes[bot.id] ?? bot.role)).length >= 2
 }
 
-export function botContext(agents: AgentContact[], draft: string, modes: Selection, dialogue = false, parallel = false) {
-  const entries = selected(agents, draft).map(bot => [
+export type NativeChoice = { botId: string; target: string; mode: "new" | "resume" }
+
+function nativeRecipient(bots: AgentContact[], modes: Selection) {
+  if (bots.length !== 1) return null
+  const bot = bots[0]
+  const target = modes[bot.id] ?? bot.role
+  return ["frontend", "backend"].includes(target) ? { botId: bot.id, target } : null
+}
+
+export function botContext(agents: AgentContact[], draft: string, modes: Selection, dialogue = false, parallel = false, native?: NativeChoice | null) {
+  const bots = selected(agents, draft)
+  const recipient = nativeRecipient(bots, modes)
+  const entries = bots.map(bot => [
     bot.mentionAlias!, { profileId: bot.id, mode: modes[bot.id] ?? bot.role },
   ])
-  const enabled = dialogue && supportsDialogue(selected(agents, draft), modes)
-  const isolated = parallel && !enabled && supportsParallel(selected(agents, draft), modes)
-  return entries.length ? { botBindings: Object.fromEntries(entries), ...(enabled ? { interactiveGroup: true } : isolated ? { parallelGroup: true } : {}) } : {}
+  const enabled = dialogue && supportsDialogue(bots, modes)
+  const isolated = parallel && !enabled && supportsParallel(bots, modes)
+  const mode = native && recipient?.botId === native.botId && recipient.target === native.target ? native.mode : null
+  return entries.length ? {
+    botBindings: Object.fromEntries(entries),
+    ...(enabled ? { interactiveGroup: true } : isolated ? { parallelGroup: true } : {}),
+    ...(mode ? { nativeSession: mode } : {}),
+  } : {}
 }
 
 function validTeam(team: Team) {
@@ -48,8 +64,9 @@ function validTeam(team: Team) {
     new Set(team.ids).size === team.ids.length
 }
 
-export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue, parallel, onParallel }: {
+export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue, parallel, onParallel, native, onNative }: {
   workspaceId: string; agents: AgentContact[]; draft: string; group: boolean
+  native?: NativeChoice | null; onNative?: (choice: NativeChoice | null) => void
   parallel?: boolean; onParallel?: (enabled: boolean) => void
   dialogue?: boolean; onDialogue?: (enabled: boolean) => void
   modes: Selection; setModes: (value: Selection) => void; onDraft: (value: string) => void
@@ -62,7 +79,9 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
   const available = workers(agents)
   const current = selected(agents, draft)
   const multiple = current.filter(bot => bot.supportedModes.includes("frontend") && bot.supportedModes.includes("backend"))
-  if (!available.length || (!group && !multiple.length)) return null
+  const recipient = !group && onNative ? nativeRecipient(current, modes) : null
+  const mode = native && recipient?.botId === native.botId && recipient.target === native.target ? native.mode : ""
+  if (!available.length || (!group && !multiple.length && !recipient)) return null
 
   function read(): Team[] {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]")
@@ -105,6 +124,21 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
 
   return <div className="mx-auto mb-1 max-w-3xl text-xs">
     <div className="flex flex-wrap items-center gap-2">
+      {recipient && onNative && <label className="inline-flex items-center gap-1">原生会话
+        <select aria-label="原生会话" className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1"
+          value={mode} onChange={e => {
+            const value = e.target.value
+            onNative(value === "new" || value === "resume" ? { ...recipient, mode: value } : null)
+          }}>
+          <option value="">临时会话（默认）</option>
+          <option value="new">新建并保留</option>
+          <option value="resume">续接上次</option>
+        </select>
+      </label>}
+      {mode && <p className="w-full text-[var(--text-muted)]">
+        本次对话会保存在本机 CLI。仅支持无附件、未启用 MCP 的内置 Demo。
+        {mode === "resume" ? "续接同一 Bot 在当前会话、同一目标的上次保留记录。失效时请新建。" : "新建后，后续续接将使用这次记录。"}
+      </p>}
       {group && <button type="button" aria-expanded={open} onClick={toggle}
         className="rounded-md border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-muted)]">常用群组</button>}
       {group && onDialogue && supportsDialogue(current, modes) && <label className="inline-flex items-center gap-1">

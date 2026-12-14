@@ -151,7 +151,7 @@ class ClaudeCodeAdapter(AgentAdapter):
         command = self._build_command(request)
         state = ClaudeCodeRunState(request=request, command=command, cwd=cwd)
 
-        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"))
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_native=request.native_session)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -270,6 +270,8 @@ class ClaudeCodeAdapter(AgentAdapter):
             )
             if event is None:
                 continue
+            if event.type == "completed" and request.native_session:
+                event.payload["sessionId"] = raw_event.get("session_id") or raw_event.get("sessionId")
             if event.type == "message.delta":
                 event.payload["text"] = text_redactor.append(
                     text_reconciler.reconcile(raw_event, event.payload.get("text", "")),
@@ -401,7 +403,8 @@ class ClaudeCodeAdapter(AgentAdapter):
             "--restricted",
             "--safe-mode",
             "--strict-mcp-config",
-            "--no-session-persistence",
+            *(["--no-session-persistence"] if not request.native_session else
+              ["--resume", request.native_session.resume_id] if request.native_session.resume_id else []),
             "--max-budget-usd",
             self._max_budget_usd,
             *(["--json-schema", native_assessment_schema_json()]

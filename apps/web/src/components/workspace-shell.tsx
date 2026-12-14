@@ -5,7 +5,7 @@ import { CodeQuoteContext, MAX_QUOTED_CODE_CHARS, type CodeQuote } from "./code-
 
 import { WorkerDialogue } from "./worker-dialogue"
 import { indexedGroups } from "./group-history"
-import { BotRecipients, botContext } from "./bot-recipients"
+import { BotRecipients, botContext, type NativeChoice } from "./bot-recipients"
 import { selectComposerMention } from "./composer-mentions"
 import { useWorkbenchViewport } from "./use-workbench-viewport"
 import { useMessageAttachments } from "./use-message-attachments"
@@ -136,6 +136,8 @@ export function WorkspaceShell({
     })
   }, [])
 
+  const [nativeSelection, setNativeSelection] = useState<{ sessionId: string; choice: NativeChoice } | null>(null)
+  const nativeChoice = conversationMode === "direct" && nativeSelection?.sessionId === selectedSessionId ? nativeSelection.choice : null
   const [parallelSession, setParallelSession] = useState<string | null>(null)
   const [dialogueSession, setDialogueSession] = useState<string | null>(null)
   const botModes = botScopes.session === selectedSessionId ? botScopes.modes : {}
@@ -432,7 +434,7 @@ export function WorkspaceShell({
         selectedSessionId,
         content,
         fetch,
-        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
+        { ...buildComposerMessageContext(activeContextItems), ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId, nativeChoice), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
         conversationMode === "direct" ? "direct" : "coordinated",
@@ -455,6 +457,7 @@ export function WorkspaceShell({
       attachments.sent(sessionId, attachmentIds)
       if (selectedSessionIdRef.current === sessionId) setRepairDraft(current => current === repairDraft ? null : current)
       if (selectedSessionIdRef.current === sessionId) setSkillOverride({ sessionId, ids: null })
+      setNativeSelection(current => current?.sessionId === sessionId ? null : current)
       setParallelSession(current => current === sessionId ? null : current)
       setDialogueSession(current => current === sessionId ? null : current)
       if (selectedSessionIdRef.current === sessionId) setBotScopes({ session: sessionId, modes: {} })
@@ -589,6 +592,7 @@ export function WorkspaceShell({
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
+                native={nativeChoice} onNative={choice => setNativeSelection(choice ? { sessionId: selectedSession.id, choice } : null)}
                 dialogue={dialogueSession === selectedSession.id} onDialogue={enabled => {
                   setDialogueSession(enabled ? selectedSession.id : null)
                   if (enabled) setParallelSession(null)

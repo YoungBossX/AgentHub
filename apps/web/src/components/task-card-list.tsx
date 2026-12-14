@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSessionStatus } from "./native-session-status"
 import { GroupHistory, indexedGroups } from "./group-history"
 import { Disclosure } from "./disclosure"
 
@@ -369,6 +370,9 @@ export function TaskCardList({
                 }
               />
               <SchedulerSummary scheduler={scheduler} />
+              {typeof task.planJson.nativeSession === "string" && <NativeSessionStatus
+                key={latestRun?.id ?? task.id} task={task} backendUrl={backendUrl} busy={busy}
+                fetcher={fetcher} onChange={onIntegrationChange} />}
               {group && backendUrl && showGroupHistory ? <GroupHistory
                 key={JSON.stringify([backendUrl, group.sessionId, group.groupId, group.coordinatorMessageId, group.execution, ...group.members.keys()])}
                 backendUrl={backendUrl} group={group} fetcher={fetcher} /> : null}

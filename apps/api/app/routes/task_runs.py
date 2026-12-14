@@ -47,6 +47,32 @@ from app.task_runs import (
 router = APIRouter()
 
 
+class FreshNativeSession(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    previousRunId: str | None
+
+
+@router.post("/tasks/{task_id}/native-session/new")
+def fresh_native_session(task_id: str, action: FreshNativeSession, background_tasks: BackgroundTasks,
+                         db: DbSession = Depends(get_db)):
+    task = db.get(Task, task_id)
+    if not task or json.loads(task.plan_json).get("nativeSession") != "resume":
+        raise HTTPException(404, "未找到原生会话续接任务。")
+    try:
+        if action.previousRunId is None:
+            run = create_task_run(db, task_id, fresh_native=True)
+        else:
+            previous = db.get(TaskRun, action.previousRunId)
+            if not previous or previous.task_id != task.id or adapter_type_for_run(db, previous) == "scripted_mock":
+                raise HTTPException(409, "此运行不属于该续接任务。")
+            run = retry_task_run(db, previous.id, fresh_native=True)
+    except TaskRunLifecycleError as exc:
+        db.rollback()
+        raise HTTPException(409, str(exc)) from exc
+    schedule_task_run_execution(background_tasks)
+    return {"taskRunId": run.id}
+
+
 class ReworkBranch(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
     conflictId: str = Field(min_length=1, max_length=64)

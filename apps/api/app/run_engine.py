@@ -1094,9 +1094,14 @@ def agent_run_request_for(
 
     if enabled(task) and dispatch_status(db, task)[0]:
         raise TaskRunLifecycleError("协作组已停止或正在等待答复。")
+    from app.native_sessions import launch_for
+
+    native = (launch_for(db, session, task, task_run, internal_metrics_for_run(task_run), adapter_type)
+              if adapter_type != "scripted_mock" else None)
     turn = internal_metrics_for_run(task_run).get("_workerTurn")
     rework = internal_metrics_for_run(task_run).get("_parallelRework")
     request = AgentRunRequest(
+        native_session=native,
         worker_dialogue=bool(turn),
         images=attachment_images,
         has_attachments=bool(attachment_context),

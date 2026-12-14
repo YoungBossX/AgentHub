@@ -174,7 +174,7 @@ class CodexAdapter(AgentAdapter):
             self._runs[run_id] = state
             return AdapterRun(adapterRunId=run_id)
 
-        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools)
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools, expected_native=request.native_session)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -386,9 +386,11 @@ class CodexAdapter(AgentAdapter):
             "--skip-git-repo-check",
             "--sandbox",
             "workspace-write",
-            "--ephemeral",
+            *([] if request.native_session else ["--ephemeral"]),
             "--ignore-user-config",
             "--ignore-rules",
+            *(["resume", request.native_session.resume_id]
+              if request.native_session and request.native_session.resume_id else []),
             "--",
             "-" if request.use_stdin else request.instruction,
         ]
