@@ -17,16 +17,22 @@ export function ParallelJoin({ anchor, tasks, backendUrl, fetcher = fetch, onCha
   const [feedback, setFeedback] = useState("")
   const group = (anchor.planJson.groupAssignment as { parallel?: Group } | undefined)?.parallel
   if (!group || group.joinId !== anchor.id) return null
-  const writers = tasks.filter(t => group.writers.includes(t.id) && t.createdByMessageId === anchor.createdByMessageId)
+  const writers = tasks.filter(t => t.createdByMessageId === anchor.createdByMessageId &&
+    (group.writers.includes(t.id) || (t.planJson.workerPurpose === "delegate" &&
+      t.planJson.parallelGroup === anchor.planJson.parallelGroup &&
+      group.writers.includes(String(t.planJson.parallelRootId)))))
+  const total = group.writers.length + writers.filter(t => !group.writers.includes(t.id)).length
   const completed = writers.filter(t => t.taskRuns.at(-1)?.state === "completed").length
-  const failed = writers.some(t => ["failed", "interrupted"].includes(t.taskRuns.at(-1)?.state ?? ""))
+  const waiting = writers.some(t => t.taskRuns.at(-1)?.errorCode === "WORKER_WAITING")
+  const failed = writers.some(t => t.taskRuns.at(-1)?.errorCode !== "WORKER_WAITING" &&
+    ["failed", "interrupted"].includes(t.taskRuns.at(-1)?.state ?? ""))
   const verified = anchor.integrationArtifacts?.find(record => record.verified)
   const info = anchor.planJson.integration as { artifactId?: string } | undefined
   const conflict = anchor.integrationArtifacts?.find(r => r.artifactType === "conflict" && r.artifactId === info?.artifactId)
   const selected = writers.find(t => t.id === choice)
-  const blocked = !verified && !!conflict && completed === group.writers.length
+  const blocked = !verified && !!conflict && completed === total
   const status = verified ? "合并已验证" : blocked ? "合并受阻" : failed ? "等待重试失败分支" :
-    completed === group.writers.length ? "等待合并验证" : "独立工作树执行中"
+    waiting ? "等待答复或委派结果" : completed === total ? "等待合并验证" : "独立工作树执行中"
 
   async function act(rework: boolean) {
     if (!backendUrl || busy || !conflict || (rework && (!selected || !text.trim()))) return
@@ -50,7 +56,7 @@ export function ParallelJoin({ anchor, tasks, backendUrl, fetcher = fetch, onCha
 
   return <section aria-label="并行开发" className="mt-3 grid gap-2 rounded-lg border border-slate-200 bg-white p-3">
     <div className="flex flex-wrap items-center gap-2">
-      <strong>并行开发 · {completed}/{group.writers.length} 分支完成</strong>
+      <strong>并行开发 · {completed}/{total} 分支完成</strong>
       <span className={blocked ? "text-amber-800" : verified ? "text-emerald-700" : "text-slate-600"}>{status}</span>
     </div>
     {verified && <p className="break-words">{verified.mergeCommit?.slice(0, 10)} · {verified.combinedValidation?.map(v => v.targetId + " " + v.checks.join(" / ")).join(" · ")}</p>}

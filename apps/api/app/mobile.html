@@ -12,18 +12,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef3fa;padding:10px;
 </style>
 <h1>AgentHub · 手机协作</h1>
 <p id="status" role="status">正在配对…</p>
+<button id="refresh" hidden>重新连接</button>
 <form hidden><textarea required maxlength="2000" rows="3" placeholder="向本会话发送任务"></textarea><button>发送任务</button></form>
 <p id="receipt" role="status"></p>
 <main></main>
 <script nonce="NONCE">
-let token = location.hash.slice(1), pending = false
+let token = location.hash.slice(1), pending = false, timer, paired = false
+const retry = document.querySelector("#refresh")
 history.replaceState(null, "", "/")
 const statusLine = document.querySelector("#status"), form = document.querySelector("form")
 const main = document.querySelector("main"), input = document.querySelector("textarea")
 async function call(action, values = {}) {
-  const response = await fetch("/action", {method:"POST", headers:{"Content-Type":"application/json","X-Mobile":"1"},
+  const response = await fetch("/action", {method:"POST", signal:AbortSignal.timeout(action === "progress" ? 12000 : 60000), headers:{"Content-Type":"application/json","X-Mobile":"1"},
     body:JSON.stringify({token, action, ...values})})
-  if (!response.ok) throw Error()
+  if (!response.ok) throw Error(String(response.status))
   return response.json()
 }
 function add(parent, tag, text) {
@@ -48,18 +50,22 @@ async function perform(action, label, values) {
   finally { pending = false; await refresh() }
 }
 async function refresh() {
-  if (pending || document.hidden) return
+  if (!paired || pending || document.hidden) return
   pending = true
+  retry.disabled = true
   try {
     const data = await call("progress")
     statusLine.textContent = data.session + " · " + new Date().toLocaleTimeString()
     form.hidden = false
+    retry.hidden = true
     const opened = new Set(Array.from(main.querySelectorAll("details[open]"), el => el.dataset.run))
     main.replaceChildren()
     for (const item of data.items) {
       const card = add(main, "article", "")
       add(card, "h2", item.title)
       const states = {pending:"等待启动", queued:"已排队", waiting_dependency:"等待前置任务",
+        starting:"正在启动", streaming:"正在输出", running:"运行中", completed:"已完成",
+        waiting_approval:"等待审批", failed:"失败", interrupted:"已中断", cancelled:"已取消",
         waiting_target_lock:"等待工作区释放", blocked:"任务受阻，请在桌面查看详情"}
       add(card, "p", states[item.state] || item.state)
       if (item.diff) {
@@ -76,17 +82,30 @@ async function refresh() {
       }
     }
     if (!data.items.length) add(main,"p","暂无任务")
-  } catch {
+  } catch (error) {
     form.hidden = true
     main.replaceChildren()
-    statusLine.textContent = "连接不可用或授权已过期，请检查隧道并重新扫码。"
-  } finally { pending = false }
+    if (error.message === "403") {
+      paired = false
+      token = input.value = document.querySelector("#receipt").textContent = ""
+      clearInterval(timer)
+      retry.hidden = true
+      statusLine.textContent = "授权已失效，请从桌面重新扫码。"
+    } else {
+      retry.hidden = false
+      statusLine.textContent = "连接中断，正在自动恢复进度。不会重发任务。"
+    }
+  } finally { pending = false; retry.disabled = false }
 }
+retry.onclick = refresh
+window.addEventListener("online", refresh)
+document.addEventListener("visibilitychange", refresh)
 form.onsubmit = e => {e.preventDefault(); perform("send", "发送任务", {text:input.value})}
 call("pair").then(data => {
   token = data.token
+  paired = true
   refresh()
-  setInterval(refresh, 7000)
+  timer = setInterval(refresh, 7000)
 }).catch(() => { statusLine.textContent = "配对失败，请从桌面重新生成二维码。" })
 </script>
 </html>

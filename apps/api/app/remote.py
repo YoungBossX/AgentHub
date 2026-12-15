@@ -1,6 +1,7 @@
 """Named host dispatch. No command, path or SSH options supplied by the caller."""
 import json
 import os
+from time import monotonic
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
@@ -50,7 +51,9 @@ def exchange(host, body, timeout=30):
 
 class Job(Strict):
     name: Name
-    action: Literal["analyze", "check", "develop", "progress"]
+    action: Literal["analyze", "check", "develop", "progress", "health"]
+    confirmed: bool = False
+    message: Name | None = None
     text: str = Field(default="", max_length=6000)
     account: Name | None = None
 
@@ -65,15 +68,27 @@ def receive(job: Job, background: BackgroundTasks, db=Depends(get_db), service=D
         return {"result": consult(job.name, job.account, job.text)[:7000]}
     binding = cfg.workers.get(job.name)
     session = db.get(Session, binding.session) if binding else None
-    if not session or session.session_type != "demo" or session.archived_at:
+    if not session or session.session_type not in ("demo", "project") or session.archived_at:
         raise HTTPException(404)
+    if session.session_type == "project":
+        from app.managed_projects import project_target
+        try:
+            project_target(db, session)
+        except ValueError:
+            raise HTTPException(409, "项目绑定已失效") from None
+    if job.action == "health":
+        try:
+            require_custom_agent(db, session.workspace_id, binding.profile)
+        except ValueError:
+            return {"result": "连接正常 · Bot 不可用"}
+        return {"result": "连接正常 · " + ("可派单" if binding.allowTasks else "仅可查看")}
     if job.action == "check":
         return {"result": check_daily(db, session, service)[:3000]}
     if job.action == "progress":
         from app.mobile import progress
-        data = progress(db, session, limit=4)
+        data = progress(db, session, limit=4, message=job.message)
         return {"result": "\n".join(f"{r['title']} · {r['state']}\n{r['diff'][:1200]}" for r in data) or "暂无任务"}
-    if not binding.allowTasks or not job.text.strip() or "@" in job.text:
+    if not binding.allowTasks or not job.confirmed or not job.text.strip() or "@" in job.text:
         raise HTTPException(403)
     try:
         bot = require_custom_agent(db, session.workspace_id, binding.profile)
@@ -81,15 +96,24 @@ def receive(job: Job, background: BackgroundTasks, db=Depends(get_db), service=D
         raise HTTPException(403) from None
     message = create_message(session.id, MessageCreateRequest(
         contentMd=f"@{bot.mention_alias} {checked(job.text)}", botMode="direct"), background, db)
-    planned = db.exec(select(Task.id).where(Task.session_id == session.id,
+    planned = db.exec(select(Task).where(Task.session_id == session.id,
                                            Task.created_by_message_id == message.id)).all()
     state = f"已生成 {len(planned)} 个任务" if planned else "未生成执行任务，请查看目标会话回复"
-    return {"result": f"@{bot.mention_alias} · {state} · 消息 {message.id}"}
+    if len(planned) == 1:
+        from app.mobile_dispatch import request_start
+        from app.routes.messages import schedule_task_run_execution
+        dispatch = request_start(db, planned[0], worker=job.name)
+        if dispatch == "queued":
+            schedule_task_run_execution(background)
+        state += " · " + {"queued": "已入队", "waiting_dependency": "等待前置任务", "waiting_target_lock": "等待工作区",
+                 "blocked": "受阻，请检查目标会话"}.get(dispatch, "请在目标会话核对启动条件")
+    return {"message": message.id, "result": f"@{bot.mention_alias} · {state} · 消息 {message.id}"}
 
 
 class Group(Strict):
     names: list[Name] = Field(min_length=1, max_length=6)
-    action: Literal["check", "develop", "progress"]
+    action: Literal["check", "develop", "progress", "health"]
+    receipts: dict[Name, Name] = Field(default_factory=dict, max_length=6)
     text: str = Field(default="", max_length=3000)
     confirmed: bool = False
 
@@ -113,9 +137,17 @@ def group(request: Group):
     text = checked(request.text) if develop else ""
 
     def dispatch(name):
+        start = monotonic()
         try:
-            data = exchange(cfg.peers[name], {"name": name, "action": request.action, "text": text})
-            return {"name": name, "ok": True, "result": data["result"]}
+            payload = {"name": name, "action": request.action, "text": text}
+            if develop:
+                payload["confirmed"] = True
+            if request.action == "progress" and name in request.receipts:
+                payload["message"] = request.receipts[name]
+            data = exchange(cfg.peers[name], payload)
+            return {"name": name, "ok": True, "result": data["result"],
+                    "elapsedMs": round((monotonic() - start) * 1000),
+                    "message": data.get("message") if develop else None}
         except Exception:
             return {"name": name, "ok": False, "result": "未确认执行结果，请在目标机检查，未自动重试"}
 

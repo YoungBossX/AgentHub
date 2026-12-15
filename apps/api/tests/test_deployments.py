@@ -435,6 +435,102 @@ def test_unavailable_external_provider_persists_blocked_evidence(tmp_path: Path)
         assert "ready" not in [item["status"] for item in metadata["statusHistory"]]
 
 
+def test_staging_shutdown_preserves_failed_handle_and_drains_other_children(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    busy, slow, exited = Mock(pid=51), Mock(pid=52), Mock(pid=53)
+    busy.poll.return_value = slow.poll.return_value = None
+    exited.poll.return_value = 1
+    busy.terminate.side_effect = [OSError("busy"), None]
+    slow.wait.side_effect = [subprocess.TimeoutExpired("server", 2), 0]
+    monkeypatch.setattr(subprocess, "Popen", Mock(side_effect=[busy, slow, exited]))
+    server = StaticDirectoryServer()
+    owned = server.start(tmp_path, 45210)
+    server.start(tmp_path, 45211)
+    server.start(tmp_path, 45212)
+    server.stop(StagingServerProcess(owned.pid, owned.url, owned.command))
+    busy.terminate.assert_not_called()
+    with pytest.raises(DeployError, match="1 owned"):
+        server.close()
+    slow.kill.assert_called_once()
+    assert slow.wait.call_count == 2
+    exited.terminate.assert_not_called()
+    with pytest.raises(DeployError, match="shutting down"):
+        server.start(tmp_path, 45213)
+    with pytest.raises(DeployError, match="incomplete"):
+        server.startup()
+    server.close()
+    assert busy.terminate.call_count == 2
+    busy.wait.assert_called_once()
+    server.startup()
+
+
+@pytest.mark.parametrize("error", [False, True])
+def test_unhealthy_staging_reaps_only_new_child(tmp_path, monkeypatch, error):
+    from unittest.mock import Mock
+
+    first, second = Mock(pid=51), Mock(pid=52)
+    first.poll.return_value = second.poll.return_value = None
+    monkeypatch.setattr(subprocess, "Popen", Mock(side_effect=[first, second]))
+    server = StaticDirectoryServer()
+    server.start(tmp_path, 45210)
+    checker = Mock()
+    checker.is_healthy.side_effect = [RuntimeError("probe error") if error else False]
+    provider = LocalStagingDeployProvider(
+        command_runner=RecordingBuildRunner(), static_server=server, health_checker=checker,
+        port_allocator=lambda: 45211, health_attempts=1,
+    )
+    service = DeployService([provider])
+    with next(db_fixture()) as db:
+        (tmp_path / "apps/demo").mkdir(parents=True)
+        preview_id, _ = create_preview_fixture(db, tmp_path)
+        if error:
+            with pytest.raises(RuntimeError, match="probe error"):
+                service.create_deployment(db, preview_id, provider_id="local_staging")
+        else:
+            stored = service.create_deployment(db, preview_id, provider_id="local_staging")
+            assert stored.status == "failed"
+    second.terminate.assert_called_once()
+    second.wait.assert_called_once()
+    first.terminate.assert_not_called()
+    service.shutdown()
+    first.terminate.assert_called_once()
+    second.terminate.assert_called_once()
+
+
+def test_real_local_staging_stops_on_shutdown_and_can_restart(tmp_path, monkeypatch):
+    from app.previews import UrlPreviewHealthChecker
+
+    children = []
+    popen = subprocess.Popen
+
+    def record_process(*args, **kwargs):
+        process = popen(*args, **kwargs)
+        children.append(process)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", record_process)
+    service = DeployService([LocalStagingDeployProvider(command_runner=RecordingBuildRunner())])
+    try:
+        with next(db_fixture()) as db:
+            (tmp_path / "apps/demo").mkdir(parents=True)
+            preview_id, _ = create_preview_fixture(db, tmp_path)
+            for _ in range(2):
+                service.startup()
+                stored = service.create_deployment(db, preview_id, provider_id="local_staging")
+                assert stored.status == "ready" and UrlPreviewHealthChecker().is_healthy(stored.url)
+                child = children[-1]
+                assert child.poll() is None
+                service.shutdown()
+                service.shutdown()
+                assert child.poll() is not None
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.terminate()
+                child.wait(timeout=5)
+
+
 def test_local_staging_provider_builds_serves_and_persists_ready_artifact(
     tmp_path: Path,
 ) -> None:

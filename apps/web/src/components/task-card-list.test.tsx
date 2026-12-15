@@ -33,6 +33,39 @@ const baseTask: SessionTask = {
 }
 
 describe("TaskCardList", () => {
+  it("keeps artifact requests stable across task snapshots and honors refreshes", async () => {
+    const fetcher = vi.fn(async () => Response.json([]))
+    const run = {
+      id: "run-a", taskId: baseTask.id, sessionId: baseTask.sessionId, agentId: "frontend",
+      adapterType: "scripted_mock", adapterRunId: null, state: "completed",
+      startedAt: null, endedAt: null, worktreePath: "demo", baseRef: null, headRef: null,
+      errorCode: null, errorMessage: null, metricsJson: {}, createdAt: baseTask.createdAt, updatedAt: baseTask.updatedAt,
+    }
+    const props = { backendUrl: "http://127.0.0.1:8000", fetcher, artifactRefreshKey: 1 }
+    const task = { ...baseTask, taskRuns: [run] }
+    const view = render(<TaskCardList {...props} tasks={[task]} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
+    const snapshot = { ...task, title: "New title", taskRuns: [{ ...run, metricsJson: { tokens: 200 } }] }
+    view.rerender(<TaskCardList {...props} tasks={[snapshot]} />)
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    view.rerender(<TaskCardList {...props} tasks={[snapshot]} artifactRefreshKey={2} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(8))
+    const next = { ...snapshot, taskRuns: [{ ...run, id: "run-b" }] }
+    view.rerender(<TaskCardList {...props} tasks={[next]} artifactRefreshKey={2} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(12))
+    view.rerender(<TaskCardList {...props} tasks={[{ ...next, taskRuns: [{ ...run, id: "run-b", state: "failed" }] }]} artifactRefreshKey={2} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(16))
+    const peer = { ...next, sessionId: "other", taskRuns: [{ ...run, id: "run-b", state: "failed", sessionId: "other" }] }
+    view.rerender(<TaskCardList {...props} tasks={[peer]} artifactRefreshKey={2} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(20))
+    const pair = { ...task, taskRuns: [run, ...next.taskRuns] }
+    view.rerender(<TaskCardList {...props} tasks={[pair]} artifactRefreshKey={2} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(28))
+    const reversed = { ...pair, taskRuns: [...pair.taskRuns].reverse() }
+    view.rerender(<TaskCardList {...props} tasks={[reversed]} artifactRefreshKey={2} />)
+    expect(fetcher).toHaveBeenCalledTimes(28)
+  })
+
   it("labels explicit scripted review as read-only review rather than fallback recovery", () => {
     const task: SessionTask = { ...baseTask, intentType: "qa_review", status: "completed", assignedAgentRole: "qa",
       planJson: { planner: "explicit_group_v1", readOnly: true, assignedRole: "qa" },

@@ -49,11 +49,12 @@ export function botContext(agents: AgentContact[], draft: string, modes: Selecti
     bot.mentionAlias!, { profileId: bot.id, mode: modes[bot.id] ?? bot.role },
   ])
   const enabled = dialogue && supportsDialogue(bots, modes)
-  const isolated = parallel && !enabled && supportsParallel(bots, modes)
+  const isolated = parallel && supportsParallel(bots, modes)
   const mode = native && recipient?.botId === native.botId && recipient.target === native.target ? native.mode : null
   return entries.length ? {
     botBindings: Object.fromEntries(entries),
-    ...(enabled ? { interactiveGroup: true } : isolated ? { parallelGroup: true } : {}),
+    ...(enabled ? { interactiveGroup: true } : {}),
+    ...(isolated ? { parallelGroup: true } : {}),
     ...(mode ? { nativeSession: mode } : {}),
   } : {}
 }
@@ -136,7 +137,7 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
         </select>
       </label>}
       {mode && <p className="w-full text-[var(--text-muted)]">
-        本次对话会保存在本机 CLI。仅支持无附件、未启用 MCP 的内置 Demo。
+        本次对话会保存在本机 CLI。仅支持无附件、未启用 MCP 的内置 Demo 或独立项目。
         {mode === "resume" ? "续接同一 Bot 在当前会话、同一目标的上次保留记录。失效时请新建。" : "新建后，后续续接将使用这次记录。"}
       </p>}
       {group && <button type="button" aria-expanded={open} onClick={toggle}
@@ -150,7 +151,8 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
         并行开发 · 独立工作树
       </label>}
       {group && parallel && supportsParallel(current, modes) && <p className="w-full text-slate-500">
-        仅限干净的内置 Demo 会话。请写明各 Bot 的独立分工。同一 CLI 依次运行，验证合并结果后更新会话。与动态协作二选一。
+        仅限干净的内置 Demo 会话。请写明各 Bot 的独立分工。同一 CLI 依次运行，验证合并结果后更新会话。
+        {dialogue && "提问只暂停当前分支。委派产生的改动也须通过合并验证。"}
       </p>}
       {multiple.map(bot => <label key={bot.id} className="inline-flex items-center gap-1">@{bot.mentionAlias}
         <select aria-label={"@" + bot.mentionAlias + " 本次执行范围"} className="rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-1"

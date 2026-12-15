@@ -139,3 +139,35 @@ def test_existing_database_history_indexes_upgrade_idempotently(history):
     plan = db.execute(text("EXPLAIN QUERY PLAN SELECT id FROM message WHERE session_id=:sid ORDER BY created_at DESC, id DESC LIMIT 80"), {"sid": sid}).all()
     assert "ix_message_session_order" in str(plan) and "TEMP B-TREE" not in str(plan)
     assert len(db.exec(select(Message).where(Message.session_id == sid)).all()) == 240
+
+
+def test_empty_forward_page_still_has_older_history(history):
+    db, sid, _ = history
+    page = message_page(db, sid, after="row-0239")
+    assert not page["messages"] and page["hasOlder"] and not page["hasNewer"]
+
+
+def test_regenerated_page_batches_attachment_owners_and_keeps_foreign_sources_out(history):
+    from app.models import MessageAttachment
+    from app.message_regeneration import SCHEMA
+
+    db, sid, alien = history
+    for i in range(160, 240):
+        row = db.get(Message, f"row-{i:04}")
+        row.regeneration_json = json.dumps({"schemaVersion": SCHEMA,
+            "attachmentSourceMessageId": "row-0000" if i < 238 else alien if i == 238 else "missing"})
+        db.add(row)
+    for source in ["row-0000", "row-0238", "row-0239", alien]:
+        db.add(MessageAttachment(session_id=db.get(Message, source).session_id, message_id=source,
+            filename="test.txt", kind="text", media_type="text/plain", byte_size=1, sha256="0"*64,
+            extraction_status="ok", payload=b"a"))
+    db.commit()
+    driver = db.connection().connection.driver_connection
+    statements = []
+    driver.set_trace_callback(statements.append)
+    try:
+        page = message_page(db, sid)
+    finally:
+        driver.set_trace_callback(None)
+    assert [m["attachments"][0]["messageId"] for m in page["messages"]] == ["row-0000"] * 78 + ["row-0238", "row-0239"]
+    assert len(statements) <= 18

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { apiUrl, controlledRequest, responseErrorMessage } from "@/lib/api-core"
 
-type Member = { id: string; alias: string; title: string; runId: string | null; state: string; writer: boolean; parentId?: string; purpose?: string }
+type Member = { id: string; alias: string; title: string; runId: string | null; state: string; writer: boolean; parallel?: boolean; parentId?: string; purpose?: string }
 type Inbox = {
   revision: number; stopped: boolean; tasks: Member[]
   waiting: Record<string, { kind: "question" | "child" | "ready"; runId: string; childId?: string }>
@@ -92,7 +92,7 @@ export function WorkerDialogue({ backendUrl, sessionId, groupId, title, onChange
       if (wait?.kind === "child") return <p key={task.id}>{label} 等待 {name(wait.childId!)} 完成子任务</p>
       if (wait?.kind === "ready") return <p key={task.id}>{label} 已收到回复，等待恢复</p>
       const answer = wait?.kind === "question"
-      if (!task.writer || (!answer && task.runId && (task.parentId && task.purpose !== "instruct" ||
+      if (!task.writer || (!answer && task.runId && (task.parallel || task.parentId && task.purpose !== "instruct" ||
         !["queued", "streaming", "applying_changes"].includes(task.state)))) return null
       const key = [task.id, answer ? wait.runId : "instruct"].join("/")
       const value = drafts[key] ?? ""

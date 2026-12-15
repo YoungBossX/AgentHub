@@ -1,5 +1,6 @@
 "use client"
 import { WorkspaceActivity } from "./workspace-activity"
+import { WorkspaceCommands } from "./workspace-commands"
 
 import { Archive, ArrowUpRight, ChevronRight, FlaskConical, GitBranch, Pin, Plus, Search } from "lucide-react"
 import { BrandMark } from "./brand-mark"
@@ -73,6 +74,8 @@ export function WorkspaceOverview({ backendUrl, workspace, sessions, healthSlot 
               <span className="truncate">AgentHub</span>
             </div>
             <div className="flex items-center gap-1">
+              <WorkspaceCommands key={"commands-" + workspace.id} workspaceId={workspace.id} sessions={sessions}
+                go={id => router.push("/?session=" + encodeURIComponent(id))} />
               <WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
                 go={(session, task) => router.push("/?" + new URLSearchParams({ session, focusTask: task }))} />
               <ThemeToggle />

@@ -294,7 +294,7 @@ def assemble(args, out, *, rehearsal=False):
     seed["packageManager"] = "pnpm@10.34.10"
     seed_manifest.write_text(json.dumps(seed, indent=2) + "\n", encoding="utf-8")
     for file in ("scripts/local-dev.mjs", "scripts/local-port-check.mjs", "apps/desktop/main.mjs",
-                 "apps/desktop/system-tray.mjs", "apps/web/public/brand/agenthub.png",
+                 "apps/desktop/system-tray.mjs", "apps/desktop/desktop-tools.mjs", "apps/web/public/brand/agenthub.png",
                  "apps/desktop/portable.mjs", "apps/desktop/window-icon.mjs", "apps/desktop/window-policy.mjs",
                  "apps/desktop/terminal.mjs", "apps/desktop/terminal-policy.mjs", "apps/desktop/terminal-host.cjs",
                  "apps/desktop/terminal-preload.cjs", "apps/desktop/terminal-renderer.js", "apps/desktop/terminal.html"):

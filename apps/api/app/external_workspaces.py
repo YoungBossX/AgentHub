@@ -147,6 +147,8 @@ def register_external_project_target(
     allowed_paths = _validate_allowed_paths(registration.allowed_paths)
     denied_paths = _merged_denied_paths(registration.denied_paths)
     target_id = _target_id_for(registration)
+    if target_id.startswith("external-session-"):
+        raise ExternalWorkspaceRegistrationError("Reserved managed project identifier.")
 
     existing = db.exec(
         select(ExternalProjectTarget).where(
@@ -197,6 +199,7 @@ def list_external_project_targets(
     return db.exec(
         select(ExternalProjectTarget)
         .where(ExternalProjectTarget.workspace_id == workspace_id)
+        .where(~ExternalProjectTarget.target_id.startswith("external-session-"))
         .order_by(ExternalProjectTarget.created_at, ExternalProjectTarget.target_id)
     ).all()
 

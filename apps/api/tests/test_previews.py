@@ -64,7 +64,19 @@ def test_default_preview_allocator_avoids_browser_blocked_low_ports(monkeypatch,
         assert allocations == [16384, 65535, 50000]
 
 
-def test_lifespan_cleans_owned_previews_even_if_group_worker_failed(monkeypatch) -> None:
+def test_auto_pipeline_uses_the_api_owned_services(monkeypatch):
+    from app import run_engine
+
+    received = {}
+    monkeypatch.setattr(run_engine._pipeline, "_maybe_auto_preview_and_mock_deploy",
+                        lambda db, run, **services: received.update(services))
+    run_engine._maybe_auto_preview_and_mock_deploy(None, None)
+    assert received["preview_service"] is get_preview_service()
+    assert received["deploy_service"] is main_module.get_deploy_service()
+
+
+@pytest.mark.parametrize("failed_worker", ["scheduler", "group"])
+def test_lifespan_cleans_owned_services_even_if_worker_failed(monkeypatch, failed_worker) -> None:
     import asyncio
     import app.group_execution as group_execution
 
@@ -77,12 +89,28 @@ def test_lifespan_cleans_owned_previews_even_if_group_worker_failed(monkeypatch)
         def shutdown(self):
             calls.append("shutdown")
 
-    async def failing_worker():
-        raise RuntimeError("worker failed")
+    async def scheduler(engine):
+        if failed_worker == "scheduler":
+            raise RuntimeError("worker failed")
+        await asyncio.Event().wait()
+
+    async def group():
+        if failed_worker == "group":
+            raise RuntimeError("worker failed")
+        await asyncio.Event().wait()
+
+    class DeployLifecycle:
+        def startup(self):
+            calls.append("deploy startup")
+
+        def shutdown(self):
+            calls.append("deploy shutdown")
 
     monkeypatch.setattr(main_module, "init_database", lambda **kwargs: None)
     monkeypatch.setattr(main_module, "get_preview_service", lambda: LifecycleService())
-    monkeypatch.setattr(group_execution, "group_execution_loop", failing_worker)
+    monkeypatch.setattr(main_module, "get_deploy_service", lambda: DeployLifecycle())
+    monkeypatch.setattr(main_module.automation, "schedule", scheduler)
+    monkeypatch.setattr(group_execution, "group_execution_loop", group)
 
     async def exercise_lifespan():
         with pytest.raises(RuntimeError, match="worker failed"):
@@ -90,7 +118,7 @@ def test_lifespan_cleans_owned_previews_even_if_group_worker_failed(monkeypatch)
                 await asyncio.sleep(0)
 
     asyncio.run(exercise_lifespan())
-    assert calls == ["startup", "shutdown"]
+    assert sorted(calls) == ["deploy shutdown", "deploy startup", "shutdown", "startup"]
 
 
 @pytest.fixture
@@ -151,6 +179,70 @@ class StaticHealthChecker:
     def is_healthy(self, url: str) -> bool:
         self.checked_urls.append(url)
         return self.healthy
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_refresh_confirms_failure_before_stopping_preview(db, demo_worktree, recovers):
+    from unittest.mock import Mock
+
+    run_id = create_task_run_fixture(db, demo_worktree)
+    runner = RecordingRunner()
+    checker = Mock()
+    checker.is_healthy.side_effect = [True, False, recovers]
+    service = PreviewService(process_runner=runner, health_checker=checker, health_attempts=1,
+                             health_interval_seconds=0, port_allocator=lambda: 4330)
+    original = service.start_task_run_preview(db, run_id)
+    refreshed = service.list_task_run_previews(db, run_id)[0]
+    assert checker.is_healthy.call_count == 3
+    assert refreshed.id == original.id and len(runner.started) == 1
+    assert refreshed.status == ("ready" if recovers else "failed")
+    assert runner.stopped == ([] if recovers else [4242])
+    failures = db.exec(select(TaskRunEvent).where(
+        TaskRunEvent.task_run_id == run_id, TaskRunEvent.event_type == "artifact.preview.failed"
+    )).all()
+    assert len(failures) == (0 if recovers else 1)
+
+
+def test_explicit_stop_during_refresh_wins_over_probe_failure(db, demo_worktree):
+    run_id = create_task_run_fixture(db, demo_worktree)
+    runner = RecordingRunner()
+    checker = StaticHealthChecker()
+    service = PreviewService(process_runner=runner, health_checker=checker, health_attempts=1,
+                             health_interval_seconds=0, port_allocator=lambda: 4331)
+    original = service.start_task_run_preview(db, run_id)
+
+    def stop_during_check(url):
+        with DbSession(db.get_bind()) as other:
+            service.stop_preview(other, original.id)
+        runner._diagnostics = PreviewProcessDiagnostics(running=False, tracked=False)
+        return False
+
+    checker.is_healthy = stop_during_check
+    refreshed = service.list_task_run_previews(db, run_id)[0]
+    assert refreshed.health_status == "stopped" and refreshed.status == "stopped"
+    assert runner.stopped == [4242]
+    assert not db.exec(select(TaskRunEvent).where(
+        TaskRunEvent.task_run_id == run_id, TaskRunEvent.event_type == "artifact.preview.failed"
+    )).all()
+
+
+def test_refresh_does_not_retry_or_signal_after_losing_ownership(db, demo_worktree):
+    run_id = create_task_run_fixture(db, demo_worktree)
+    runner = RecordingRunner()
+    checker = StaticHealthChecker()
+    service = PreviewService(process_runner=runner, health_checker=checker, health_attempts=1,
+                             health_interval_seconds=0, port_allocator=lambda: 4331)
+    service.start_task_run_preview(db, run_id)
+
+    def lose_process(url):
+        assert runner._diagnostics.tracked
+        runner._diagnostics = PreviewProcessDiagnostics(running=False, tracked=False)
+        return False
+
+    checker.is_healthy = lose_process
+    refreshed = service.list_task_run_previews(db, run_id)[0]
+    assert "ownership is unavailable" in refreshed.status_reason
+    assert runner.stopped == []
 
 
 def test_untracked_preview_is_not_stopped_or_trusted_and_keeps_history(db, demo_worktree):

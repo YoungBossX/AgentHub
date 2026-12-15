@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///data/agenthub.sqlite3"
     frontend_origin: str = "http://127.0.0.1:3000"
     github_token: SecretStr | None = Field(default=None, exclude=True, repr=False)
+    github_pr_token: SecretStr | None = Field(default=None, exclude=True, repr=False)
     llm_planner_enabled: bool = False
     llm_planner_provider: str = "disabled"
     llm_planner_timeout_sec: int = 60

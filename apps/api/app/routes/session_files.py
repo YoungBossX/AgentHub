@@ -53,7 +53,7 @@ def _call(session_id, request, response, db, worktrees):
         raise HTTPException(409, "文件版本或来源有变化、目标已存在或会话正在执行，请刷新后核对。") from exc
     except (ValueError, OSError, WorktreeError, subprocess.SubprocessError) as exc:
         db.rollback()
-        raise HTTPException(409, "无法访问该 Demo 工作树或文件，请核对目录、范围、内容和大小限制。") from exc
+        raise HTTPException(409, "无法访问会话工作树或文件，请核对目录、范围、内容和大小限制。") from exc
 
 
 @router.post("")

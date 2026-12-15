@@ -54,7 +54,7 @@ def record_artifact_version(
         )
     ).first()
     if existing is not None:
-        return _to_stored_artifact_version(existing)
+        return stored_artifact_version(existing)
 
     record = ArtifactVersion(
         artifact_id=artifact.id,
@@ -73,7 +73,7 @@ def record_artifact_version(
     db.add(record)
     db.commit()
     db.refresh(record)
-    return _to_stored_artifact_version(record)
+    return stored_artifact_version(record)
 
 
 def list_artifact_versions(
@@ -88,10 +88,10 @@ def list_artifact_versions(
         .where(ArtifactVersion.artifact_id == artifact_id)
         .order_by(ArtifactVersion.version, ArtifactVersion.created_at, ArtifactVersion.id)
     ).all()
-    return [_to_stored_artifact_version(record) for record in records]
+    return [stored_artifact_version(record) for record in records]
 
 
-def _to_stored_artifact_version(record: ArtifactVersion) -> StoredArtifactVersion:
+def stored_artifact_version(record: ArtifactVersion) -> StoredArtifactVersion:
     return StoredArtifactVersion(
         id=record.id,
         artifact_id=record.artifact_id,

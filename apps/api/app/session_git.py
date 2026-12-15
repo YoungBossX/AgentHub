@@ -35,9 +35,9 @@ def _sensitive(value):
     return bool(SECRET.search(value)) or redact_process_evidence(value) != value
 
 
-def _permit(path):
+def _permit(path, targets=TARGETS):
     validate_path(path)
-    if (not any(target.permits_path(path) for target in TARGETS)
+    if (not any(target.permits_path(path) for target in targets)
             or any(part.startswith(".") for part in path.split("/"))
             or PRIVATE.search(path) or _sensitive(path)):
         raise ValueError("Unavailable path")
@@ -45,7 +45,7 @@ def _permit(path):
 
 def _commands(root):
     # No lazy object fetches, recursive checkout, external filters, hooks or signing.
-    flags = ["--literal-pathspecs", "-c", f"core.hooksPath={root / '.git'}", "-c", "protocol.allow=never", "-c", "submodule.recurse=false",
+    flags = ["--literal-pathspecs", "-c", f"core.hooksPath={root / '.git' / 'HEAD'}", "-c", "protocol.allow=never", "-c", "submodule.recurse=false",
              "-c", "commit.gpgSign=false", "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
     filters = run_git(root, "config", "--name-only", "--get-regexp",
                         r"^filter\..*\.(clean|smudge|process|required)$", ignore_check=True)
@@ -108,7 +108,8 @@ def _diff(path, before, after):
     return "".join(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n" for line in lines)
 
 
-def _files(git, root, head):
+def _files(git, root, head, project=None):
+    from app.session_files import _check_text, _target
     raw = git("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all",
               "--ignore-submodules=none")
     records = [entry for entry in raw.split(b"\0") if entry]
@@ -120,7 +121,10 @@ def _files(git, root, head):
             raise GitConflict("存在未解决的 Git 冲突，请先在本地处理。")
         try:
             path = entry[3:].decode()
-            _permit(path)
+            if project:
+                _target(path, project)
+            else:
+                _permit(path)
         except ValueError:
             blocked |= entry[:1] not in (b" ", b"?")
             hidden += 1
@@ -133,7 +137,7 @@ def _files(git, root, head):
             x, y = "D", "?"
         status[path] = (x, y)
     if len(status) > MAX_CHANGES:
-        raise GitConflict("一次最多审阅 32 个 Demo 文件，请先在本地分批整理。")
+        raise GitConflict("一次最多审阅 32 个文件，请先在本地分批整理。")
     base = _entries(git("ls-tree", "-z", head, "--", *status)) if status else {}
     index = _entries(git("ls-files", "--stage", "-z", "--", *status)) if status else {}
     visible, versions = [], {}
@@ -145,7 +149,8 @@ def _files(git, root, head):
                 before = _blob(git, base.get(path))
                 cached = _blob(git, index.get(path)) if staged else before
                 working = files.read(path)
-                texts = [text_bytes(data) for data in (before, cached, working or b"")]
+                decode = _check_text if project else text_bytes
+                texts = [decode(data) for data in (before, cached, working or b"")]
                 if any(_sensitive(text) for text in texts):
                     raise ValueError("Sensitive content")
             except (ValueError, OSError):
@@ -162,21 +167,29 @@ def _files(git, root, head):
 
 
 def inspect(session, service, *, history=True):
-    if session.session_type != "demo":
-        raise GitConflict("仅支持内置 Demo 会话。")
+    from sqlalchemy.orm import object_session
+    from app.managed_projects import project_target
+
+    if session.session_type not in ("demo", "project"):
+        raise GitConflict("仅支持受管会话。")
     root, head, branch = managed_head(session, service)
+    project = project_target(object_session(session), session) if session.session_type == "project" else None
     git = _commands(root)
     control = Path(git("rev-parse", "--absolute-git-dir").decode().strip())
-    if Path((control / "gitdir").read_text(encoding="utf-8").strip()) != root / ".git":
+    if not project and Path((control / "gitdir").read_text(encoding="utf-8").strip()) != root / ".git":
         raise ValueError("Invalid registration")
     if any((control / marker).exists() for marker in IN_PROGRESS):
         raise GitConflict("有未结束的 Git 操作，请处理完成后刷新。")
     branches = _branches(git, branch_prefix(session))
     if branch and branches.get(branch) != head:
         raise ValueError("Branch changed")
-    files, hidden, blocked, versions = _files(git, root, head)
+    files, hidden, blocked, versions = _files(git, root, head, project)
     state = {"head": head, "branch": branch, "branches": branches, "files": files,
              "hidden": hidden, "blockedIndex": blocked}
+    if project:
+        from app.managed_projects import metadata
+        info = metadata(session, project)
+        state["project"] = {"base": info["base"], "source": info["source"]}
     binding = json.dumps([session.id, state, versions], sort_keys=True).encode()
     state["revision"] = hashlib.sha256(binding).hexdigest()
     if history:
@@ -184,7 +197,8 @@ def inspect(session, service, *, history=True):
     return state, root, git, versions
 
 
-def _switch_check(git, root, head, destination):
+def _switch_check(git, root, head, destination, project=None):
+    from app.session_files import _check_text, _target
     raw = git("diff-tree", "-r", "-z", "--no-abbrev", "--no-renames", "--no-commit-id", head, destination, "--")
     parts = raw.split(b"\0")[:-1]
     if len(parts) > 2 * MAX_CHANGES:
@@ -192,12 +206,16 @@ def _switch_check(git, root, head, destination):
     with UserEditFiles(root) as files:
         for meta, name in zip(parts[::2], parts[1::2]):
             path = name.decode()
-            _permit(path)
+            if project:
+                _target(path, project)
+            else:
+                _permit(path)
             old, new, before, after, _ = meta.decode()[1:].split()
             if old != "000000" and files.read(path) is None:
                 raise ValueError("Missing file")
             for mode, oid in ((old, before), (new, after)):
-                if mode != "000000" and _sensitive(text_bytes(_blob(git, (mode, oid)))):
+                decode = _check_text if project else text_bytes
+                if mode != "000000" and _sensitive(decode(_blob(git, (mode, oid)))):
                     raise ValueError("Sensitive content")
 
 
@@ -280,7 +298,9 @@ def apply(db, session, service, request):
         git(*options, "--no-track", "-c", name, state["head"])
     elif (action == "switch" and state["branch"] and value in state["branches"]
           and not state["files"] and not state["hidden"]):
-        _switch_check(git, root, state["head"], state["branches"][value])
+        from app.managed_projects import project_target
+        project = project_target(db, session) if state.get("project") else None
+        _switch_check(git, root, state["head"], state["branches"][value], project)
         git(*options, name)
     else:
         raise GitConflict("请检查分支名称，切换前需提交所有改动。")

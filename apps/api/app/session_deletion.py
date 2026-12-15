@@ -7,7 +7,7 @@ from sqlmodel import Session as DbSession, select
 
 from app.message_regeneration import regeneration_view
 from app.models import (
-    Artifact, ArtifactVersion, Deployment, Diff, MemorySnapshot, Message, MessageAttachment,
+    Artifact, ArtifactVersion, Deployment, Diff, ExternalProjectTarget, MemorySnapshot, Message, MessageAttachment,
     Preview, PreviewDeployJob, Review, Session, SessionExecutionLedger,
     SessionQueueEntry, TargetLock, Task, TaskRun, TaskRunEvent,
 )
@@ -65,6 +65,11 @@ def delete_session_records(db: DbSession, session_id: str, request: SessionDelet
         remove(Task, Task.session_id == session_id)
         remove(Message, Message.session_id == session_id)
         snapshot_id = session.memory_snapshot_id
+        if session.session_type == "project":
+            from app.managed_projects import PREFIX
+            remove(ExternalProjectTarget, (ExternalProjectTarget.workspace_id == session.workspace_id)
+                   & (ExternalProjectTarget.target_id == PREFIX + session_id)
+                   & (ExternalProjectTarget.root_path == session.worktree_path))
         remove(Session, Session.id == session_id)
         if snapshot_id:
             # Workspace memories are independent. Only a session-created, now

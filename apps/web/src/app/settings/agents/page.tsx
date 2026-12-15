@@ -14,7 +14,7 @@ export default async function AgentDirectorySettingsPage({ searchParams }: Setti
   const directory = workspace
     ? await getWorkspaceAgentDirectory(backendUrl, workspace.id)
     : null
-  const targets = workspace ? await listWorkspaceTargets(backendUrl, workspace.id) : []
+  const targets = workspace ? await listWorkspaceTargets(backendUrl, workspace.id, fetch, true) : []
 
   return (
     <main className="h-screen overflow-y-auto bg-[var(--background)] px-5 py-6">

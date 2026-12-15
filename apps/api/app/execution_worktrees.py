@@ -104,7 +104,17 @@ def parallel_group(task: Task) -> dict:
 
 
 def parallel_writer(task: Task) -> bool:
-    return isolation_requested(task) and task.id in parallel_group(task).get("writers", [])
+    if not isolation_requested(task):
+        return False
+    writers = parallel_group(task).get("writers", [])
+    if task.id in writers:
+        return True
+    plan = _object(task.plan_json)
+    return (bool(writers) and plan.get("groupAssignment", {}).get("dialogue") is True
+            and plan.get("parallelGroup") == task.created_by_message_id
+            and plan.get("parallelRootId") in writers
+            and plan.get("workerPurpose") in ("ask", "delegate")
+            and bool(plan.get("delegatedBy")) and plan["delegatedBy"] == plan.get("sourceTaskId"))
 
 
 def parallel_siblings(first: Task, second: Task) -> bool:
@@ -125,6 +135,9 @@ def allocate_execution_worktree(
     """
     previous = db.get(TaskRun, previous_run_id) if previous_run_id else None
     retry_isolated = previous is not None and requires_integration(previous)
+    if (task.intent_type in {"frontend_change", "backend_change"} and parallel_group(task)
+            and not parallel_writer(task)):
+        raise ExecutionWorktreeError("并行组的隔离写入绑定无效，无法使用共享工作树。")
     if not isolation_requested(task) and not retry_isolated:
         return None, None
     try:

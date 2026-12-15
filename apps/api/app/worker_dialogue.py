@@ -51,7 +51,8 @@ def _lock(db, session_id):
 
 def _is_writer(plan):
     return (plan.get("agentProfileId") and plan.get("assignedRole") in ("frontend", "backend")
-            and plan.get("executionMode") != "isolated_write")
+            and (plan.get("executionMode") != "isolated_write"
+                 or plan.get("groupAssignment", {}).get("parallel")))
 
 
 def _load(db, session_id, group_id):
@@ -80,6 +81,36 @@ def _save(db, record, context):
     context[KEY]["revision"] += 1
     record.context_json = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
     db.add(record)
+
+
+def parallel_inputs(db, join, writers):
+    """Resolve the append-only dialogue roster without rewriting live writer plans."""
+    if not enabled(join):
+        return writers
+    from app.execution_worktrees import parallel_siblings
+
+    try:
+        _, context, _, tasks = _load(db, join.session_id, join.created_by_message_id)
+        state = context[KEY]
+        if state["stopped"] or state["waiting"] or not set(writers).issubset(tasks):
+            return []
+        inputs = list(writers)
+        for task in tasks.values():
+            plan = json.loads(task.plan_json)
+            purpose = plan.get("workerPurpose")
+            if not purpose:
+                continue
+            parent = tasks.get(plan["sourceTaskId"])
+            if (purpose not in ("delegate", "ask") or not parent or parent.id not in inputs
+                    or not parallel_siblings(parent, task) or not any(
+                        item["kind"] == purpose and item["from"] == parent.id and item["to"] == task.id
+                        for item in state["messages"])):
+                return []
+            if purpose == "delegate":
+                inputs.append(task.id)
+        return inputs
+    except (ValueError, TypeError, KeyError):
+        return []
 
 
 def _entry(state, kind, source, target, text, run_id=None):
@@ -129,6 +160,13 @@ def _spawn(db, tasks, summary, parent, template, kind, text):
             or not target.allows_agent(plan["assignedRole"]) or profile.mention_alias != _worker(plan)):
         raise DialogueError("执行身份或项目权限已变更。")
     previous = json.loads(parent.depends_on_task_ids)
+    parallel = source.get("groupAssignment", {}).get("parallel")
+    if parallel:
+        from app.execution_worktrees import parallel_siblings
+
+        if kind == "instruct" or not parallel_siblings(parent, template):
+            raise DialogueError("并行组仅允许同组分支之间咨询或委派，不能插入后续写入。")
+        plan["parallelRootId"] = source.get("parallelRootId", parent.id)
     if kind != "instruct":
         chain = _parent_ids(tasks, parent)
         if len(chain) > MAX_DEPTH or profile.id in chain:
@@ -149,16 +187,21 @@ def _spawn(db, tasks, summary, parent, template, kind, text):
                 description=text, expectedArtifactTypes=[] if kind == "ask" else ["diff"])
     child.plan_json = json.dumps(plan, ensure_ascii=False)
     validate_agent_selection(db, child, agent, selected_profile=profile_for_draft(profile))
-    if kind == "delegate":
+    # The dialogue gate blocks the parent until the delegate replies. A normal
+    # edge here would wait for integration, which itself needs that parent.
+    if kind == "delegate" and not parallel:
         parent.depends_on_task_ids = json.dumps([*previous, child.id])
         db.add(parent)
-    elif kind == "instruct":
+    elif kind in ("instruct", "delegate"):
         for other in tasks.values():
             deps = json.loads(other.depends_on_task_ids)
             if parent.id in deps:
                 if _latest(db, other.id):
                     raise DialogueError("下游已启动，不能插入补充任务。")
-                deps.insert(deps.index(parent.id) + 1, child.id)
+                if parallel:
+                    deps.append(child.id)
+                else:
+                    deps.insert(deps.index(parent.id) + 1, child.id)
                 other.depends_on_task_ids = json.dumps(deps)
                 db.add(other)
     summary["taskIds"].append(child.id)
@@ -179,7 +222,8 @@ def dialogue_view(db, session_id, group_id):
         run = _latest(db, task.id)
         members.append({"id": task.id, "alias": _worker(plan), "title": task.title,
                         "parentId": plan.get("sourceTaskId"), "purpose": plan.get("workerPurpose"),
-                        "writer": bool(_is_writer(plan)), "runId": run.id if run else None,
+                        "writer": bool(_is_writer(plan)), "parallel": bool(plan.get("parallelGroup")),
+                        "runId": run.id if run else None,
                         "state": run.state if run else task.status})
     return {**state, "tasks": members}
 
@@ -285,6 +329,12 @@ def bind_turn(db, task, run_id, metrics, previous, automatic):
         raise DialogueError("动态协作需要原生编码 Bot。")
     wait = state["waiting"].get(task.id)
     latest = _latest(db, task.id)
+    if metrics.get("_parallelRework") and plan.get("parallelGroup") and not wait:
+        # require_rework has bound this attempt to the current conflict and
+        # source set. Do not replay a completed delegate's reply to its parent.
+        if not latest or latest.id != previous or latest.state not in ("completed", "failed", "interrupted"):
+            raise DialogueError("返工来源已失效。")
+        return
     if latest and (latest.id != previous or latest.state not in ("interrupted", "failed")):
         raise DialogueError("此轮已经结束或已有新尝试。")
     if wait:
@@ -408,5 +458,9 @@ def dispatch_status(db, task):
         return False, wait["runId"]
     if wait:
         return True, None
+    from app.execution_worktrees import parallel_writer
+
+    if parallel_writer(task):
+        return False, None
     # While a user decision is outstanding, leave downstream tasks dormant.
     return any(item["kind"] == "question" for item in state["waiting"].values()), None

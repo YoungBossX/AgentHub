@@ -97,9 +97,17 @@ function Viewer({ location, entry, index, start }: {
       <div className="flex flex-wrap items-center gap-2">
         <p className={muted}>{entry.tracked ? "已跟踪" : "未跟踪"} · {new TextEncoder().encode(source.content).length} B · {source.sha256.slice(0, 10)}</p>
         {sourceArtifactId ? fileActions.map(action => <button key={action} type="button" className={button}
-          onClick={() => start({ action, source, sourceArtifactId, head: index.head, base: roots[entry.targetId] })}>
-          {actions[action]}</button>) : <span className={muted}>{entry.editable ? "只读 · 需要同目标已完成的 Diff" : "只读模板"}</span>}
+          onClick={() => start({ action, source, sourceArtifactId, head: index.head, base: roots[entry.targetId] ?? "" })}>
+          {actions[action]}</button>) : <span className={muted}>{entry.targetId.startsWith("external-session-")
+            ? "独立副本 · 同目标 Bot 生成已完成的 Diff 后可编辑"
+            : entry.editable ? "只读 · 需要同目标已完成的 Diff" : "只读模板"}</span>}
       </div>
+      {source.staticPreview && <details>
+        <summary className="cursor-pointer">静态预览</summary>
+        <p className={muted}>仅查看 HTML 结构。为避免运行项目代码，已移除脚本、样式和外部资源。</p>
+        <iframe title="项目静态预览" sandbox="" referrerPolicy="no-referrer"
+          className="mt-1 h-64 w-full rounded border bg-white" srcDoc={source.staticPreview} />
+      </details>}
       <div className="flex items-center gap-2">
         <input type="search" aria-label="文件内查找" placeholder="文件内查找" value={find} onChange={e => setFind(e.target.value)}
           className="min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1.5" />
@@ -155,10 +163,12 @@ function Explorer({ location }: { location: Location }) {
         <RefreshCw aria-hidden size={13} className="mr-1 inline" />刷新</button>
       {index && Object.entries(index.sources).map(([target, sourceArtifactId]) =>
         <button key={target} type="button" className={button} onClick={() => setDraft({
-          action: "create", sourceArtifactId, head: index.head, base: roots[target],
-        })}>新建{target === "demo-frontend" ? "前端" : "后端"}文件</button>)}
+          action: "create", sourceArtifactId, head: index.head, base: roots[target] ?? "",
+        })}>新建{target.startsWith("external-session-") ? "项目" : target === "demo-frontend" ? "前端" : "后端"}文件</button>)}
     </header>
     {message && <p role="status" className="px-3 pt-2">{message}</p>}
+    {index?.files.some(file => file.targetId.startsWith("external-session-")) &&
+      <p className={muted + " px-3 pt-2"}>独立项目不会安装依赖或启动项目脚本。打开 HTML 文件可预览静态结构。</p>}
     {error ? <p role="alert" className="p-3">{error}</p> : !index ? <p role="status" className="p-3">正在读取目录…</p> :
       <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
         <aside aria-label="文件目录" className="flex max-h-52 min-h-28 shrink-0 flex-col gap-2 border-b border-[var(--border-strong)] p-2 @2xl:max-h-none @2xl:w-56 @2xl:border-r @2xl:border-b-0">

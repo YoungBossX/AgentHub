@@ -4,6 +4,7 @@ from typing import AsyncIterator
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session as DbSession
+from starlette.concurrency import run_in_threadpool
 
 from app.dependencies import get_db
 from app.events import (
@@ -50,7 +51,16 @@ async def stream_session_events(
     stream: bool = False,
     db: DbSession = Depends(get_db),
 ) -> StreamingResponse:
-    if get_session(db, session_id) is None:
+    # Never hold a request connection for the lifetime of a streaming response.
+    bind = db.get_bind()
+
+    def read_session(query, **kwargs):
+        # Every poll and page must see a fresh committed snapshot. Create and
+        # release the connection in the worker, before yielding any frames.
+        with DbSession(bind) as reader:
+            return query(reader, session_id=session_id, **kwargs)
+
+    if await run_in_threadpool(read_session, get_session) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     resume_after = last_event_id if last_event_id else after
     if resume_after is not None:
@@ -58,28 +68,6 @@ async def stream_session_events(
             parse_session_cursor(resume_after)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-    def persisted_events_after(
-        cursor: str | None,
-        *,
-        through: str,
-        limit: int,
-    ):
-        # Use a fresh read transaction for every replay. The request-scoped
-        # Session can otherwise keep an older SQLite snapshot for the lifetime
-        # of the streaming response.
-        with DbSession(db.get_bind()) as replay_db:
-            return list_session_events(
-                replay_db,
-                session_id=session_id,
-                after=cursor,
-                through=through,
-                limit=limit,
-            )
-
-    def persisted_replay_high_water() -> str | None:
-        with DbSession(db.get_bind()) as replay_db:
-            return latest_session_event_cursor(replay_db, session_id)
 
     async def event_generator() -> AsyncIterator[str]:
         last_emitted_cursor = resume_after
@@ -89,13 +77,13 @@ async def stream_session_events(
         async def replay_persisted_events() -> AsyncIterator[str]:
             nonlocal last_emitted_cursor, last_output_at
             batch_size = session_event_replay_batch_size()
-            high_water_cursor = persisted_replay_high_water()
-            if high_water_cursor is None:
+            high_water_cursor = await run_in_threadpool(read_session, latest_session_event_cursor)
+            if high_water_cursor is None or high_water_cursor == last_emitted_cursor:
                 return
             while True:
                 batch_start_cursor = last_emitted_cursor
-                events = persisted_events_after(
-                    last_emitted_cursor,
+                events = await run_in_threadpool(
+                    read_session, list_session_events, after=last_emitted_cursor,
                     through=high_water_cursor,
                     limit=batch_size,
                 )
@@ -134,7 +122,6 @@ async def stream_session_events(
                 except asyncio.TimeoutError:
                     pass
 
-                emitted_event = False
                 cursor_before_replay = last_emitted_cursor
                 async for frame in replay_persisted_events():
                     yield frame

@@ -3,7 +3,7 @@ import { apiUrl, controlledRequest, responseErrorMessage } from "./api-core"
 
 export type Entry = { path: string; bytes: number; tracked: boolean; targetId: string; editable: boolean }
 export type FileIndex = { head: string; branch: string | null; files: Entry[]; sources: Record<string, string> }
-export type Source = { head: string; path: string; content: string; sha256: string }
+export type Source = { head: string; path: string; content: string; sha256: string; staticPreview?: string }
 export type FileAction = "create" | "edit" | "copy" | "move" | "delete"
 export type FileProposal = {
   action: FileAction; operationId: string; sourceArtifactId: string; head: string; path: string

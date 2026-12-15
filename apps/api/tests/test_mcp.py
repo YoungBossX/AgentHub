@@ -250,3 +250,15 @@ def test_large_codex_skill_instructions_use_private_stdin(running):
     asyncio.run(adapter.createRun(request))
     assert captured["command"][-1] == "-" and captured["input_text"] == request.instruction
     assert request.instruction not in captured["command"]
+
+
+def test_stream_method_contracts_are_distinct_and_remain_disabled(client):
+    from app.main import app
+
+    paths = app.openapi()["paths"]
+    ids = [op["operationId"] for methods in paths.values() for op in methods.values() if "operationId" in op]
+    assert len(ids) == len(set(ids))
+    for method in ("get", "delete"):
+        response = client.request(method, "/mcp/agenthub-docs")
+        assert response.status_code == 405
+        assert response.headers["Allow"] == "POST"

@@ -9,7 +9,7 @@ from threading import Lock
 from typing import AsyncIterator, DefaultDict, Optional
 from uuid import UUID
 
-from sqlalchemy import and_, or_, tuple_
+from sqlalchemy import tuple_
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session as DbSession
 from sqlmodel import func, select
@@ -102,9 +102,12 @@ def _next_persisted_event_created_at(
 
 
 def format_session_cursor(event: TaskRunEvent) -> str:
-    created_at = event.created_at
-    event_id = str(UUID(event.id))
-    if created_at.tzinfo is not None or event_id != event.id:
+    return _format_cursor(event.created_at, event.id)
+
+
+def _format_cursor(created_at: datetime, raw_id: str) -> str:
+    event_id = str(UUID(raw_id))
+    if created_at.tzinfo is not None or event_id != raw_id:
         raise ValueError("Session cursor must use a server-issued timestamp and event id")
     return f"{created_at.isoformat()}|{event_id}"
 
@@ -193,33 +196,48 @@ def publish_task_run_event(db: DbSession, event: TaskRunEvent) -> None:
         publish_event(session_id, event)
 
 
-def _bounded_replay_ids(
-    db: DbSession,
-    session_id: str,
-    after: tuple[datetime, str],
-    through: tuple[datetime, str],
-    limit: int,
-) -> list[str] | None:
-    # The existing created_at index can range-scan a recent global prefix.
-    # Deliberately do not filter by Session in SQL here: SQLite can otherwise
-    # start at Task and walk a long TaskRun's event history before sorting.
-    # Only read IDs and ownership for the prefix, never unrelated payloads.
-    budget = 4 * limit
-    key = tuple_(TaskRunEvent.created_at, TaskRunEvent.id)
-    candidates = db.exec(
-        select(TaskRunEvent.id, Task.session_id)
-        .select_from(TaskRunEvent)
-        .join(TaskRun)
-        .join(Task)
-        .where(key > after, key <= through)
-        .order_by(TaskRunEvent.created_at, TaskRunEvent.id)
-        .limit(budget)
-    ).all()
-    ids = [event_id for event_id, owner in candidates if owner == session_id]
-    if len(ids) >= limit or len(candidates) < budget:
-        return ids[:limit]
-    # A busy unrelated Session may fill the prefix. A short result would
-    # incorrectly signal end-of-stream, so fall back to the scoped query.
+# Probe in index order before scoping to a Session. Scoping first makes SQLite
+# sort an entire long run. Only ownership and cursor columns cross the probe.
+_ORDER = (TaskRunEvent.created_at, TaskRunEvent.id)
+_KEYS = select(*_ORDER, Task.session_id).select_from(TaskRunEvent).join(TaskRun).join(Task)
+_NEWEST = _KEYS.order_by(*(col.desc() for col in _ORDER))
+_TAIL = _NEWEST.limit(8)
+# After a burst from another session, use the time index for long histories.
+# A correlated ownership test keeps SQLite from sorting every event in the run.
+_RECENT_FLOOR = (
+    select(TaskRunEvent.created_at).order_by(TaskRunEvent.created_at.desc())
+    .offset(16_384 - 1).limit(1).scalar_subquery()
+)
+
+
+def _latest_after_peer_burst(db: DbSession, session_id: str):
+    scoped = _KEYS.where(Task.session_id == session_id)
+    # Empty and small sessions are cheaper to search by ownership alone.
+    if db.exec(scoped.offset(1023).limit(1)).first() is not None:
+        owned = (
+            select(TaskRun.id).join(Task)
+            .where(TaskRun.id == TaskRunEvent.task_run_id, Task.session_id == session_id)
+            .exists()
+        )
+        recent = db.exec(
+            select(*_ORDER)
+            .where(TaskRunEvent.created_at >= func.coalesce(_RECENT_FLOOR, datetime.min), owned)
+            .order_by(*(col.desc() for col in _ORDER)).limit(1)
+        ).first()
+        if recent is not None:
+            return recent
+    return db.exec(_NEWEST.where(Task.session_id == session_id).limit(1)).first()
+
+
+def latest_session_event_cursor(db: DbSession, session_id: str) -> str | None:
+    tail = db.exec(_TAIL).all()
+    for stamp, event_id, owner in tail:
+        if owner == session_id:
+            return _format_cursor(stamp, event_id)
+    if len(tail) == 8:  # A busy peer can fill the entire probe.
+        row = _latest_after_peer_burst(db, session_id)
+        if row:
+            return _format_cursor(row[0], row[1])
     return None
 
 
@@ -235,56 +253,28 @@ def list_session_events(
     upper = parse_session_cursor(through) if through is not None else None
     if limit is not None and limit < 1:
         raise ValueError("Session event replay limit must be positive")
-    order = (TaskRunEvent.created_at, TaskRunEvent.id)
-    if lower is not None and upper is not None:
-        if lower >= upper:
-            return []
-        if limit is not None and limit <= 128:
-            ids = _bounded_replay_ids(db, session_id, lower, upper, limit)
-            if ids is not None:
-                return db.exec(select(TaskRunEvent).where(TaskRunEvent.id.in_(ids)).order_by(*order)).all() if ids else []
-
-    statement = (
-        select(TaskRunEvent).join(TaskRun).join(Task).where(Task.session_id == session_id)
-    )
+    if lower is not None and upper is not None and lower >= upper:
+        return []
+    key = tuple_(*_ORDER)
+    bounds = []
     if lower is not None:
-        created_at, event_id = lower
-        statement = statement.where(
-            or_(
-                TaskRunEvent.created_at > created_at,
-                and_(
-                    TaskRunEvent.created_at == created_at,
-                    TaskRunEvent.id > event_id,
-                ),
-            )
-        )
+        bounds.append(key > lower)
     if upper is not None:
-        created_at, event_id = upper
-        statement = statement.where(
-            or_(
-                TaskRunEvent.created_at < created_at,
-                and_(
-                    TaskRunEvent.created_at == created_at,
-                    TaskRunEvent.id <= event_id,
-                ),
-            )
-        )
-    statement = statement.order_by(*order)
-    if limit is not None:
-        statement = statement.limit(limit)
-    return db.exec(statement).all()
+        bounds.append(key <= upper)
 
+    if limit is not None and limit <= 128:
+        budget = 4 * limit
+        rows = db.exec(_KEYS.where(*bounds).order_by(*_ORDER).limit(budget)).all()
+        ids = [event_id for _, event_id, owner in rows if owner == session_id]
+        # A short page ends a replay cycle. Never return one just because the
+        # probe filled up with peer events.
+        if len(ids) >= limit or len(rows) < budget:
+            if not ids:
+                return []
+            return db.exec(select(TaskRunEvent).where(TaskRunEvent.id.in_(ids[:limit])).order_by(*_ORDER)).all()
 
-def latest_session_event_cursor(db: DbSession, session_id: str) -> str | None:
-    event = db.exec(
-        select(TaskRunEvent)
-        .join(TaskRun)
-        .join(Task)
-        .where(Task.session_id == session_id)
-        .order_by(TaskRunEvent.created_at.desc(), TaskRunEvent.id.desc())
-        .limit(1)
-    ).first()
-    return format_session_cursor(event) if event is not None else None
+    scoped = select(TaskRunEvent).join(TaskRun).join(Task).where(Task.session_id == session_id, *bounds)
+    return db.exec(scoped.order_by(*_ORDER).limit(limit)).all()
 
 
 def session_id_for_task_run(db: DbSession, task_run_id: str) -> Optional[str]:

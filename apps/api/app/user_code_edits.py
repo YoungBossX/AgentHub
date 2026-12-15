@@ -3,6 +3,7 @@
 import hashlib
 import json
 import stat
+import subprocess
 from dataclasses import asdict
 from pathlib import Path
 from uuid import UUID
@@ -62,12 +63,25 @@ def _owner(db, session_id, source_id):
         # host roots used by legacy direct execution are deliberately not writable.
         if root != service.session_path(session.workspace_id, session.id).absolute():
             raise UserPatchError("User editing requires the assigned canonical Session worktree.")
-        head, common = _repository_identity(root)
-        if common != _repository_identity(service.repo_root)[1]:
-            raise UserPatchError("Session repository ownership changed.")
-        registered = _git(service.repo_root, "worktree", "list", "--porcelain").splitlines()
-        if not any(line.startswith("worktree ") and Path(line[9:]).resolve() == root for line in registered):
-            raise UserPatchError("Session worktree is not registered.")
+        if session.session_type == "project":
+            from app.managed_projects import project_target
+            from app.session_files import _sources
+            from app.session_repository import managed_head
+            try:
+                _, head, _ = managed_head(session, service)
+                if (project_target(db, session).target_id != target.target_id
+                        or _sources(db, session).get(target.target_id) != source.id):
+                    raise ValueError("Stale project evidence")
+            except (ValueError, subprocess.SubprocessError) as exc:
+                raise UserPatchError("Invalid project or Diff binding.") from exc
+            common = root / ".git"
+        else:
+            head, common = _repository_identity(root)
+            if common != _repository_identity(service.repo_root)[1]:
+                raise UserPatchError("Session repository ownership changed.")
+            registered = _git(service.repo_root, "worktree", "list", "--porcelain").splitlines()
+            if not any(line.startswith("worktree ") and Path(line[9:]).resolve() == root for line in registered):
+                raise UserPatchError("Session worktree is not registered.")
         if requires_integration(run):
             from app.dag_integration import integration_for_run
             if integration_for_run(db, run) is None:
@@ -86,6 +100,22 @@ def _owner(db, session_id, source_id):
         raise UserPatchError("Target or canonical worktree validation failed.") from exc
 
 
+def _check_project_file(root, target, path, *versions):
+    from app.managed_projects import PREFIX
+    if not target.target_id.startswith(PREFIX):
+        return
+    from app.session_files import _check_text, _ignored, _target
+    try:
+        _target(path, target)
+        if _ignored(root, [path]):
+            raise ValueError("Ignored path")
+        for version in versions:
+            if version is not None:
+                _check_text(version)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        raise UserPatchError("Project file unavailable.") from exc
+
+
 def read_source(db, session_id, source_id, path):
     validate_path(path)
     _reserve(db, session_id)
@@ -95,6 +125,7 @@ def read_source(db, session_id, source_id, path):
         raise UserPatchError("File is outside the selected target.")
     with UserEditFiles(root) as files:
         content = files.read(path)
+    _check_project_file(root, target, path, content)
     return {"path": path, "content": text_bytes(content) if content is not None else None,
             "sha256": digest(content), "binding": binding, "head": head, "targetId": target.target_id}
 
@@ -176,6 +207,8 @@ def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=No
             if file_guard is not None and (head != file_guard["head"] or changes != expected_changes):
                 raise UserPatchConflict("File changed during preparation.")
             patch = render_text_patch(changes)
+        for item in changes:
+            _check_project_file(root, target, item.path, item.before, item.after)
         snapshots = [{"path": item.path, "before": text_bytes(item.before) if item.before is not None else None,
                       "after": text_bytes(item.after) if item.after is not None else None,
                       "mode": stat.S_IMODE((root / item.path).stat().st_mode) if item.before is not None else 0o644}
@@ -226,6 +259,7 @@ def apply_edit(db, session_id, operation_id):
                 from app.session_files import recheck_proposal
                 recheck_proposal(db, db.get(Session, session_id), WorktreeService(), files, changes, snapshot["fileGuard"])
             for change in changes:
+                _check_project_file(root, target, change.path, change.before, change.after)
                 if not target.permits_path(change.path) or files.read(change.path, write=True) != change.before:
                     raise UserPatchConflict("Source changed after preparation; no files were written.")
                 if change.before is not None and stat.S_IMODE((root / change.path).stat().st_mode) != next(

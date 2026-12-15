@@ -1,4 +1,4 @@
-"""Opt-in read-only GitHub projections for a registered Session remote."""
+"""Read-only GitHub projections and separately authorized draft pull requests."""
 
 from datetime import datetime, timezone
 import json
@@ -127,16 +127,51 @@ def activity(db, session, worktrees, request):
     secret = get_settings().github_token
     token = secret.get_secret_value().strip() if secret else ""
     db.rollback()  # Release the SQLite read transaction before network I/O.
+    if request.runId is not None:
+        return _jobs(repo, head, token, request.runId)
     return _query(repo, head, branch, token)
 
 
-def _query(repo, head, branch, token):
+def _read_headers(token):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "AgentHub-Workspace",
                "X-GitHub-Api-Version": "2026-03-10", "Accept-Encoding": "identity"}
     if token:
         if not re.fullmatch(r"[\x21-\x7e]{1,1024}", token):
             raise GitConflict(AUTH)
         headers["Authorization"] = "Bearer " + token
+    return headers
+
+
+def _jobs(repo, head, token, run_id):
+    endpoint = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs"
+    failed = []
+    failures = {"failure", "timed_out", "startup_failure", "action_required"}
+    try:
+        with _client() as client:
+            data, error, _ = _read(client, endpoint, {"per_page": PAGE, "filter": "latest"}, _read_headers(token))
+        if error:
+            raise GitConflict(error)
+        rows = data["jobs"]
+        if not isinstance(rows, list) or len(rows) > PAGE:
+            raise ValueError()
+        for job in rows:
+            if _number(job["run_id"]) != run_id or job["head_sha"] != head:
+                raise GitConflict("CI 记录与当前提交不一致，请重新读取。")
+            if job["conclusion"] in failures:
+                steps = [_text(s["name"], token, 100) for s in job.get("steps", [])
+                         if s.get("conclusion") in failures]
+                failed.append({"name": _text(job["name"], token, 100), "steps": steps[:5]})
+        return {"head": head, "failed": failed[:LIMIT]}
+    except httpx.HTTPError:
+        raise GitConflict(NETWORK) from None
+    except GitConflict:
+        raise
+    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        raise GitConflict(INVALID) from None
+
+
+def _query(repo, head, branch, token):
+    headers = _read_headers(token)
     opened = {"state": "open", "sort": "updated", "direction": "desc"}
     queries = (("current", "actions/runs", {"head_sha": head}), ("recent", "actions/runs", {}),
                ("issues", "issues", opened), ("pulls", "pulls", opened))
@@ -164,3 +199,66 @@ def _query(repo, head, branch, token):
             result[kind] = {"error": error}
     result["checkedAt"] = datetime.now(timezone.utc).isoformat()
     return result
+
+
+def draft_pull(db, session, worktrees, request):
+    from hashlib import sha256
+    from urllib.parse import quote
+    from app.session_push import _consume_review, _issue_review
+
+    create = request.action == "create"
+    if session.session_type != "demo":
+        raise GitConflict("当前隔离副本与原仓库没有共享历史，请导出变更。")
+    if session.archived_at or create != request.confirm or create != bool(request.ticket):
+        raise GitConflict("请在活动会话中预览并单独确认创建草稿 PR。")
+    secret = get_settings().github_pr_token
+    token = secret.get_secret_value().strip() if secret else ""
+    if not re.fullmatch(r"[\x21-\x7e]{1,1024}", token):
+        raise GitConflict("请先在 API 端单独配置草稿 PR 权限。")
+    state, root, _, _ = inspect(session, worktrees, history=False)
+    repo = destinations(root).get(request.remote)
+    if (not repo or repo != request.repository or state["revision"] != request.revision
+            or not state["branch"] or not OID.fullmatch(state["head"])):
+        raise GitConflict("请先选择已推送的会话分支，并刷新 Git 工作台。")
+    branch = branch_prefix(session) + state["branch"]
+    head = state["head"]
+    if (request.base == branch or ".." in request.base or "//" in request.base
+            or request.base.endswith(("/", ".", ".lock")) or "\n" in request.title
+            or any(not value.strip() or token in value or _sensitive(value) or "\x00" in value
+                   for value in (request.title, request.description, request.base))):
+        raise GitConflict("请检查目标分支及 PR 内容，移除敏感信息。")
+    payload = dict(head=branch, base=request.base, title=request.title, body=request.description, draft=True)
+    binding = ("draft-pull", session.id, repo, request.remote, request.revision, head,
+               sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest(), sha256(token.encode()).hexdigest())
+    if not create:
+        return {"branch": branch, "head": head, "ticket": _issue_review(binding, head)}
+    _consume_review(binding, request.ticket)
+    db.rollback()
+    api = f"https://api.github.com/repos/{repo}"
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+               "User-Agent": "AgentHub-Workspace", "Accept-Encoding": "identity"}
+    try:
+        with _client() as client:
+            remote, error, _ = _read(client, api + "/branches/" + quote(branch, safe=""), {}, headers)
+            if error or remote["name"] != branch or remote["commit"]["sha"] != head:
+                raise GitConflict("同名远端分支不存在、无权读取或提交已变化，未创建 PR。")
+            with client.stream("POST", api + "/pulls", headers=headers, json=payload) as response:
+                if response.status_code in (401, 403, 404, 422, 429):
+                    raise GitConflict("GitHub 未接受创建请求，请核对权限、目标分支与已有 PR。")
+                if response.status_code != 201:
+                    raise ValueError()
+                data = bytearray()
+                for part in response.iter_bytes(65536):
+                    data.extend(part)
+                    if len(data) > MAX_RESPONSE:
+                        raise ValueError()
+                pr = json.loads(data)
+                source = pr["head"]
+                if (pr["draft"] is not True or pr["base"]["ref"] != request.base or source["sha"] != head
+                        or source["ref"] != branch or source["repo"]["full_name"].casefold() != repo.casefold()):
+                    raise ValueError()
+                return {"number": _number(pr["number"]), "head": head}
+    except GitConflict:
+        raise
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise GitConflict("无法核实创建结果，请先在 GitHub 查看已有 PR，避免重复提交。") from None

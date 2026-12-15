@@ -775,9 +775,10 @@ export async function listWorkspaceTargets(
   backendUrl: string,
   workspaceId: string,
   fetcher: Fetcher = fetch,
+  includeProjects = false,
 ): Promise<TargetProject[]> {
   const response = await controlledRequest(fetcher,
-    apiUrl(backendUrl, `/workspaces/${workspaceId}/targets`),
+    apiUrl(backendUrl, `/workspaces/${workspaceId}/targets${includeProjects ? "?includeProjects=true" : ""}`),
     {
       cache: "no-store",
     },

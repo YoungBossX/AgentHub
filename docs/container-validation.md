@@ -12,7 +12,8 @@ demo-api5、Node控制3、根检查和专项strict通过。首次全量3项临�
 该能力已随 `0d5a5a2` 集成至 `dev`，原 `codex/container-validation` 为历史实施分支，
 当前操作无需该分支。默认验证后端仍为 native，三个 Adapter 没有获得 Docker 访问权限。
 以上数字属于原容器专项版本；当前完整回归与提交状态见 [项目状态](project-state.md#当前快照)。
-本轮没有重新运行真实 Docker 资格，也未触发远程手动容器 Actions。
+2026-12-15 的 V1 已按当前依赖锁重新准备本机镜像，完整复测 18 项通过，见[补测记录](../openspec/changes/agenthub-session-read-path/verification.md#docker-补测)。
+旧前端镜像与当前输入指纹不同，不能复用旧回执启动验证。未触发远程手动容器 Actions。
 
 ## 操作员准备
 
@@ -62,14 +63,15 @@ Node 22.23.2 / Python 3.12.15 的 linux/amd64 manifest 与 Python wheel 哈希�
 按真实准备回执设置服务器环境变量：
 
 ```powershell
-$receipt = Get-Content E:/Docker/AgentHub/images-20261019-07/images.json -Raw | ConvertFrom-Json
+$receipt = Get-Content E:/Docker/AgentHub/images-20261215-01/images.json -Raw | ConvertFrom-Json
 $env:AGENTHUB_VALIDATION_FRONTEND_IMAGE_ID = $receipt.profiles.'vite-build-smoke-v1'.imageId
 $env:AGENTHUB_VALIDATION_BACKEND_IMAGE_ID = $receipt.profiles.'fastapi-contract-v1'.imageId
 pnpm sandbox:doctor
 pnpm sandbox:verify
 ```
 
-上例使用本机已完成的准备回执；其他机器必须使用其实际准备目录，不能照搬镜像 ID。
+上例使用本机已完成的准备回执。已有匹配的镜像时可直接设置前文的临时目录和本机 context，再读取回执并执行检查。
+重新准备或在其他机器运行时，将示例路径改为该次准备目录中的 `images.json`，不能照搬镜像 ID。
 doctor 只读检查元数据，`metadata_ready` 不等于隔离测试通过，
 `runtimeIsolationVerified` 始终 false。verify 使用新外部 SQLite/JUnit 目录；
 环境或镜像缺失必须失败。默认测试会明确跳过 real-container 用例，不可据此宣称通过。

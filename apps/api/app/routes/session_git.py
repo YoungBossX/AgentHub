@@ -41,12 +41,24 @@ class CommitMessageRequest(BaseModel):
     confirm: bool
 
 
-class GitHubQuery(BaseModel):
+class GitHubDestination(BaseModel):
     model_config = ConfigDict(extra="forbid")
     remote: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
     repository: str = Field(min_length=3, max_length=146)
     revision: str = Field(pattern=r"^[a-f0-9]{64}$")
     confirm: bool = Field(strict=True)
+
+
+class GitHubQuery(GitHubDestination):
+    runId: int | None = Field(default=None, strict=True, ge=1, le=2**53-1)
+
+
+class PullRequest(GitHubDestination):
+    action: Literal["preview", "create"]
+    base: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,99}$")
+    title: str = Field(min_length=1, max_length=140)
+    description: str = Field(min_length=1, max_length=4000)
+    ticket: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class Resolution(BaseModel):
@@ -76,9 +88,13 @@ def _call(session_id, db, worktrees, request=None):
             raise HTTPException(status_code=404, detail="找不到会话。")
         if not request:
             snapshot, root, _, _ = session_git.inspect(session, worktrees)
-            return {**snapshot, "remotes": session_remote.destinations(root)}
+            return {**snapshot, "remotes": {} if snapshot.get("project") else session_remote.destinations(root)}
+        if session.session_type == "project" and not isinstance(request, GitAction):
+            raise session_git.GitConflict("独立项目支持本地分支与补丁导出。")
         if isinstance(request, CommitMessageRequest):
             return session_commit_message.suggest(db, session, worktrees, request)
+        if isinstance(request, PullRequest):
+            return session_github.draft_pull(db, session, worktrees, request)
         if isinstance(request, GitHubQuery):
             return session_github.activity(db, session, worktrees, request)
         if isinstance(request, MergeAction):
@@ -129,6 +145,13 @@ def remote(session_id: str, request: RemoteAction, response: Response, db: DbSes
 @router.post("/merge")
 def merge(session_id: str, request: MergeAction, response: Response, db: DbSession = Depends(get_db),
           worktrees: WorktreeService = Depends(get_worktree_service)):
+    response.headers["Cache-Control"] = "no-store"
+    return _call(session_id, db, worktrees, request)
+
+
+@router.post("/github/pulls")
+def draft_pull(session_id: str, request: PullRequest, response: Response, db: DbSession = Depends(get_db),
+               worktrees: WorktreeService = Depends(get_worktree_service)):
     response.headers["Cache-Control"] = "no-store"
     return _call(session_id, db, worktrees, request)
 

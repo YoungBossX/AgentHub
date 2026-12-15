@@ -16,6 +16,22 @@
     for (let i = 0; i < data.length; i += 32768) bridge.input(data.slice(i, i + 32768));
   });
   document.getElementById("clear").onclick = () => { terminal.clear(); terminal.focus(); };
+  bridge.onTabs((count, active) => {
+    document.getElementById("panel").hidden = false;
+    const tabs = document.getElementById("tabs");
+    tabs.replaceChildren();
+    for (let i = 0; i < count; i++) {
+      const tab = document.createElement("button");
+      tab.textContent = "终端 " + (i + 1);
+      tab.setAttribute("aria-pressed", String(i === active));
+      tab.onclick = () => bridge.panel(i);
+      tabs.append(tab);
+    }
+    requestAnimationFrame(() => { fit.fit(); terminal.focus(); });
+  });
+  for (const action of ["new", "hide", "close"]) {
+    document.getElementById(action).onclick = () => bridge.panel(action);
+  }
   bridge.onOpen(cwd => {
     const label = document.getElementById("path");
     label.textContent = label.title = cwd;

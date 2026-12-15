@@ -18,6 +18,21 @@ function mount(data = snapshot, archived = false) {
   return request
 }
 
+it("offers offline export instead of remote commands in managed projects", async () => {
+  const data = { ...snapshot, project: { base: "def", source: "abcdef0123456789" }, remotes: { origin: "test" } }
+  const request = mount(data)
+  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "导出已提交补丁" }))
+    await waitFor(() => expect(download).toHaveBeenCalledOnce())
+    expect(request).toHaveBeenCalledWith("http://localhost:8000/sessions/s/project-patch",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ head: "abc" }) }))
+    expect(screen.queryByText("推送到远程")).toBeNull()
+  } finally {
+    download.mockRestore()
+  }
+})
+
 it("separates staged content and sends only the reviewed revision after confirmation", async () => {
   const request = mount()
   expect(await screen.findByText("+first")).toBeTruthy()

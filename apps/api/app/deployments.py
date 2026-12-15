@@ -5,11 +5,13 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
 from typing import Iterable, Optional
 
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
+from app.artifact_rows import task_artifact_rows
 from app.artifact_versions import record_artifact_version
 from app.events import append_task_run_event
 from app.models import (
@@ -102,8 +104,9 @@ class CommandResult:
     stderr: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class StagingServerProcess:
+    # Ownership is by launch identity, never by a possibly recycled PID.
     pid: int
     url: str
     command: str
@@ -127,6 +130,17 @@ class SubprocessCommandRunner:
 
 
 class StaticDirectoryServer:
+    def __init__(self) -> None:
+        self._children: dict[StagingServerProcess, subprocess.Popen] = {}
+        self._lock = RLock()
+        self._closed = False
+
+    def startup(self) -> None:
+        with self._lock:
+            if self._closed and self._children:
+                raise DeployError("Previous staging server cleanup is incomplete.")
+            self._closed = False
+
     def start(self, output_dir: Path, port: int) -> StagingServerProcess:
         command = [
             sys.executable,
@@ -138,18 +152,54 @@ class StaticDirectoryServer:
             "--directory",
             str(output_dir),
         ]
-        process = subprocess.Popen(
-            command,
-            env=project_process_env(),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-        return StagingServerProcess(
-            pid=process.pid,
-            url=f"http://127.0.0.1:{port}",
-            command=" ".join(command),
-        )
+        with self._lock:
+            if self._closed:
+                raise DeployError("Staging server is shutting down.")
+            process = subprocess.Popen(
+                command,
+                env=project_process_env(),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                text=True,
+            )
+            server = StagingServerProcess(
+                pid=process.pid,
+                url=f"http://127.0.0.1:{port}",
+                command=" ".join(command),
+            )
+            self._children[server] = process
+            return server
+
+    def is_running(self, server: StagingServerProcess) -> bool:
+        with self._lock:
+            process = self._children.get(server)
+            return process is not None and process.poll() is None
+
+    def stop(self, server: StagingServerProcess) -> None:
+        with self._lock:
+            process = self._children.get(server)
+            if process is None:
+                return
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=2)
+            del self._children[server]
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            for server in list(self._children):
+                try:
+                    self.stop(server)
+                except (OSError, subprocess.SubprocessError):
+                    # Retain failed handles for a later cleanup attempt.
+                    continue
+            if self._children:
+                raise DeployError(f"Could not stop {len(self._children)} owned staging server(s).")
 
 
 class MockDeployProvider:
@@ -357,7 +407,12 @@ class LocalStagingDeployProvider:
         port = int(self.port_allocator())
         server = self.static_server.start(output_dir, port)
         logs.append(f"Serving {output_dir} at {server.url}.")
-        healthy = self._wait_until_healthy(server.url)
+        healthy = False
+        try:
+            healthy = self._wait_until_healthy(server)
+        finally:
+            if not healthy and isinstance(self.static_server, StaticDirectoryServer):
+                self.static_server.stop(server)
         if not healthy:
             return DeployProviderResult(
                 provider_id=self.provider_id,
@@ -396,11 +451,14 @@ class LocalStagingDeployProvider:
             environment="staging",
         )
 
-    def _wait_until_healthy(self, url: str) -> bool:
+    def _wait_until_healthy(self, server: StagingServerProcess) -> bool:
         attempts = max(1, self.health_attempts)
+        managed = isinstance(self.static_server, StaticDirectoryServer)
         for index in range(attempts):
-            if self.health_checker.is_healthy(url):
-                return True
+            if managed and not self.static_server.is_running(server):
+                return False
+            if self.health_checker.is_healthy(server.url):
+                return not managed or self.static_server.is_running(server)
             if index < attempts - 1:
                 time.sleep(self.health_interval_seconds)
         return False
@@ -435,6 +493,17 @@ class DeployService:
         self._providers = {
             str(provider.provider_id): provider for provider in configured_providers
         }
+        local = self._providers.get("local_staging")
+        server = local.static_server if isinstance(local, LocalStagingDeployProvider) else None
+        self._static_server = server if isinstance(server, StaticDirectoryServer) else None
+
+    def startup(self) -> None:
+        if self._static_server is not None:
+            self._static_server.startup()
+
+    def shutdown(self) -> None:
+        if self._static_server is not None:
+            self._static_server.close()
 
     def create_deployment(
         self,
@@ -614,19 +683,8 @@ class DeployService:
         db: DbSession,
         task_run_id: str,
     ) -> list[StoredDeploymentArtifact]:
-        artifacts = db.exec(
-            select(Artifact)
-            .where(Artifact.task_run_id == task_run_id, Artifact.artifact_type == "deployment")
-            .order_by(Artifact.created_at, Artifact.id)
-        ).all()
-        deployments: list[StoredDeploymentArtifact] = []
-        for artifact in artifacts:
-            deployment = db.exec(
-                select(Deployment).where(Deployment.artifact_id == artifact.id)
-            ).first()
-            if deployment is not None:
-                deployments.append(_to_stored_deployment(artifact, deployment))
-        return deployments
+        return [_to_stored_deployment(artifact, deployment)
+                for artifact, deployment in task_artifact_rows(db, task_run_id, "deployment", Deployment)]
 
 
 def _load_deploy_context(

@@ -25,9 +25,20 @@ lock = threading.Lock()
 grants = {}
 
 
+def _permitted(db, session):
+    if session.session_type == "project":
+        from app.managed_projects import project_target
+        try:
+            project_target(db, session)
+        except ValueError:
+            return False
+        return True
+    return session.session_type == "demo"
+
+
 def require_session(db, sid):
     session = db.get(Session, sid)
-    if not session or session.archived_at or session.session_type != "demo" or sid not in options().mobile:
+    if not session or session.archived_at or sid not in options().mobile or not _permitted(db, session):
         raise HTTPException(403)
     return session
 
@@ -35,7 +46,7 @@ def require_session(db, sid):
 @router.get("")
 def available(db=Depends(get_db)):
     return [{"id": row.id, "title": row.title} for row in db.exec(select(Session).where(
-        Session.id.in_(options().mobile), Session.session_type == "demo", Session.archived_at.is_(None)))]
+        Session.id.in_(options().mobile), Session.archived_at.is_(None))) if _permitted(db, row)]
 
 
 def digest(value):
@@ -82,10 +93,11 @@ def revision(run, approval):
     return digest(f"{run.id}/{run.updated_at}/{run.state}/{approval}")
 
 
-def progress(db, session, limit=12):
-    rows = db.exec(select(Task, TaskRun).outerjoin(TaskRun, TaskRun.task_id == Task.id)
-                   .where(Task.session_id == session.id)
-                   .order_by(func.coalesce(TaskRun.updated_at, Task.updated_at).desc(), Task.id).limit(limit)).all()
+def progress(db, session, limit=12, *, message=None):
+    query = select(Task, TaskRun).outerjoin(TaskRun, TaskRun.task_id == Task.id).where(Task.session_id == session.id)
+    if message:
+        query = query.where(Task.created_by_message_id == message)
+    rows = db.exec(query.order_by(func.coalesce(TaskRun.updated_at, Task.updated_at).desc(), Task.id).limit(limit)).all()
     items = []
     for task, run in rows:
         patch, approval = "", None

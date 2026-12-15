@@ -21,7 +21,8 @@ from app.models import AgentProfileDraft, WorkspaceSkill
 from app.operations import Name, Strict, ledger, options
 from app.routes.agent_settings import create_custom_agent
 from app.routes.skills import SkillSaveRequest, require_workspace, write_skill
-from app.session_files import CREDENTIAL, _sensitive
+from app.session_files import CREDENTIAL, PRIVATE as PRIVATE_FILE, _sensitive
+from app.session_git import PRIVATE as PRIVATE_GIT_PATH
 from app.validation_process import start_process, stop_process
 
 router = APIRouter(prefix="/operator")
@@ -87,7 +88,7 @@ def invoke(argv, env, text, timeout):
             thread.join(timeout)
             if thread.is_alive() or not output or len(output[0]) > 32768 or process.wait(timeout=2):
                 raise ValueError()
-            return output[0].decode().strip()
+            return output[0].decode()
         finally:
             stop_process(process)
             thread.join(2)
@@ -103,12 +104,14 @@ def reserve(account, limit):
             raise HTTPException(429, "该账号今日调用次数已用完")
 
 
-def consult(name, account, text):
+def consult(name, account, text, *, coding=False):
     checked(text)
     config = options()
     bot, identity = config.analysts.get(name), config.accounts.get(account)
     if not bot or not identity or account not in bot.accounts:
         raise HTTPException(404, "未配置该分析 Bot 或账号")
+    if coding and (bot.host or not bot.allowCode):
+        raise HTTPException(403, "未授权该工具在本机生成代码草稿")
     try:
         if bot.host:
             from app.remote import exchange
@@ -119,6 +122,13 @@ def consult(name, account, text):
         if not exe.is_absolute() or not exe.is_file() or exe.suffix.lower() in (".bat", ".cmd", ".ps1"):
             raise ValueError()
         args = PRESETS[bot.provider] if bot.args is None else bot.args
+        if "{model}" in args:
+            if not bot.model:
+                raise HTTPException(400, "程序参数要求配置模型名称")
+            args = [bot.model if arg == "{model}" else arg for arg in args]
+        if coding and bot.args is None:
+            args = ["Return complete replacement code from stdin only. Do not use tools or markdown."
+                    if a.startswith("Analyze ") else a for a in args]
         env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "LANG") if k in os.environ}
         env["PATH"] = str(exe.parent) + os.pathsep + os.defpath
         secret = ""
@@ -129,9 +139,23 @@ def consult(name, account, text):
             env[identity.variable] = secret
         reserve(account, identity.daily)
         result = invoke([str(exe), *args], env, text, bot.timeout)
-        if not result or (secret and secret in result):
+        if not result.strip() or (secret and secret in result):
             raise ValueError()
-        return checked(result)
+        if coding:
+            answer = (CodeAnswer.model_validate_json(result) if bot.codeFormat == "json"
+                      else CodeAnswer(code=result))
+            if not answer.code.strip() or (secret and secret in answer.code):
+                raise ValueError()
+            checked(answer.code)
+            if answer.usage:
+                with ledger() as conn:
+                    conn.execute("""INSERT INTO code_usage VALUES(?,?,1,?,?)
+                        ON CONFLICT(day,account) DO UPDATE SET samples=samples+1,
+                        inputs=inputs+excluded.inputs, outputs=outputs+excluded.outputs""",
+                                 (date.today().isoformat(), account, answer.usage.inputTokens,
+                                  answer.usage.outputTokens))
+            return answer
+        return checked(result.strip())
     except HTTPException:
         raise
     except Exception:
@@ -143,6 +167,40 @@ class Query(Strict):
     text: str = Field(min_length=1, max_length=6000)
 
 
+class CodeUsage(Strict):
+    inputTokens: int = Field(ge=0, le=100000000)
+    outputTokens: int = Field(ge=0, le=100000000)
+
+
+class CodeAnswer(Strict):
+    code: str = Field(min_length=1, max_length=32768)
+    usage: CodeUsage | None = None
+
+
+class CodeQuery(Strict):
+    account: Name
+    path: str = Field(min_length=1, max_length=300)
+    instruction: str = Field(min_length=1, max_length=2000)
+    source: str = Field(max_length=24000)
+    confirm: bool
+
+
+@router.post("/analysts/{name}/code")
+def propose_code(name: str, request: CodeQuery):
+    from app.user_patch import UserPatchError, validate_path
+    try:
+        validate_path(request.path)
+    except UserPatchError:
+        raise HTTPException(403, "该路径不允许生成代码") from None
+    if PRIVATE_FILE.search(request.path) or PRIVATE_GIT_PATH.search(request.path):
+        raise HTTPException(403, "该路径不允许生成代码")
+    if not request.confirm or not request.instruction.strip():
+        raise HTTPException(403, "需确认发送当前代码和要求")
+    fields = checked(request.model_dump(include={"path", "source", "instruction"}))
+    fields["task"] = "Return the complete updated file only. Do not use tools."
+    return consult(name, request.account, json.dumps(fields, ensure_ascii=False), coding=True)
+
+
 @router.post("/analysts/{name}")
 def ask(name: str, request: Query):
     return {"result": consult(name, request.account, request.text)}
@@ -152,11 +210,16 @@ def ask(name: str, request: Query):
 def registry():
     config = options()
     used = {}
+    reported = {}
     if config.accounts:
         with ledger() as conn:
             used = dict(conn.execute("SELECT account,calls FROM usage WHERE day=?", (date.today().isoformat(),)))
+            reported = {a: dict(samples=n, inputTokens=i, outputTokens=o) for a, n, i, o in conn.execute(
+                "SELECT account,samples,inputs,outputs FROM code_usage WHERE day=?", (date.today().isoformat(),))}
     return {"analysts": [{"name": name, "provider": bot.provider, "host": bot.host,
-                           "accounts": [{"name": a, "used": used.get(a, 0), "limit": config.accounts[a].daily}
+                           "coding": bot.allowCode and not bot.host, "model": bot.model,
+                           "accounts": [{"name": a, "used": used.get(a, 0), "limit": config.accounts[a].daily,
+                                         **({"reported": reported[a]} if a in reported else {})}
                                         for a in bot.accounts if a in config.accounts]}
                           for name, bot in config.analysts.items()],
             "servers": [{"name": k, "tools": v.tools} for k, v in config.servers.items()]}

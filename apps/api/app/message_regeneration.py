@@ -22,11 +22,21 @@ def metadata(message: Message) -> dict:
         return {}
 
 
+def attachment_sources(db: DbSession, session_id: str, messages: list[Message]) -> dict[str, str]:
+    """Validate lineage in this Session, even when the original is outside the page."""
+    requested = {m.id: metadata(m).get("attachmentSourceMessageId") for m in messages}
+    candidates = list({v for v in requested.values() if isinstance(v, str)})
+    valid = set()
+    for start in range(0, len(candidates), 500):
+        valid.update(db.exec(select(Message.id).where(
+            Message.session_id == session_id, Message.sender_type == "user",
+            Message.id.in_(candidates[start:start + 500]),
+        )))
+    return {mid: ref if isinstance(ref, str) and ref in valid else mid for mid, ref in requested.items()}
+
+
 def attachment_source(db: DbSession, message: Message) -> str:
-    source_id = metadata(message).get("attachmentSourceMessageId")
-    source = db.exec(select(Message.id).where(Message.id == source_id, Message.session_id == message.session_id,
-        Message.sender_type == "user")).first() if isinstance(source_id, str) else None
-    return source or message.id
+    return attachment_sources(db, message.session_id, [message])[message.id]
 
 
 def source_request(db: DbSession, message: Message, messages: dict | None = None) -> Message | None:

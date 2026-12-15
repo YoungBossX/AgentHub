@@ -107,6 +107,21 @@ describe("DAG summary", () => {
   })
 })
 
+it("counts delegated writes separately from consultations and pending answers", () => {
+  const tasks = ["a", "b", "delegate", "ask"].map(id => task(id))
+  const parallel = { writers: ["a", "b"], joinId: "b" }
+  for (const t of tasks) {
+    t.createdByMessageId = "g"
+    t.planJson = { parallelGroup: "g", groupAssignment: { parallel }, workerPurpose: t.id, parallelRootId: "a" }
+    t.taskRuns = [run(t.id, null, null)]
+  }
+  tasks[0].taskRuns[0].state = "interrupted"
+  tasks[0].taskRuns[0].errorCode = "WORKER_WAITING"
+  render(<DagSummary tasks={tasks} />)
+  expect(screen.getByText("并行开发 · 2/3 分支完成")).toBeTruthy()
+  expect(screen.getByText("等待答复或委派结果")).toBeTruthy()
+})
+
 it("ties conflict rework to the selected branch, prior run and conflict", async () => {
   const tasks = [task("a"), task("b")]
   const parallel = { writers: ["a", "b"], joinId: "b" }

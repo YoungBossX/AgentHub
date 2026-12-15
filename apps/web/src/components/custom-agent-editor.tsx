@@ -110,6 +110,7 @@ export function CustomAgentEditor({ backendUrl, workspaceId, targets, editing, i
           <label className="flex items-center gap-2 text-xs" key={target.targetId}>
             <input type="checkbox" checked={draft.supportedTargets.includes(target.targetId)}
               onChange={event => chooseTarget(target.targetId, event.target.checked)} />{target.name}
+            {target.targetId.startsWith("external-session-") && <span>独立会话 · {target.targetId.slice(17, 25)}</span>}
           </label>)}</div>
         {!allowedTargets.length && <p className="text-xs text-[var(--muted-foreground)]">没有兼容的已注册目标。</p>}
         {canWrite && <p className="text-xs text-[var(--muted-foreground)]">可同时授权前端和后端项目。发送时在消息开头 @ 此 Bot，即可选择本次目标。</p>}

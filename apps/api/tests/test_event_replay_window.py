@@ -112,3 +112,142 @@ def test_window_handles_ties_bounds_and_multiple_runs(replay_db):
     assert list_session_events(db, selected, after=cursor(rows[5]), through=through, limit=10) == []
     with pytest.raises(ValueError, match="positive"):
         list_session_events(db, selected, after=through, through=through, limit=0)
+
+
+@pytest.mark.parametrize("latest", [True, False])
+def test_session_edges_use_time_index(replay_db, latest):
+    from app.events import latest_session_event_cursor
+
+    db, ((selected, runs), (_, others)) = replay_db
+    rows = [event_row(i, others[0] if i % 5 == 0 else runs[i % 2]) for i in range(5001)]
+    insert_events(db, rows)
+    driver = db.connection().connection.driver_connection
+    # Abort if the lookup walks the full history. No timing-dependent assertions.
+    driver.set_progress_handler(lambda: 1, 25000)
+    try:
+        if latest:
+            assert latest_session_event_cursor(db, selected) == cursor(rows[-2])
+        else:
+            page = list_session_events(db, selected, through=cursor(rows[-2]), limit=100)
+            assert [e.id for e in page] == [r["id"] for r in rows[:125] if r["task_run_id"] in runs]
+    finally:
+        driver.set_progress_handler(None, 0)
+
+
+def test_latest_cursor_falls_back_across_foreign_burst_and_ties(replay_db):
+    from app.events import latest_session_event_cursor
+
+    db, ((selected, runs), (_, others)) = replay_db
+    assert latest_session_event_cursor(db, selected) is None
+    rows = [event_row(i, others[0] if i > 1 else runs[i], timestamp_index=0) for i in range(200)]
+    insert_events(db, rows[::-1])
+    assert latest_session_event_cursor(db, selected) == cursor(rows[1])
+
+
+def test_peer_burst_does_not_resort_entire_session(replay_db):
+    from app.events import latest_session_event_cursor
+
+    db, ((selected, runs), (_, peers)) = replay_db
+    rows = [event_row(i, runs[i % 2] if i < 19000 else peers[0]) for i in range(20000)]
+    insert_events(db, rows)
+    driver = db.connection().connection.driver_connection
+    driver.set_progress_handler(lambda: 1, 110000)
+    try:
+        assert latest_session_event_cursor(db, selected) == cursor(rows[18999])
+    finally:
+        driver.set_progress_handler(None, 0)
+
+
+def test_cold_session_outside_probe_keeps_tied_cursor(replay_db):
+    from app.events import latest_session_event_cursor
+
+    db, ((selected, runs), (_, peers)) = replay_db
+    rows = [event_row(i, runs[i % 2] if i < 1500 else peers[0], max(i, 1499)) for i in range(20000)]
+    insert_events(db, rows[::-1])
+    assert latest_session_event_cursor(db, selected) == cursor(rows[1499])
+
+
+@pytest.mark.parametrize("kind", ["diff", "review", "deployment", "preview"])
+def test_task_artifact_lists_read_details_together_and_preserve_scope(replay_db, kind):
+    from app.deployments import DeployService
+    from app.diffs import list_task_run_diffs
+    from app.models import Artifact, Deployment, Diff, Preview, Review
+    from app.previews import PreviewService
+    from app.reviews import list_task_run_reviews
+
+    db, ((_, runs), (_, peers)) = replay_db
+    readers = {"diff": list_task_run_diffs, "review": list_task_run_reviews,
+               "preview": PreviewService().list_task_run_previews,
+               "deployment": DeployService().list_task_run_deployments}
+    for i in reversed(range(8)):
+        db.add(Artifact(id=f"a{i}", task_run_id=peers[0] if i == 7 else runs[0],
+                        artifact_type=kind, title=kind, status="ready", created_at=START))
+    db.flush()
+    # Missing a6 and repeated a0 must not add cards. Keep the original first detail.
+    for i in [0, 1, 2, 3, 4, 5, 7, 8]:
+        keys = dict(id=f"d{i}", artifact_id=f"a{i % 8}")
+        details = {
+            "diff": Diff(**keys, base_ref="a", head_ref="b", patch_text="test"),
+            "review": Review(**keys, reviewed_diff_artifact_id="a1", adapter_type="scripted_mock",
+                             status="passed", risk_level="low", summary="test"),
+            "preview": Preview(**keys, port=4330, url="http://127.0.0.1:4330", command="vite",
+                               health_status="stopped"),
+            "deployment": Deployment(**keys, provider="mock", environment="test", status="ready"),
+        }
+        db.add(details[kind])
+    db.commit()
+    driver = db.connection().connection.driver_connection
+    statements = []
+    driver.set_trace_callback(statements.append)
+    try:
+        results = readers[kind](db, runs[0])
+    finally:
+        driver.set_trace_callback(None)
+    assert [item.id for item in results] == [f"d{i}" for i in range(6)]
+    assert len(statements) == 1
+
+
+def test_idle_event_stream_releases_pool_connection(replay_db):
+    import asyncio
+    from app.routes.session_events import stream_session_events
+
+    db, ((sid, _), _) = replay_db
+    pool = db.get_bind().pool
+
+    async def check():
+        response = await stream_session_events(sid, after=None, last_event_id=None, stream=True, db=db)
+        try:
+            assert pool.checkedout() == 0
+        finally:
+            await response.body_iterator.aclose()
+
+    asyncio.run(check())
+
+
+def test_artifact_versions_use_constant_queries_and_keep_session_scope(replay_db):
+    from app.artifact_workbench import list_session_artifact_workbench
+    from app.models import Artifact, ArtifactVersion
+
+    db, ((sid, runs), (_, others)) = replay_db
+    for i in range(22):
+        db.add(Artifact(id=f"a{i:02}", task_run_id=others[0] if i == 21 else runs[i % 2],
+                        artifact_type="user_code_edit" if i == 20 else "review",
+                        title="artifact", status="ready", created_at=START))
+    db.flush()
+    for i in range(1, 22):
+        for v in [2, 1]:
+            db.add(ArtifactVersion(artifact_id=f"a{i:02}", version=v, content_md=f"{i}/{v}",
+                                   changed_files_json='["app.ts",3]' if v == 1 else "invalid"))
+    db.commit()
+    driver = db.connection().connection.driver_connection
+    queries = []
+    driver.set_trace_callback(queries.append)
+    try:
+        items = list_session_artifact_workbench(db, sid)
+    finally:
+        driver.set_trace_callback(None)
+    assert [a.artifact_id for a in items] == [f"a{i:02}" for i in range(20)]
+    assert items[0].versions == []
+    for i, item in enumerate(items[1:], 1):
+        assert [(v.content_md, v.changed_files) for v in item.versions] == [(f"{i}/1", ["app.ts"]), (f"{i}/2", [])]
+    assert len(queries) <= 2

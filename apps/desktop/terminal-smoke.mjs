@@ -28,16 +28,28 @@ async function until(check, label) {
     if (result) return result;
     await delay(100);
   }
+  for (const w of BrowserWindow.getAllWindows()) {
+    for (const wc of [w.webContents, ...w.contentView.children.map(v => v.webContents)]) {
+      if (!wc.isDestroyed()) console.error(label, await wc.executeJavaScript(`[
+        document.visibilityState, document.hasFocus(), document.activeElement?.tagName,
+        document.querySelector("#status")?.textContent, document.querySelector(".xterm-rows")?.childElementCount,
+        document.querySelector(".xterm-rows")?.textContent.trim().length
+      ]`));
+    }
+  }
   throw new Error("Timeout: " + label);
 }
 async function main() {
-  const owner = new BrowserWindow({ show: false });
+  const owner = new BrowserWindow({ show: true });
+  await owner.loadURL("about:blank");
   owner.webContents.session.webRequest.onBeforeRequest({ urls: [origin + "/*"] }, (_r, cb) => cb({ cancel: true }));
   const nodeExecutable = execFileSync("node.exe", ["-p", "process.execPath"], { encoding: "utf8", windowsHide: true }).trim();
   const menu = createTerminalMenu(owner, { workspace, launchIdentity, apiUrl, origin, nodeExecutable });
+  assert.ok(menu.submenu.some(item => item.id === "dock-new"), "dock launch available");
   const open = menu.submenu[0].click;
   // Only the window selection and user confirmation are simulated.
-  owner.webContents.getURL = () => origin + "/?session=" + sessionId;
+  let selected = sessionId;
+  owner.webContents.getURL = () => origin + "/?session=" + selected;
   let choice = 0;
   dialog.showMessageBox = async (_owner, options) => {
     assert.equal(options.type, "warning", options.detail);
@@ -56,11 +68,11 @@ async function main() {
       if (details.level === "error") console.error(details.message.slice(0, 140));
     });
     await until(() => child.isVisible(), "visible");
-    const read = () => wc.executeJavaScript('document.querySelector(".xterm-rows")?.innerText || ""');
+    const read = () => wc.executeJavaScript('document.querySelector(".xterm-rows")?.textContent || ""');
     const status = () => wc.executeJavaScript('document.getElementById("status").textContent');
     await until(async () => {
       if ((await status()).includes("不可用")) throw new Error("PTY startup failed");
-      return (await read()).includes("PS ");
+      return /PS\s/.test(await read());
     }, "PowerShell prompt");
     assert.equal(await wc.executeJavaScript('document.querySelector("#path").textContent'), cwd);
     assert.equal(await wc.executeJavaScript('typeof require + ":" + typeof process'), "undefined:undefined");
@@ -82,7 +94,7 @@ async function main() {
   first.child.setSize(620, 380);
   await delay(350);
   await first.type('Write-Output ("WIDTH_" + $Host.UI.RawUI.WindowSize.Width)');
-  await until(async () => /WIDTH_[3-8]\d\b/.test(await first.read()), "resize");
+  await until(async () => /WIDTH_[3-8]\d(?!\d)/.test(await first.read()), "resize");
   await first.type("Start-Sleep -Seconds 25");
   await delay(350);
   first.child.webContents.sendInputEvent({ type: "keyDown", modifiers: ["control"], keyCode: "C" });
@@ -102,10 +114,51 @@ async function main() {
   const second = await launch();
   second.child.close();
   await waitForCleanup(second);
+  const dock = menu.submenu.find(item => item.id === "dock-new");
+  assert.ok(dock, "dock launch available");
+  const toggle = menu.submenu.find(item => item.id === "dock-toggle");
+  async function openDock() {
+    await dock.click();
+    const view = owner.contentView.children.at(-1);
+    const wc = view.webContents;
+    await until(() => view.getVisible(), "panel visible");
+    wc.focus();
+    await until(async () => /PS\s/.test(await wc.executeJavaScript('document.querySelector(".xterm-rows")?.textContent || ""')), "dock prompt");
+    await wc.insertText('Write-Output ("DOCK_" + $PID)');
+    wc.sendInputEvent({ type: "keyDown", keyCode: "Enter" });
+    wc.sendInputEvent({ type: "keyUp", keyCode: "Enter" });
+    const pid = await until(async () => {
+      const match = (await wc.executeJavaScript('document.querySelector(".xterm-rows")?.innerText || ""')).match(/DOCK_(\d+)/);
+      return match && Number(match[1]);
+    }, "docked PTY");
+    return { view, pid, wc };
+  }
+  owner.show();
+  const a = await openDock();
+  const b = await openDock();
+  assert.notEqual(a.pid, b.pid);
+  assert.equal(await owner.webContents.executeJavaScript('typeof window.sessionTerminal'), "undefined");
+  assert.equal(await b.wc.executeJavaScript('document.querySelectorAll("#tabs button").length'), 2);
+  await b.wc.executeJavaScript('document.querySelector("#tabs button").click()');
+  await until(() => a.view.getVisible() && !b.view.getVisible(), "dock switch");
+  await toggle.click();
+  assert.equal(a.view.getVisible(), false);
+  await toggle.click();
+  await until(() => a.view.getVisible(), "dock restore");
+  selected = randomUUID();
+  await owner.webContents.executeJavaScript('location.hash = "another-session"');
+  await until(() => !a.view.getVisible() && !b.view.getVisible(), "hide on session change");
+  selected = sessionId;
+  await toggle.click();
+  await until(() => a.view.getVisible(), "dock session restore");
+  await a.wc.executeJavaScript('document.querySelector("#close").click()');
+  await waitForCleanup(a);
+  await until(() => b.view.getVisible(), "dock fallback");
   const third = await launch();
   owner.destroy();
   await waitForCleanup(third);
-  console.log("PASS: cancel, cwd, PTY input/output, focus, resize, Ctrl+C, exit 7, child/parent cleanup");
+  await waitForCleanup(b);
+  console.log("PASS: cancel, cwd, input/output, focus, resize, Ctrl+C, exit 7, dock switch/restore, cleanup");
 }
 
 app.on("window-all-closed", () => {});

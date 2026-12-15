@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowUp, Folder, FolderGit2, FolderOpen, FolderPlus, RefreshCw, Save, Terminal, X } from "lucide-react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import type {
@@ -13,6 +14,10 @@ import type {
 import { cn } from "@/lib/utils"
 
 type WorkspaceTargetSettingsProps = {
+  onImport: (target: TargetProject) => void
+  importing: boolean
+  scope: string
+  onScopeChange: (scope: string) => void
   backendTargetId: string
   busy: boolean
   frontendTargetId: string
@@ -46,6 +51,7 @@ type WorkspaceTargetSettingsProps = {
 }
 
 export function WorkspaceTargetSettings({
+  onImport, importing, scope, onScopeChange,
   backendTargetId,
   busy,
   frontendTargetId,
@@ -78,6 +84,11 @@ export function WorkspaceTargetSettings({
 }: WorkspaceTargetSettingsProps) {
   const frontendTargets = targets.filter((target) => target.type === "frontend")
   const backendTargets = targets.filter((target) => target.type === "backend")
+  const project = sessions.find(session => session.id === selectedSessionId)?.sessionType === "project"
+  const external = targets.filter(target => target.targetId.startsWith("external-"))
+  const [chosen, setChosen] = useState("")
+  const [confirmation, setConfirmation] = useState<TargetProject>()
+  const target = external.find(item => item.targetId === chosen) ?? external[0]
 
   return (
     <section className="rounded-lg border border-[var(--border)] bg-white p-5">
@@ -122,7 +133,9 @@ export function WorkspaceTargetSettings({
             </select>
           </label>
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {project ? <p className="mt-3 text-xs leading-5">
+            独立会话 · {selectedSessionId.slice(0, 8)} 的项目范围已固定。在助手设置中勾选此独立会话即可授权自定义 Bot。
+          </p> : <><div className="mt-3 grid gap-2 sm:grid-cols-2">
             <TargetSelect
               label="前端目标"
               onChange={onFrontendTargetChange}
@@ -146,7 +159,25 @@ export function WorkspaceTargetSettings({
               <Save aria-hidden="true" size={15} />
               保存目标
             </Button>
-          </div>
+          </div></>}
+          {target && <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3 text-xs">
+            <label className="block font-semibold">已登记的 Git 项目
+              <select value={target.targetId} disabled={importing} className="mt-1 w-full rounded border bg-white p-2"
+                onChange={event => { setChosen(event.target.value); setConfirmation(undefined) }}>
+                {external.map(item => <option value={item.targetId} key={item.targetId}>{item.name}</option>)}
+              </select>
+            </label>
+            <p className="break-all">{target.root} · {target.allowedPaths.join("、")}</p>
+            {confirmation === target ? <>
+              <p className="leading-5">仅复制当前提交中授权的普通文本，跳过受保护、敏感和超大文件。最多 256 个文件，共 8 MiB。未提交内容、历史和依赖不会复制。可从会话 Git 导出补丁，原目录保持不变。</p>
+              <div className="flex gap-2">
+                <Button type="button" disabled={importing} onClick={() => { setConfirmation(undefined); onImport(target) }}>确认导入</Button>
+                <Button type="button" variant="secondary" onClick={() => setConfirmation(undefined)}>取消</Button>
+              </div>
+            </> : <Button type="button" disabled={busy || importing} onClick={() => setConfirmation(target)}>
+              {importing ? "导入中…" : "创建独立会话"}
+            </Button>}
+          </div>}
         </div>
 
         <div className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3">
@@ -197,13 +228,15 @@ export function WorkspaceTargetSettings({
             </div>
           </label>
 
-          <p className="mt-2 rounded border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-600">
-            写入范围：当前文件夹下所有路径，受保护路径仍会被拒绝。
-          </p>
+          <label className="mt-2 block text-xs">注册范围（相对路径，逗号分隔）
+            <input className="mt-1 w-full rounded border bg-white p-2" value={scope}
+              placeholder="src, docs" onChange={event => onScopeChange(event.target.value)} />
+          </label>
+          <p className="mt-2 text-[11px] text-slate-600">* 表示当前文件夹下所有路径，受保护路径仍会被拒绝。</p>
 
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
-              disabled={!rootPath.trim() || !selectedSessionId || isProvisioning || busy}
+              disabled={!rootPath.trim() || !selectedSessionId || project || isProvisioning || busy}
               onClick={onProvisionNewProject}
               type="button"
             >
@@ -211,7 +244,7 @@ export function WorkspaceTargetSettings({
             </Button>
             <Button
               className="bg-white text-slate-700 hover:bg-slate-50"
-              disabled={!rootPath.trim() || isRegistering || busy}
+              disabled={!rootPath.trim() || !scope.trim() || isRegistering || busy}
               onClick={onRegister}
               type="button"
               variant="secondary"

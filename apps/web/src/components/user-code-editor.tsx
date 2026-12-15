@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { applyCodeEdit, listCodeEdits, loadCodeEditSource, prepareCodeEdit, type CodeEditOperation, type CodeEditSource } from "@/lib/api"
 import { LocalCodeEditor } from "./local-code-editor"
+import { CodingDraft } from "./coding-draft"
 import { useCodeQuote } from "./code-quote-context"
 import { codeEditStateLabel, useCodeEditContext } from "./user-code-edit-context"
 
@@ -91,6 +92,8 @@ function EditorSession({ backendUrl, sessionId, artifactId, paths, onChanged }: 
       {draft.source ? <><p className="break-all text-[var(--muted-foreground)]">编辑中：{draft.source.path} · 版本 {draft.source.sha256?.slice(0, 12) ?? "文件尚不存在"}</p>
         <LocalCodeEditor key={draft.source.path} value={draft.content} onChange={editContent} disabled={busy} path={draft.source.path}
           onQuote={quoteCode ? text => quoteCode({ artifactId, path: draft.source!.path, text }) : undefined} />
+        <CodingDraft key={draft.source.binding} base={backendUrl} path={draft.source.path} source={draft.content}
+          disabled={busy || path !== draft.source.path} onReplace={editContent} />
       </> : null}
     </> : <label className="block">统一 Diff 补丁<textarea aria-label="待应用补丁" spellCheck={false} disabled={busy} value={draft.patch}
       onChange={event => edit({ patch: event.target.value })} className="mt-1 h-64 w-full min-w-0 rounded border border-[var(--border)] bg-[var(--surface)] p-2 font-mono" /></label>}

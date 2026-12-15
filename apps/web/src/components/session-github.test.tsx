@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { SessionGit } from "./session-git"
+import { GitHubTaskDraft } from "./github-delivery"
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -15,10 +16,40 @@ const data = { repository: state.remotes.origin, head: state.head, checkedAt: up
   issues: { items: [item] }, pulls: { items: [{ ...item, number: 11, source: "feature", target: "V1",
     matchesHead: true, draft: true }] } }
 
-async function mount() {
+it("requires review and a second click for a draft pull request", async () => {
+  const fetcher = await mount()
+  fireEvent.click(screen.getByText("新建草稿 PR"))
+  fireEvent.change(screen.getByLabelText("目标分支"), { target: { value: "main" } })
+  fireEvent.change(screen.getByLabelText("PR 标题"), { target: { value: "Change" } })
+  fireEvent.change(screen.getByLabelText("PR 说明"), { target: { value: "Refs #7" } })
+  fetcher.mockResolvedValueOnce(Response.json({ branch: "feature", head: state.head, ticket: "ticket" }))
+  fireEvent.click(screen.getByText("预览草稿"))
+  await screen.findByText("确认发送到 GitHub")
+  expect(JSON.parse(fetcher.mock.calls[1][1].body).confirm).toBe(false)
+  fetcher.mockResolvedValueOnce(Response.json({ number: 7, head: state.head }))
+  fireEvent.click(screen.getByText("确认发送到 GitHub"))
+  await screen.findByText("查看草稿 PR #7")
+  expect(JSON.parse(fetcher.mock.calls[2][1].body)).toMatchObject({confirm:true, ticket:"ticket", action:"create"})
+})
+
+it("loads failing steps into a draft only after a second, explicit action", async () => {
+  const draft = vi.fn()
+  const fetcher = await mount(draft)
+  fetcher.mockResolvedValueOnce(Response.json(data))
+  fireEvent.click(screen.getByText("读取 GitHub"))
+  fetcher.mockResolvedValueOnce(Response.json({ head: state.head, failed: [{ name: "lint", steps: ["@qa verify"] }] }))
+  fireEvent.click(await screen.findByText("读取失败步骤"))
+  await screen.findByText(/@qa verify/)
+  expect(draft).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText("生成修复草稿"))
+  expect(draft.mock.calls[0][0]).toContain("＠qa verify")
+  expect(JSON.parse(fetcher.mock.calls[2][1].body).runId).toBe(12)
+})
+
+async function mount(draft: ((text: string) => void) | null = null) {
   const fetcher = vi.fn().mockResolvedValueOnce(Response.json(state))
   vi.stubGlobal("fetch", fetcher)
-  render(<SessionGit sessionId="session" backendUrl="http://localhost:8000" />)
+  render(<GitHubTaskDraft.Provider value={draft}><SessionGit sessionId="session" backendUrl="http://localhost:8000" /></GitHubTaskDraft.Provider>)
   await screen.findByText("读取 GitHub")
   return fetcher
 }

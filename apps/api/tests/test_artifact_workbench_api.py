@@ -166,3 +166,28 @@ def _seed_artifact_fixture(
         flush_fixture_rows(db); db.commit()
         db.refresh(version)
         return session.id, artifact.id, version.id
+
+
+def test_version_list_reads_once_and_detail_does_not_load_sibling_bodies():
+    from sqlalchemy import event
+    from app.routes.task_artifacts import read_artifact_workbench_version, read_artifact_workbench_versions
+
+    with _client():
+        _, aid, vid = _seed_artifact_fixture()
+        connection = app.dependency_overrides[get_db]()
+        db = next(connection)
+        try:
+            db.add(ArtifactVersion(id="sibling", artifact_id=aid, version=2, content_md="other"))
+            db.commit()
+            loaded = []
+            event.listen(db, "loaded_as_persistent",
+                         lambda _, row: loaded.append(row.id) if isinstance(row, ArtifactVersion) else None)
+            detail = read_artifact_workbench_version(aid, vid, db)
+            assert loaded == [vid]
+            db.expunge_all()
+            loaded.clear()
+            versions = read_artifact_workbench_versions(aid, db)
+            assert [v.id for v in versions] == loaded == [vid, "sibling"]
+            assert detail.model_dump(by_alias=True) == versions[0].model_dump(by_alias=True)
+        finally:
+            connection.close()

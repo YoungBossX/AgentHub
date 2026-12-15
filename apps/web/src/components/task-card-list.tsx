@@ -4,7 +4,7 @@ import { NativeSessionStatus } from "./native-session-status"
 import { GroupHistory, indexedGroups } from "./group-history"
 import { Disclosure } from "./disclosure"
 
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react"
 
 import { ArtifactMessageCards, type ArtifactContextIntent } from "./artifact-message-cards"
 export type { ArtifactContextIntent } from "./artifact-message-cards"
@@ -109,9 +109,17 @@ export function TaskCardList({
   const [diffsByRunId, setDiffsByRunId] = useState<Record<string, DiffArtifact[]>>({})
   const [previewsByRunId, setPreviewsByRunId] = useState<Record<string, PreviewArtifact[]>>({})
   const [reviewsByRunId, setReviewsByRunId] = useState<Record<string, ReviewArtifact[]>>({})
+  // Task snapshots also change for titles and metrics. Only run changes and
+  // the explicit artifact refresh version should invalidate these requests.
+  const runKey = useMemo(() => {
+    const runs = tasks.flatMap((task) =>
+      task.taskRuns.map((run) => [run.id, run.sessionId, run.state]),
+    )
+    return JSON.stringify(runs.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+  }, [tasks])
   const taskRunIds = useMemo(
-    () => tasks.flatMap((task) => task.taskRuns.map((taskRun) => taskRun.id)),
-    [tasks],
+    () => (JSON.parse(runKey) as string[][]).map(([id]) => id),
+    [runKey],
   )
   const artifactItems = useMemo(
     () =>
@@ -158,117 +166,40 @@ export function TaskCardList({
     [deploymentsByRunId, diffsByRunId, previewsByRunId, reviewsByRunId, tasks],
   )
 
+  const reportError = useEffectEvent((error: unknown) => onArtifactError?.(error))
+
   useEffect(() => {
-    if (!backendUrl || taskRunIds.length === 0) {
-      return
-    }
+    if (!backendUrl || taskRunIds.length === 0) return
 
     let cancelled = false
-    Promise.all(
-      taskRunIds.map(async (taskRunId) => {
-        const diffs = await listTaskRunDiffs(backendUrl, taskRunId, fetcher)
-        return [taskRunId, diffs] as const
-      }),
-    ).then((entries) => {
-      if (!cancelled) {
-        setDiffsByRunId(Object.fromEntries(entries))
-      }
-    }).catch((error: unknown) => {
-      if (!cancelled) {
-        setDiffsByRunId({})
-        onArtifactError?.(error)
-      }
-    })
+    const load = <T,>(
+      read: (runId: string) => Promise<T[]>,
+      save: (items: Record<string, T[]>) => void,
+    ) => {
+      Promise.all(taskRunIds.map(async (id) => [id, await read(id)] as const))
+        .then((entries) => {
+          if (!cancelled) save(Object.fromEntries(entries))
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) {
+            save({})
+            reportError(error)
+          }
+        })
+    }
 
+    load((id) => listTaskRunDiffs(backendUrl, id, fetcher), setDiffsByRunId)
+    load((id) => listTaskRunReviews(backendUrl, id, fetcher), setReviewsByRunId)
+    load((id) => listTaskRunDeployments(backendUrl, id, fetcher), setDeploymentsByRunId)
+    load((id) => listTaskRunPreviews(backendUrl, id, fetcher), setPreviewsByRunId)
     return () => {
       cancelled = true
     }
-  }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds, onArtifactError])
-
-  useEffect(() => {
-    if (!backendUrl || taskRunIds.length === 0) {
-      return
-    }
-
-    let cancelled = false
-    Promise.all(
-      taskRunIds.map(async (taskRunId) => {
-        const reviews = await listTaskRunReviews(backendUrl, taskRunId, fetcher)
-        return [taskRunId, reviews] as const
-      }),
-    ).then((entries) => {
-      if (!cancelled) {
-        setReviewsByRunId(Object.fromEntries(entries))
-      }
-    }).catch((error: unknown) => {
-      if (!cancelled) {
-        setReviewsByRunId({})
-        onArtifactError?.(error)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds, onArtifactError])
+  }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds])
 
   useEffect(() => {
     onArtifactsChange?.(artifactItems)
   }, [artifactItems, onArtifactsChange])
-
-  useEffect(() => {
-    if (!backendUrl || taskRunIds.length === 0) {
-      return
-    }
-
-    let cancelled = false
-    Promise.all(
-      taskRunIds.map(async (taskRunId) => {
-        const deployments = await listTaskRunDeployments(backendUrl, taskRunId, fetcher)
-        return [taskRunId, deployments] as const
-      }),
-    ).then((entries) => {
-      if (!cancelled) {
-        setDeploymentsByRunId(Object.fromEntries(entries))
-      }
-    }).catch((error: unknown) => {
-      if (!cancelled) {
-        setDeploymentsByRunId({})
-        onArtifactError?.(error)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds, onArtifactError])
-
-  useEffect(() => {
-    if (!backendUrl || taskRunIds.length === 0) {
-      return
-    }
-
-    let cancelled = false
-    Promise.all(
-      taskRunIds.map(async (taskRunId) => {
-        const previews = await listTaskRunPreviews(backendUrl, taskRunId, fetcher)
-        return [taskRunId, previews] as const
-      }),
-    ).then((entries) => {
-      if (!cancelled) {
-        setPreviewsByRunId(Object.fromEntries(entries))
-      }
-    }).catch((error: unknown) => {
-      if (!cancelled) {
-        setPreviewsByRunId({})
-        onArtifactError?.(error)
-      }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [artifactRefreshKey, backendUrl, fetcher, taskRunIds, onArtifactError])
 
   const groups = useMemo(() => indexedGroups(tasks), [tasks])
   if (tasks.length === 0) {

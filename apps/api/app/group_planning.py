@@ -56,7 +56,17 @@ def create_explicit_group_tasks(
     writer_targets = {}
     try:
         # Resolve every target before calling factories which may emit boundary replies.
+        project = None
+        if session.session_type == "project":
+            from app.managed_projects import project_target
+
+            try:
+                project = project_target(db, session)
+            except ValueError as exc:
+                raise MentionParseError("当前项目目录已失效，请重新选择项目。") from exc
         for role, _ in writers:
+            if project and project.type != role:
+                raise MentionParseError("本组只能使用已绑定当前项目的编码 Bot。")
             target_id = (
                 session.active_frontend_target_id or DEMO_FRONTEND_TARGET_ID
                 if role == "frontend" else
@@ -92,11 +102,11 @@ def create_explicit_group_tasks(
         parallel = context.get("parallelGroup") is True
         if parallel:
             from app.execution_worktrees import BUILTIN_WRITE_TARGETS, parallel_baseline
-            if interactive or execution != "automatic" or len(writers) < 2 or any(
+            if execution != "automatic" or len(writers) < 2 or any(
                 not pid or profiles[pid].adapter_type not in {"codex", "claude_code"}
                 or writer_targets[role].target_id not in BUILTIN_WRITE_TARGETS for role, pid in writers
             ):
-                raise MentionParseError("并行开发需要至少两个内置 Demo 编码 Bot，不能同时开启动态协作或手动执行。")
+                raise MentionParseError("并行开发需要自动执行和至少两个内置 Demo 编码 Bot。")
             from app.validation_policy import resolve_backend_settings
 
             if resolve_backend_settings()["backend"] != "native":

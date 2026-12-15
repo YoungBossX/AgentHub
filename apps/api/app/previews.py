@@ -18,6 +18,7 @@ from typing import Optional, Protocol
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
+from app.artifact_rows import task_artifact_rows
 from app.artifact_versions import record_artifact_version
 from app.events import append_task_run_event
 from app.models import Artifact, Preview, Task, TaskRun, Workspace, utc_now
@@ -230,23 +231,41 @@ class SubprocessPreviewRunner:
 
 
 class UrlPreviewHealthChecker:
+    MAX_PAGE_BYTES = 1024 * 1024
+
     def __init__(self, timeout_seconds: float = 1.5) -> None:
         self.timeout_seconds = timeout_seconds
 
     def is_healthy(self, url: str) -> bool:
-        parsed = urllib.parse.urlparse(url)
-        if parsed.scheme != "http" or parsed.hostname is None or parsed.port is None:
-            return False
-        connection = http.client.HTTPConnection(
-            parsed.hostname,
-            parsed.port,
-            timeout=self.timeout_seconds,
-        )
         try:
-            connection.request("HEAD", parsed.path or "/")
-            response = connection.getresponse()
-            return 200 <= response.status < 500
-        except OSError:
+            parsed = urllib.parse.urlsplit(url)
+            port = parsed.port
+        except ValueError:
+            return False
+        if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not port:
+            return False
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=self.timeout_seconds)
+        deadline = time.monotonic() + self.timeout_seconds
+        try:
+            connection.request("GET", "/", headers={"Accept": "text/html"})
+            with connection.getresponse() as response:
+                if response.status != 200 or response.headers.get_content_type() != "text/html":
+                    return False
+                if response.length is not None and response.length > self.MAX_PAGE_BYTES:
+                    return False
+                # A bounded read can return short without raising IncompleteRead.
+                remaining = self.MAX_PAGE_BYTES
+                has_content = False
+                while time.monotonic() < deadline:
+                    chunk = response.read1(min(65536, remaining + 1))
+                    if not chunk:
+                        return has_content and response.length in (None, 0)
+                    remaining -= len(chunk)
+                    if remaining < 0:
+                        return False
+                    has_content = has_content or bool(chunk.strip())
+                return False
+        except (OSError, http.client.HTTPException):
             return False
         finally:
             connection.close()
@@ -433,11 +452,20 @@ class PreviewService:
 
     def _wait_until_healthy(self, url: str, process_id: Optional[int] = None) -> bool:
         attempts = max(1, self.health_attempts)
+        # The first page can be sent before Vite finishes module warmup.
+        # Keep the existing one-shot mode for explicit single checks.
+        required = min(2, attempts)
+        consecutive = 0
+        deadline = time.monotonic() + 15
         for index in range(attempts):
             if process_id is not None and not self.process_runner.diagnostics(process_id).running:
                 return False
-            if self.health_checker.is_healthy(url):
+            consecutive = consecutive + 1 if self.health_checker.is_healthy(url) else 0
+            if consecutive >= required:
                 return True
+            remaining = deadline - time.monotonic()
+            if remaining <= self.health_interval_seconds:
+                return False
             if index < attempts - 1:
                 time.sleep(self.health_interval_seconds)
         return False
@@ -447,17 +475,10 @@ class PreviewService:
         db: DbSession,
         task_run_id: str,
     ) -> list[StoredPreviewArtifact]:
-        artifacts = db.exec(
-            select(Artifact)
-            .where(Artifact.task_run_id == task_run_id, Artifact.artifact_type == "preview")
-            .order_by(Artifact.created_at, Artifact.id)
-        ).all()
         previews: list[StoredPreviewArtifact] = []
-        for artifact in artifacts:
-            preview = db.exec(select(Preview).where(Preview.artifact_id == artifact.id)).first()
-            if preview is not None:
-                self._refresh_preview_health(db, artifact, preview)
-                previews.append(_to_stored_preview(artifact, preview))
+        for artifact, preview in task_artifact_rows(db, task_run_id, "preview", Preview):
+            self._refresh_preview_health(db, artifact, preview)
+            previews.append(_to_stored_preview(artifact, preview))
         return previews
 
     def stop_preview(self, db: DbSession, preview_id: str) -> StoredPreviewArtifact:
@@ -495,103 +516,63 @@ class PreviewService:
         if preview.health_status == "stopped" or preview.process_id is None:
             return
 
+        process_id = preview.process_id
+        diagnostics = self.process_runner.diagnostics(process_id)
+        running = diagnostics.tracked and diagnostics.running
+        healthy = running and self.health_checker.is_healthy(preview.url)
+        if not healthy:
+            # A rebuild can briefly stall the page. Only retry a still-owned process.
+            if running:
+                time.sleep(self.health_interval_seconds)
+                diagnostics = self.process_runner.diagnostics(process_id)
+            if diagnostics.tracked and diagnostics.running:
+                healthy = self.health_checker.is_healthy(preview.url)
+                diagnostics = self.process_runner.diagnostics(process_id)
+                healthy = healthy and diagnostics.tracked and diagnostics.running
+            # An explicit stop in another request takes precedence over this probe.
+            db.refresh(preview)
+            if preview.process_id != process_id or preview.health_status == "stopped":
+                db.refresh(artifact)
+                return
+
+        if healthy and preview.health_status == "healthy":
+            return
+
         checked_at = utc_now()
-        diagnostics = self.process_runner.diagnostics(preview.process_id)
-        if not diagnostics.running:
+        if healthy:
+            preview.health_status = "healthy"
+            preview.status_reason = None
+            artifact.status = "ready"
+        else:
             if diagnostics.tracked:
-                self.process_runner.stop(preview.process_id)
+                self.process_runner.stop(process_id)
             preview.process_id = None
             preview.health_status = "unhealthy"
             preview.status_reason = _preview_failure_reason(diagnostics, startup=False)
-            preview.last_checked_at = checked_at
-            preview.updated_at = checked_at
             artifact.status = "failed"
-            artifact.updated_at = checked_at
-            db.add(preview)
-            db.add(artifact)
-            db.commit()
-            db.refresh(preview)
-            db.refresh(artifact)
-            append_task_run_event(
-                db,
-                task_run_id=artifact.task_run_id,
-                event_type="artifact.preview.failed",
-                payload_json=json.dumps(
-                    {
-                        "artifactId": artifact.id,
-                        "previewId": preview.id,
-                        "url": preview.url,
-                        "port": preview.port,
-                        "healthStatus": preview.health_status,
-                        "statusReason": preview.status_reason,
-                        "processDiagnostics": _diagnostics_metadata(diagnostics),
-                    },
-                    separators=(",", ":"),
-                ),
-            )
-            return
 
-        healthy = self.health_checker.is_healthy(preview.url)
-        if healthy and preview.health_status != "healthy":
-            preview.health_status = "healthy"
-            preview.status_reason = None
-            preview.last_checked_at = checked_at
-            preview.updated_at = checked_at
-            artifact.status = "ready"
-            artifact.updated_at = checked_at
-            db.add(preview)
-            db.add(artifact)
-            db.commit()
-            db.refresh(preview)
-            db.refresh(artifact)
-            append_task_run_event(
-                db,
-                task_run_id=artifact.task_run_id,
-                event_type="artifact.preview.ready",
-                payload_json=json.dumps(
-                    {
-                        "artifactId": artifact.id,
-                        "previewId": preview.id,
-                        "url": preview.url,
-                        "port": preview.port,
-                        "healthStatus": preview.health_status,
-                    },
-                    separators=(",", ":"),
-                ),
-            )
-            return
-
+        preview.last_checked_at = preview.updated_at = artifact.updated_at = checked_at
+        db.add(preview)
+        db.add(artifact)
+        db.commit()
+        db.refresh(preview)
+        db.refresh(artifact)
+        payload = {
+            "artifactId": artifact.id,
+            "previewId": preview.id,
+            "url": preview.url,
+            "port": preview.port,
+            "healthStatus": preview.health_status,
+        }
         if not healthy:
-            self.process_runner.stop(preview.process_id)
-            preview.process_id = None
-            preview.health_status = "unhealthy"
-            preview.status_reason = _preview_failure_reason(diagnostics)
-            preview.last_checked_at = checked_at
-            preview.updated_at = checked_at
-            artifact.status = "failed"
-            artifact.updated_at = checked_at
-            db.add(preview)
-            db.add(artifact)
-            db.commit()
-            db.refresh(preview)
-            db.refresh(artifact)
-            append_task_run_event(
-                db,
-                task_run_id=artifact.task_run_id,
-                event_type="artifact.preview.failed",
-                payload_json=json.dumps(
-                    {
-                        "artifactId": artifact.id,
-                        "previewId": preview.id,
-                        "url": preview.url,
-                        "port": preview.port,
-                        "healthStatus": preview.health_status,
-                        "statusReason": preview.status_reason,
-                        "processDiagnostics": _diagnostics_metadata(diagnostics),
-                    },
-                    separators=(",", ":"),
-                ),
-            )
+            payload["statusReason"] = preview.status_reason
+            payload["processDiagnostics"] = _diagnostics_metadata(diagnostics)
+        append_task_run_event(
+            db,
+            task_run_id=artifact.task_run_id,
+            event_type="artifact.preview.ready" if healthy else "artifact.preview.failed",
+            payload_json=json.dumps(payload, separators=(",", ":")),
+        )
 
 
 def preview_command(port: int) -> list[str]:

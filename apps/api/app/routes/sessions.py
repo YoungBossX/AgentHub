@@ -3,10 +3,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
+from pydantic import BaseModel, StrictBool
 from sqlalchemy import func, update
 from sqlmodel import Session as DbSession
 
 from app.dependencies import get_db, get_worktree_service
+from app.managed_projects import PREFIX, create_project, export_patch
 from app.memory_snapshots import (
     MemorySnapshotError,
     create_memory_snapshot,
@@ -109,6 +111,45 @@ def create_workspace_session(
     return persist_session(db, session)
 
 
+class ProjectImport(BaseModel, extra="forbid"):
+    confirm: StrictBool
+
+
+class ProjectPatch(BaseModel, extra="forbid"):
+    head: str
+
+
+@router.post("/workspaces/{workspace_id}/external-targets/{target_id}/session",
+             response_model=SessionResponse, status_code=201)
+def import_project(workspace_id: str, target_id: str, request: ProjectImport, db: DbSession = Depends(get_db),
+                   worktrees: WorktreeService = Depends(get_worktree_service)):
+    workspace = get_workspace(db, workspace_id)
+    if not workspace:
+        raise HTTPException(404, "找不到工作区。")
+    if not request.confirm:
+        raise HTTPException(409, "请确认创建独立项目快照。")
+    try:
+        session = create_project(db, worktrees, workspace, target_id)
+        session.memory_snapshot_id = create_memory_snapshot(db, workspace_id=workspace.id, reason="session_create").id
+        return persist_session(db, session)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise HTTPException(409, "请检查项目类型、独立 Git 仓库与授权路径。最多导入 256 个文本文件、合计 8 MiB。") from exc
+
+
+@router.post("/sessions/{session_id}/project-patch", response_class=Response)
+def project_patch(session_id: str, request: ProjectPatch, db: DbSession = Depends(get_db),
+                  worktrees: WorktreeService = Depends(get_worktree_service)):
+    session = get_session(db, session_id)
+    if not session:
+        raise HTTPException(404, "找不到会话。")
+    try:
+        patch = export_patch(db, session, worktrees, request.head)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise HTTPException(409, "请刷新并核对项目提交、文件范围和补丁大小。") from exc
+    return Response(patch, media_type="text/x-patch", headers={
+        "Content-Disposition": f'attachment; filename="project-{session.id}.patch"', "Cache-Control": "no-store"})
+
+
 @router.get("/sessions/{session_id}/terminal-context")
 def terminal_context(
     session_id: str,
@@ -120,7 +161,7 @@ def terminal_context(
     session = get_session(db, session_id)
     if not session:
         raise HTTPException(404, "找不到会话。")
-    if session.session_type != "demo" or session.archived_at or pending_user_edit(db, session_id):
+    if session.session_type not in ("demo", "project") or session.archived_at or pending_user_edit(db, session_id):
         raise HTTPException(409, "当前会话不支持打开终端。")
     try:
         _idle(db, session_id)
@@ -212,6 +253,10 @@ def update_session_target_selection(
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
 
+    if session.session_type == "project" or any(
+        value and value.startswith(PREFIX) for value in (request.frontend_target_id, request.backend_target_id)
+    ):
+        raise HTTPException(409, "独立项目固定使用本会话的工作目录。")
     if request.frontend_target_id is not None:
         _validate_session_target(
             db,

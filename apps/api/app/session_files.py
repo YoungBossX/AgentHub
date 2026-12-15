@@ -1,4 +1,4 @@
-"""Bounded current Demo sources. File operations only prepare existing user edits."""
+"""Bounded current session sources. File operations only prepare existing user edits."""
 
 import re
 import subprocess
@@ -24,10 +24,13 @@ CREDENTIAL = re.compile(r"""(?ix)(?:api[_-]?key|password|passwd|secret|access[_-
 GENERATED = {"dist", "build", "coverage", "__pycache__", "venv", "vendor"}
 
 
-def _target(path):
+def _target(path, project=None):
     if len(path) > 512 or len(path.split("/")) > 20 or PRIVATE.search(path) or any(
             part.casefold() in GENERATED for part in path.split("/")):
         raise ValueError("Unavailable path")
+    if project is not None:
+        _permit(path, (project,))
+        return project
     if path not in TEMPLATES:
         _permit(path)
     return next(target for target in TARGETS if path.startswith(target.root + "/"))
@@ -48,11 +51,11 @@ def _ignored(root, paths):
     return set(raw.decode().split("\0")) - {""}
 
 
-def _candidates(root):
+def _candidates(root, project=None):
     result = {}
     for flag in ("--cached", "--others"):
         names = run_git(root, "ls-files", "-z", flag, "--exclude-standard", "--",
-                        *(target.root + "/" for target in TARGETS))
+                        *(target.root + "/" for target in TARGETS if not project))
         if len(names) > 1024 * 1024:
             raise ValueError("File index too large")
         for raw in names.split(b"\0"):
@@ -60,7 +63,7 @@ def _candidates(root):
                 continue
             try:
                 path = raw.decode()
-                _target(path)
+                _target(path, project)
             except ValueError:
                 continue
             result[path] = flag == "--cached"
@@ -74,6 +77,10 @@ def _candidates(root):
 def _sources(db, session):
     if session.archived_at:
         return {}
+    allowed = DEMO_FILES
+    if session.session_type == "project":
+        from app.managed_projects import PREFIX
+        allowed = {PREFIX + session.id}
     rows = db.exec(select(Artifact, TaskRun, Task).join(TaskRun, TaskRun.id == Artifact.task_run_id)
                    .join(Task, Task.id == TaskRun.task_id).where(
                        Task.session_id == session.id, Artifact.artifact_type == "diff", Artifact.status == "ready",
@@ -81,7 +88,7 @@ def _sources(db, session):
     result = {}
     for artifact, run, task in rows:
         target = target_id_for_task(task, db)
-        if target not in DEMO_FILES or target in result:
+        if target not in allowed or target in result:
             continue
         if requires_integration(run):
             from app.dag_integration import integration_for_run
@@ -90,21 +97,24 @@ def _sources(db, session):
         elif run.worktree_path != session.worktree_path:
             continue
         result[target] = artifact.id
-        if len(result) == len(DEMO_FILES):
+        if len(result) == len(allowed):
             break
     return result
 
 
 def _owned(db, session, service):
-    if session.session_type != "demo" or db.exec(select(Session.id).where(
+    if session.session_type not in ("demo", "project") or db.exec(select(Session.id).where(
             Session.id != session.id, Session.worktree_path == session.worktree_path)).first():
         raise ValueError("Unsupported Session")
     return managed_head(session, service)
 
 
 def browse(db, session, service, path=None):
+    from app.managed_projects import project_target
+
     root, head, branch = _owned(db, session, service)
-    paths = _candidates(root)
+    project = project_target(db, session) if session.session_type == "project" else None
+    paths = _candidates(root, project)
     if path is not None:
         if path not in paths:
             raise ValueError("Unavailable file")
@@ -112,7 +122,11 @@ def browse(db, session, service, path=None):
             data = files.read(path)
         if data is None:
             raise ValueError("Missing file")
-        return {"path": path, "head": head, "content": _check_text(data), "sha256": digest(data)}
+        source = {"path": path, "head": head, "content": _check_text(data), "sha256": digest(data)}
+        if project and path.lower().endswith((".html", ".htm")):
+            from app.static_project_preview import static_preview
+            source["staticPreview"] = static_preview(source["content"])
+        return source
     entries = []
     total = 0
     for name, tracked in sorted(paths.items()):
@@ -127,24 +141,27 @@ def browse(db, session, service, path=None):
         total += len(data)
         if total > MAX_BYTES:
             raise ValueError("Source size exceeded")
-        target = _target(name)
+        target = _target(name, project)
         entries.append({"path": name, "bytes": len(data), "tracked": tracked,
                         "targetId": target.target_id, "editable": target.permits_path(name)})
     return {"head": head, "branch": branch, "files": entries, "sources": _sources(db, session)}
 
 
 def prepare(db, session, service, request):
+    from app.managed_projects import project_target
+
     edits._reserve(db, session.id)
     edits._idle(db, session.id)
     root, head, _ = _owned(db, session, service)
     path, dest, action = request.path, request.destination, request.action
-    target = _target(path)
+    project = project_target(db, session) if session.session_type == "project" else None
+    target = _target(path, project)
     if (head != request.head or not target.permits_path(path)
             or _sources(db, session).get(target.target_id) != request.sourceArtifactId):
         raise UserPatchConflict("Source binding changed")
     names = [path]
     if dest is not None:
-        if (_target(dest) != target or not target.permits_path(dest) or path.casefold() == dest.casefold()):
+        if (_target(dest, project) != target or not target.permits_path(dest) or path.casefold() == dest.casefold()):
             raise ValueError("Invalid destination")
         names.append(dest)
     if _ignored(root, names):
@@ -173,10 +190,13 @@ def prepare(db, session, service, request):
 
 def recheck_proposal(db, session, service, files, changes, guard):
     """Recheck even if the proposal is applied later through the edit history."""
+    from app.managed_projects import project_target
+
     try:
         root, head, _ = _owned(db, session, service)
         path = guard["source"]
-        target = _target(path)
+        project = project_target(db, session) if session.session_type == "project" else None
+        target = _target(path, project)
         if (head != guard["head"] or root != files.root
                 or _sources(db, session).get(target.target_id) != guard["artifact"]
                 or _ignored(root, {path, *(item.path for item in changes)})):

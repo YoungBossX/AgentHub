@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, Menu, screen, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, Menu, screen, shell } from "electron";
+import { desktopTools } from "./desktop-tools.mjs";
 import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import path from "node:path";
@@ -135,6 +136,7 @@ async function start() {
       { label: "全选", role: "selectAll" },
     ] },
     terminal,
+    desktopTools(window, { dialog, clipboard }),
     { label: "视图", submenu: [
       { label: "放大", role: "zoomIn" },
       { label: "缩小", role: "zoomOut" },

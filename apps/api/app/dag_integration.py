@@ -44,13 +44,14 @@ def latest_run(db: DbSession, task_id: str):
 
 def _dependencies(db: DbSession, join: Task) -> list[TaskRun]:
     from app.scheduler import dependency_ids_for_task
+    from app.worker_dialogue import parallel_inputs
 
     # A group without a reviewer still needs a join. Its last writer owns the
     # integration receipt, not a synthetic worker or a dependency on itself.
     group = parallel_group(join)
     if group and join.id != group["joinId"]:
         return []
-    ids = group["writers"] if group else dependency_ids_for_task(join)
+    ids = parallel_inputs(db, join, group["writers"]) if group else dependency_ids_for_task(join)
     runs = []
     for task_id in ids:
         task = db.get(Task, task_id)
@@ -205,11 +206,12 @@ def integration_for_run(db: DbSession, run: TaskRun, *, delivery: bool = False):
 def _verified_group_inputs(db: DbSession, join: Task, meta: dict) -> bool:
     from app.automatic_validation import profile_for_target, required_command_kinds
     from app.scheduler import target_id_for_task
+    from app.worker_dialogue import parallel_inputs
 
     group = parallel_group(join)
     inputs = meta.get("inputs") or []
-    if (meta.get("sourceHead") != group["base"]
-            or [i["taskId"] for i in inputs] != group["writers"]
+    if (not inputs or meta.get("sourceHead") != group["base"]
+            or [i["taskId"] for i in inputs] != parallel_inputs(db, join, group["writers"])
             or [i["taskRunId"] for i in inputs] != meta["sourceRunIds"]):
         return False
     for item in inputs:
@@ -302,7 +304,7 @@ def _record_conflict(db, join, session, runs, reason, source_head, *, candidate=
     return artifact
 
 
-def require_rework(db, task: Task, previous: str, conflict_id: str) -> None:
+def require_rework(db, task: Task, previous: str, conflict_id: str, *, retry=False) -> None:
     """Check the current conflict under the same writer reservation as run creation."""
     group = parallel_group(task)
     if not parallel_writer(task):
@@ -312,6 +314,14 @@ def require_rework(db, task: Task, previous: str, conflict_id: str) -> None:
     if (not join or not record or record.artifact_type != "conflict"
             or _json(join.plan_json).get("integration", {}).get("artifactId") != conflict_id):
         raise IntegrationError("此冲突已失效，请刷新后重试。")
+    if retry:
+        # A failed rework is no longer a completed input. Only its own latest
+        # attempt can inherit the original clarification, never a new branch.
+        latest = latest_run(db, task.id)
+        if (not latest or latest.id != previous or latest.state not in ("failed", "interrupted")
+                or _json(latest.metrics_json).get("_parallelRework", {}).get("conflictId") != conflict_id):
+            raise IntegrationError("返工轮次已失效。")
+        return
     ids = [run.id for run in _dependencies(db, join)]
     if previous not in ids or _json(record.meta_json).get("sourceRunIds") != ids:
         raise IntegrationError("该组已重新派发或有新结果。")

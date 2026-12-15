@@ -16,6 +16,19 @@ const index = { head, files: [path, other].map((name, i) => ({
 const source = { head, path, sha256: "b".repeat(64), content: "first\r\nsecond\r\n" }
 const operation = { id: "op", state: "prepared", patch: "-first", files: [{ path, beforeSha256: source.sha256 }] }
 const view = (sessionId = "one") => <SessionFiles sessionId={sessionId} backendUrl="http://local" />
+
+it("keeps managed static markup in a sandbox without using the original source as HTML", async () => {
+  const entry = { ...index.files[0], path: "index.html", targetId: "external-session-1", editable: false }
+  vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(Response.json({ ...index, files: [entry], sources: {} }))
+    .mockResolvedValueOnce(Response.json({ ...source, path: entry.path, content: "<script>bad()</script>", staticPreview: "<h1>Safe</h1>" })))
+  render(view())
+  fireEvent.click(await screen.findByText("index.html"))
+  fireEvent.click(await screen.findByText("静态预览"))
+  const frame = screen.getByTitle("项目静态预览")
+  expect(frame.getAttribute("sandbox")).toEqual("")
+  expect(frame.getAttribute("srcdoc")).toEqual("<h1>Safe</h1>")
+})
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
 function server() {

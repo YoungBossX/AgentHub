@@ -276,8 +276,16 @@ def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mo
                 or context.get("parallelGroup") or context.get("interactiveGroup")):
             raise MentionParseError("原生会话仅支持单个自定义编码 Bot 直聊，请选择新建或续接。")
         _, target_id = _resolve_direct_custom_assignment(db, message, message.content_md, parsed)
-        if target_id not in {"demo-frontend", "demo-backend"}:
-            raise MentionParseError("原生会话暂仅支持内置 Demo。")
+        from app.managed_projects import project_target
+        session = _session_for_message(db, message)
+        if session.session_type == "project":
+            try:
+                if project_target(db, session).target_id != target_id:
+                    raise ValueError("Different target")
+            except ValueError as exc:
+                raise MentionParseError("请核对独立项目与 Bot 的目标范围。") from exc
+        elif target_id not in {"demo-frontend", "demo-backend"}:
+            raise MentionParseError("原生会话仅支持内置 Demo 或独立项目。")
     elif mode == "direct" and parsed.recipients[0][1]:
         decision = recognize_intent(message.content_md, roles=tuple(parsed.roles))
         if decision.allows_rule_fallback and not _review_requested_from_writer(parsed, decision):

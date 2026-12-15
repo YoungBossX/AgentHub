@@ -157,7 +157,8 @@ def test_remote_develop_plans_on_bound_profile(client, tmp_path, monkeypatch):
         pid = save(db).id
     configure(tmp_path, monkeypatch, workers={"demo": {"session": sid, "profile": pid, "allowTasks": True}})
     monkeypatch.setattr(mobile.messages, "auto_start_safe_tasks", lambda *args: None)
-    payload = {"name": "demo", "action": "develop", "text": "build a login page"}
+    monkeypatch.setattr(mobile.messages, "schedule_task_run_execution", lambda *args: None)
+    payload = {"name": "demo", "action": "develop", "text": "build a login page", "confirmed": True}
     assert client.post("/remote/worker", json={**payload, "text": "@another"}).status_code == 403
     assert "未生成执行任务" in client.post("/remote/worker", json=payload).json()["result"]
     payload["text"] = "change the button to Custom in the demo app"

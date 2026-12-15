@@ -38,12 +38,14 @@ from app.worker_dialogue import OperatorInput, dialogue_view, operator_action
 router = APIRouter()
 
 
-def message_response(db: DbSession, message: Message, *, view: dict | None = None, attachments: dict | None = None, preview: bool = False) -> MessageResponse:
+def message_response(db: DbSession, message: Message, *, view: dict | None = None, attachments: list[dict] | None = None, preview: bool = False) -> MessageResponse:
     from app.group_summaries import public_group_summary
     from app.message_regeneration import attachment_source, public_regeneration
 
     lineage, action = public_regeneration(db, message, view)
-    owner = attachment_source(db, message)
+    if attachments is None:
+        owner = attachment_source(db, message)
+        attachments = metadata_for_messages(db, message.session_id, [owner]).get(owner, [])
     try:
         context = json.loads(message.context_json)
     except (ValueError, TypeError):
@@ -52,7 +54,7 @@ def message_response(db: DbSession, message: Message, *, view: dict | None = Non
     response = MessageResponse.model_validate(message).model_copy(update={
         "group_summary": public_group_summary(db, message), "regeneration": lineage,
         "regeneration_action": action,
-        "attachments": (attachments if attachments is not None else metadata_for_messages(db, message.session_id, [owner])).get(owner, []),
+        "attachments": attachments,
         "context_budget": budget if isinstance(budget, dict) else None,
         "intent_decision": context.get("_intentDecision") if isinstance(context, dict) else None,
     })
@@ -66,6 +68,20 @@ def message_response(db: DbSession, message: Message, *, view: dict | None = Non
     return response
 
 
+def message_responses(db: DbSession, session_id: str, messages: list[Message], *, parents=()) -> list[MessageResponse]:
+    from app.message_regeneration import attachment_sources, regeneration_view
+
+    if not messages:
+        return []
+    view = regeneration_view(db, session_id, [*messages, *parents])
+    owners = attachment_sources(db, session_id, messages)
+    ids = list(set(owners.values()))
+    attachments = {}
+    for start in range(0, len(ids), 500):
+        attachments.update(metadata_for_messages(db, session_id, ids[start:start + 500]))
+    return [message_response(db, m, view=view, attachments=attachments.get(owners[m.id], [])) for m in messages]
+
+
 @router.get("/sessions/{session_id}/messages", response_model=list[MessageResponse])
 def read_session_messages(
     session_id: str,
@@ -73,12 +89,7 @@ def read_session_messages(
 ) -> list[MessageResponse]:
     if get_session(db, session_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
-    messages = list_session_messages(db, session_id)
-    from app.message_regeneration import attachment_source, regeneration_view
-
-    attachments = metadata_for_messages(db, session_id, list({attachment_source(db, message) for message in messages}))
-    view = regeneration_view(db, session_id, messages)
-    return [message_response(db, message, view=view, attachments=attachments) for message in messages]
+    return message_responses(db, session_id, list_session_messages(db, session_id))
 
 
 @router.patch("/sessions/{session_id}/messages/{message_id}/pin", response_model=MessageResponse)

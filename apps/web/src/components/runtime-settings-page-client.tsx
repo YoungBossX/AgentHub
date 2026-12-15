@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { AgentRuntimeSettings } from "@/components/agent-runtime-settings"
 import { WorkspaceTargetSettings } from "@/components/workspace-target-settings"
+import { apiUrl, controlledRequest, responseErrorMessage } from "@/lib/api-core"
 import {
   ApiRequestError,
   applyProjectProvisioning,
@@ -45,6 +46,8 @@ export function RuntimeSettingsPageClient({
   const [frontendTargetId, setFrontendTargetId] = useState("")
   const [backendTargetId, setBackendTargetId] = useState("")
   const [externalRootPath, setExternalRootPath] = useState("")
+  const [scope, setScope] = useState("*")
+  const [importing, setImporting] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [workspaceStatusMessage, setWorkspaceStatusMessage] = useState<string | null>(null)
   const [projectSetupSteps, setProjectSetupSteps] = useState<ProjectProvisioningSetupStep[]>([])
@@ -187,6 +190,28 @@ export function RuntimeSettingsPageClient({
     setWorkspaceStatusMessage(null)
   }
 
+  async function importProject(target: TargetProject) {
+    if (!workspace || importing) return
+    setImporting(true)
+    setWorkspaceStatusMessage(null)
+    try {
+      const path = `/workspaces/${workspace.id}/external-targets/${encodeURIComponent(target.targetId)}/session`
+      const response = await controlledRequest(fetch, apiUrl(backendUrl, path), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }),
+      })
+      if (!response.ok) throw new Error(await responseErrorMessage(response, "创建独立会话失败。"))
+      const session = await response.json() as WorkspaceSession
+      setSessions(previous => [session, ...previous])
+      setSelectedSessionId(session.id)
+      applyTargetSelection(session, targets)
+      setWorkspaceStatusMessage(`独立会话已创建 · ${session.title}（${session.id.slice(0, 8)}）。请回到工作台选择该会话。`)
+    } catch (error) {
+      setWorkspaceStatusMessage(error instanceof Error ? error.message : "创建独立会话失败。")
+    } finally {
+      setImporting(false)
+    }
+  }
+
   async function handleRegisterExternalProject() {
     if (!workspace) {
       setWorkspaceStatusMessage("无法注册：未找到可配置的工作区。")
@@ -205,7 +230,7 @@ export function RuntimeSettingsPageClient({
         backendUrl,
         workspace.id,
         {
-          allowedPaths: ["*"],
+          allowedPaths: scope.split(/[,，]/).map(path => path.trim()).filter(Boolean),
           buildCommand: null,
           checkCommand: null,
           deniedPaths: [],
@@ -483,6 +508,10 @@ export function RuntimeSettingsPageClient({
         frontendTargetId={frontendTargetId}
         folderListing={folderListing}
         externalTargetKind={externalTargetKind}
+        scope={scope}
+        onScopeChange={setScope}
+        importing={importing}
+        onImport={importProject}
         isFolderPickerOpen={isFolderPickerOpen}
         isLoadingFolders={isLoadingFolders}
         isProvisioning={isProvisioningProject}

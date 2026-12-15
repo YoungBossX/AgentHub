@@ -8,7 +8,7 @@ export function selectedSession(address, origin) {
   const url = new URL(address);
   const ids = url.searchParams.getAll("session");
   if (url.origin !== origin || url.pathname !== "/" || ids.length !== 1 || !uuid.test(ids[0])) {
-    throw new Error("请先从工作台打开一个内置 Demo 会话。");
+    throw new Error("请先从工作台打开一个受管项目会话。");
   }
   return ids[0];
 }

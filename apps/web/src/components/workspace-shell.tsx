@@ -1,5 +1,6 @@
 "use client"
 import { WorkspaceActivity } from "./workspace-activity"
+import { WorkspaceCommands } from "./workspace-commands"
 
 import { CodeEditProvider } from "./user-code-edit-context"
 import { CodeQuoteContext, MAX_QUOTED_CODE_CHARS, type CodeQuote } from "./code-quote-context"
@@ -15,6 +16,7 @@ import { listMessagePage } from "@/lib/message-history-api"
 import { useMessageRegeneration } from "./use-message-regeneration"
 import { SkillSelector } from "./skill-selector"
 import { ReviewRepairContext } from "./review-repair"
+import { GitHubTaskDraft } from "./github-delivery"
 import type { RepairDraft } from "@/lib/review-repair-api"
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -638,7 +640,15 @@ export function WorkspaceShell({
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
-            activity={<WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
+            activity={<><WorkspaceCommands key={selectedSessionId} workspaceId={workspace.id} sessions={sessions}
+              current={selectedSessionId} tasks={visibleTasks} go={selectSession}
+              jump={task => { if (selectedSessionId) setJump({ session: selectedSessionId, task }) }}
+              apply={({ first, second, split }) => {
+                if (!second || !split) { setView(first); return }
+                const tabs = Array.from(new Set([...panes.layout.tabs, first, second]))
+                panes.update({ tabs, active: first, tree: { axis: split, first, second, ratio: 0.5 } })
+              }} />
+              <WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
               go={(session, task) => {
                 if (!sessions.some(item => item.id === session)) {
                   router.push("/?" + new URLSearchParams({ session, focusTask: task }))
@@ -646,7 +656,7 @@ export function WorkspaceShell({
                 }
                 setJump({ session, task })
                 selectSession(session)
-              }} />}
+              }} /></>}
             selectedSessionTitle={selectedSession?.title ?? "未选择会话"} taskCount={visibleTasks.length} stages={stages}
             panes={panes} artifactCount={artifactItems.length}
             onReviewDiff={reviewDiff ? () => {
@@ -733,7 +743,14 @@ export function WorkspaceShell({
               git: (
                 <div className="min-h-0 flex-1 overflow-auto p-5">
                   {selectedSession ? (panes.layout.tabs.includes("git") && <LazyTab visible={visible.includes("git")}>
-                    <SessionGit key={selectedSession.id} sessionId={selectedSession.id} backendUrl={backendUrl} archived={!!selectedSession.archivedAt} />
+                    <GitHubTaskDraft.Provider value={selectedSession.archivedAt || repairDraft ? null : text => {
+                      if (selectedSession.id !== selectedSessionIdRef.current) return
+                      setDraft(previous => previous.trim() ? previous + "\n\n" + text : text)
+                      setView("conversation")
+                      requestAnimationFrame(() => composerRef.current?.focus())
+                    }}>
+                      <SessionGit key={selectedSession.id} sessionId={selectedSession.id} backendUrl={backendUrl} archived={!!selectedSession.archivedAt} />
+                    </GitHubTaskDraft.Provider>
                   </LazyTab>) : <p className="text-sm">请先选择会话。</p>}
                 </div>
               ),
@@ -744,14 +761,11 @@ export function WorkspaceShell({
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
                 native={nativeChoice} onNative={choice => setNativeSelection(choice ? { sessionId: selectedSession.id, choice } : null)}
-                dialogue={dialogueSession === selectedSession.id} onDialogue={enabled => {
-                  setDialogueSession(enabled ? selectedSession.id : null)
-                  if (enabled) setParallelSession(null)
-                }}
-                parallel={parallelSession === selectedSession.id} onParallel={enabled => {
-                  setParallelSession(enabled ? selectedSession.id : null)
-                  if (enabled) setDialogueSession(null)
-                }}
+                dialogue={dialogueSession === selectedSession.id}
+                onDialogue={enabled => setDialogueSession(enabled ? selectedSession.id : null)}
+                parallel={parallelSession === selectedSession.id}
+                onParallel={selectedSession.sessionType === "project" ? undefined :
+                  enabled => setParallelSession(enabled ? selectedSession.id : null)}
                 setModes={modes => setBotScopes({ session: selectedSession.id, modes })} onDraft={setDraft} />
               <MessageComposer
                 inputRef={composerRef}

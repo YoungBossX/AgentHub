@@ -103,6 +103,7 @@ async def gateway(request: Request, db: DbSession = Depends(get_db)):
     return Response(status_code=202) if result is None else JSONResponse(result)
 
 
-@router.api_route("/mcp/agenthub-docs", methods=["GET", "DELETE"])
+@router.get("/mcp/agenthub-docs")
+@router.delete("/mcp/agenthub-docs")
 def unsupported_stream():
     return Response(status_code=405, headers={"Allow": "POST"})

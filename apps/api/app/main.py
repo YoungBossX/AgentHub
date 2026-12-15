@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from typing import AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -84,25 +84,26 @@ async def _runtime_lifespan() -> AsyncIterator[None]:
         init_database(seed=True)
         recover_interrupted_requests(engine)
         recover_user_edits(engine)
-        get_preview_service().startup()
         from app.group_execution import group_execution_loop
 
-        scheduler = asyncio.create_task(automation.schedule(engine))
-        group_worker = asyncio.create_task(group_execution_loop())
-        try:
+        async with AsyncExitStack() as cleanup:
+            for service in (get_preview_service(), get_deploy_service()):
+                service.startup()
+                cleanup.push_async_callback(asyncio.to_thread, service.shutdown)
+
+            scheduler = asyncio.create_task(automation.schedule(engine))
+            cleanup.push_async_callback(_stop_worker, scheduler)
+            group_worker = asyncio.create_task(group_execution_loop())
+            cleanup.push_async_callback(_stop_worker, group_worker)
             yield
-        finally:
-            scheduler.cancel()
-            with suppress(asyncio.CancelledError):
-                await scheduler
-            group_worker.cancel()
-            try:
-                with suppress(asyncio.CancelledError):
-                    await group_worker
-            finally:
-                await asyncio.to_thread(get_preview_service().shutdown)
     finally:
         restore_connection_handler()
+
+
+async def _stop_worker(worker: asyncio.Task) -> None:
+    worker.cancel()
+    with suppress(asyncio.CancelledError):
+        await worker
 
 
 settings = get_settings()

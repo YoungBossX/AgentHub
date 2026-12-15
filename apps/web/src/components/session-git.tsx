@@ -10,6 +10,7 @@ import { apiUrl, controlledRequest, responseErrorMessage } from "@/lib/api-core"
 type Change = { path: string; index: string; worktree: string; stagedDiff: string; workingDiff: string }
 type Commit = { oid: string; parents: string[]; subject: string }
 type Snapshot = {
+  project?: { base: string; source: string }
   revision: string; head: string; branch: string | null; branches: Record<string, string>
   history: Commit[]; files: Change[]; hidden: number; blockedIndex: boolean; remotes?: Record<string, string>
 }
@@ -146,19 +147,54 @@ export function SessionGit({ backendUrl, sessionId, archived = false }: {
     }
   }
 
+  async function exportPatch() {
+    if (!state?.project || busy) return
+    const controller = new AbortController()
+    active.current?.abort()
+    active.current = controller
+    const { signal } = controller
+    setBusy(true)
+    setNotice("")
+    try {
+      const path = "/sessions/" + encodeURIComponent(sessionId) + "/project-patch"
+      const response = await controlledRequest(fetch, apiUrl(backendUrl, path), {
+        method: "POST", signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ head: state.head }),
+      })
+      if (!response.ok) throw new Error(await responseErrorMessage(response, "无法导出补丁。"))
+      const blob = await response.blob()
+      if (signal.aborted) return
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(blob)
+      link.download = "project-" + state.head.slice(0, 12) + ".patch"
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      setNotice("已请求下载补丁。请先在原项目的干净副本中运行 git apply --check 核对。")
+    } catch (e) {
+      if (!signal.aborted) setError(e instanceof Error ? e.message : "无法导出补丁。")
+    } finally {
+      if (!signal.aborted) setBusy(false)
+    }
+  }
+
   const staged = state?.files.filter(file => file.index) ?? []
   const working = state?.files.filter(file => file.worktree) ?? []
   const clean = state && !state.files.length && !state.hidden
   return <section className="mx-auto max-w-3xl space-y-4 text-sm" aria-label="会话 Git" aria-busy={busy}>
     <div className="flex items-center gap-2">
       <GitBranch size={18} /><h2 className="font-semibold">会话 Git</h2>
-      <span className="text-xs text-[var(--text-muted)]">内置 Demo · 会话分支</span>
+      <span className="text-xs text-[var(--text-muted)]">{state?.project ? "独立项目" : "内置 Demo"} · 会话分支</span>
       <button className={button + " ml-auto"} disabled={busy || remoteBusy || mergeLocked} onClick={() => run()}><RefreshCw size={13} />{busy ? "读取中…" : "刷新"}</button>
     </div>
     {error && <p role="alert" className="text-rose-600">{error} 请刷新后再操作。</p>}
     {notice && <p role="status">{notice}</p>}
     {archived && <p>已归档会话仅可查看。</p>}
     {state && <>
+      {state.project && <div className={card + " space-y-2 text-xs leading-5"}>
+        <p>原项目版本 <code title={state.project.source}>{state.project.source.slice(0, 12)}</code> · 只导出当前分支相对初始快照已提交的改动。独立仓库不共享原项目历史，不提供远端推送或自动合并。</p>
+        <button className={button} disabled={busy || !!pending || !!error || state.head === state.project.base}
+          onClick={exportPatch}>导出已提交补丁</button>
+      </div>}
       <fieldset className="min-w-0 space-y-4" disabled={busy || remoteBusy || mergeLocked || archived || !!error || !!pending}>
         <div className={card + " space-y-3"}>
           <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +224,7 @@ export function SessionGit({ backendUrl, sessionId, archived = false }: {
               <input ref={messageInput} className={input} aria-label="提交说明" placeholder="说明本次修改" maxLength={160} value={message} onChange={e => setMessage(e.target.value)} />
               <button className={button} onClick={() => setMessage("更新 " + staged[0].path.split("/").pop() + (staged.length > 1 ? " 等 " + staged.length + " 个文件" : ""))}>按文件名填写</button>
             </div>
-            {!busy && !error && !pending && !archived && state.branch && !state.blockedIndex &&
+            {!state.project && !busy && !error && !pending && !archived && state.branch && !state.blockedIndex &&
               <SessionCommitMessage key={state.revision} url={url} revision={state.revision}
                 onAdopt={text => { setMessage(text, state.revision); messageInput.current?.focus() }} />}
             <button className={primary} disabled={!state.branch || state.blockedIndex || !message.trim()}
@@ -208,11 +244,11 @@ export function SessionGit({ backendUrl, sessionId, archived = false }: {
           <button className={button} onClick={() => setPending(undefined)}>取消</button>
         </div>
       </div>}
-      {!busy && !error && !pending && !archived && state.branch && clean && <SessionMerge
+      {!state.project && !busy && !error && !pending && !archived && state.branch && clean && <SessionMerge
         key={"merge-" + state.revision} url={url} branch={state.branch} branches={Object.keys(state.branches)}
         remotes={state.remotes ?? {}} revision={state.revision} disabled={remoteBusy} onLock={setMergeLocked}
         onApplied={async head => { await run(); setNotice("已在本地合并至 " + head.slice(0, 12) + "，未推送。") }} />}
-      {!busy && !mergeLocked && !error && !pending && !archived && state.remotes && <SessionRemote
+      {!state.project && !busy && !mergeLocked && !error && !pending && !archived && state.remotes && <SessionRemote
         key={"push-" + state.revision} url={url} remotes={state.remotes} revision={state.revision} head={state.head}
         ready={!!state.branch && !!clean} onBusy={setRemoteBusy} />}
       <History snapshot={state} />

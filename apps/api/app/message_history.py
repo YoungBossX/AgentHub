@@ -38,20 +38,16 @@ def _anchor(db, session_id, message_id):
 
 
 def _response_rows(db, session_id, rows):
-    from app.attachments import metadata_for_messages
-    from app.message_regeneration import attachment_source, regeneration_view
-    from app.routes.messages import message_response
+    from app.routes.messages import message_responses
 
     messages = [row[0] for row in rows]
     known = {row.id for row in messages}
     parents = {row.parent_message_id for row in messages if row.parent_message_id and row.parent_message_id not in known}
     extra = _preview_rows(db, session_id, where=Message.id.in_(parents), limit=len(parents)) if parents else []
-    view = regeneration_view(db, session_id, [*messages, *(row[0] for row in extra)])
-    owners = list({attachment_source(db, message) for message in messages})
-    attachments = metadata_for_messages(db, session_id, owners)
-    return [message_response(db, message, view=view, attachments=attachments).model_copy(update={
+    responses = message_responses(db, session_id, messages, parents=(row[0] for row in extra))
+    return [response.model_copy(update={
         "content_characters": count, "content_truncated": count is None or count > PREVIEW_CHARACTERS,
-    }).model_dump(mode="json", by_alias=True) for message, count in rows]
+    }).model_dump(mode="json", by_alias=True) for response, (_, count) in zip(responses, rows, strict=True)]
 
 
 def message_page(db, session_id, *, limit=80, before=None, after=None, around=None):
@@ -77,9 +73,10 @@ def message_page(db, session_id, *, limit=80, before=None, after=None, around=No
     pinned = _preview_rows(db, session_id, where=Message.pinned_at.is_not(None), limit=PIN_LIMIT, pins=True)
     def exists(condition):
         return db.execute(select(Message.id).where(Message.session_id == session_id, condition).limit(1)).first() is not None
-    has_older = exists(_order(rows[0][0], before=True)) if rows else False
+    has_older = exists(_order(rows[0][0], before=True)) if rows else bool(latest and after)
     has_newer = exists(_order(rows[-1][0], before=False)) if rows else bool(latest and before)
-    return {"messages": _response_rows(db, session_id, rows), "pinnedMessages": _response_rows(db, session_id, pinned),
+    combined = _response_rows(db, session_id, rows + pinned)
+    return {"messages": combined[:len(rows)], "pinnedMessages": combined[len(rows):],
         "pinnedTotal": pinned_total, "total": total, "hasOlder": has_older, "hasNewer": has_newer,
         "olderCursor": rows[0][0].id if rows else None, "newerCursor": rows[-1][0].id if rows else None,
         "latestMessageId": latest, "previewCharacterLimit": PREVIEW_CHARACTERS}

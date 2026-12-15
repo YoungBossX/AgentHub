@@ -262,6 +262,24 @@ const workspaceTargets = [
 ]
 
 describe("RuntimeSettingsPageClient", () => {
+  it("requires explicit confirmation to import committed project text", async () => {
+    apiMocks.listWorkspaceTargets.mockResolvedValue([...workspaceTargets, {
+      ...workspaceTargets[0], targetId: "external-sample", name: "测试项目",
+    }])
+    const post = vi.fn().mockResolvedValue(Response.json({ id: "project", title: "测试项目", sessionType: "project" }))
+    vi.stubGlobal("fetch", post)
+    try {
+      render(<RuntimeSettingsPageClient backendUrl="http://api" />)
+      fireEvent.click(await screen.findByRole("button", { name: "创建独立会话" }))
+      expect(post).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole("button", { name: "确认导入" }))
+      expect(post).toHaveBeenCalledWith("http://api/workspaces/workspace-1/external-targets/external-sample/session",
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ confirm: true }) }))
+      expect(await screen.findByText(/独立会话已创建/)).toBeTruthy()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   beforeEach(() => {
     vi.resetAllMocks()
     apiMocks.getDemoWorkspace.mockResolvedValue(workspace)

@@ -44,6 +44,18 @@ def managed_head(session: Session, service: WorktreeService) -> tuple[Path, str,
     if Path(session.worktree_path) != root:
         raise ValueError("Session path changed.")
     assert_canonical_directory(root)
+    if session.session_type == "project":
+        from sqlalchemy.orm import object_session
+        from app.managed_projects import project_target
+
+        project_target(object_session(session), session)
+        head = run_git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        prefix = "refs/heads/" + branch_prefix(session)
+        ref = run_git(root, "symbolic-ref", "HEAD").decode().strip()
+        if (not OBJECT_ID.fullmatch(head) or not ref.startswith(prefix)
+                or not BRANCH_NAME.fullmatch(ref[len(prefix):]) or _common_dir(root) != root / ".git"):
+            raise ValueError("Unrecognized project branch")
+        return root, head, ref[len(prefix):]
     # Obtain the HEAD from the server's registration, not a client-selected ref.
     listing = run_git(service.repo_root, "worktree", "list", "--porcelain", "-z")
     for record in listing.split(b"\0\0"):

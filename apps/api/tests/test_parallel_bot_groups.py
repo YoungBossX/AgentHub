@@ -67,6 +67,19 @@ def simulate(monkeypatch, mode="pass", expected=2):
             if len(starts) == expected:
                 both.set()
             src = cwd / "apps/demo/src"
+            if mode in ("ask", "delegate", "question") and self.codex and len(starts) <= 2:
+                from test_worker_dialogue import act
+
+                text = act("ask", "user", "Which title?") if mode == "question" else act(mode, "bravo", "Check title")
+                answer = {"type": "item.completed", "item": {"type": "agent_message", "text": text}}
+                return Output(stdout=json.dumps(answer) + '\n{"type":"turn.completed"}\n')
+            if not self.codex and len(starts) > 2 and mode in ("ask", "delegate"):
+                from test_worker_dialogue import act
+
+                if mode == "delegate":
+                    (src / "extra.ts").write_text("export const title = 'extra'\n")
+                return Output(stdout=json.dumps({"type": "result", "subtype": "success",
+                                                "result": act("reply", "parent", "Ready")}) + "\n")
             if self.codex or mode == "conflict":
                 path = src / "App.tsx"
                 copy = "Alpha" if self.codex else "Bravo"
@@ -134,7 +147,7 @@ def test_blocked_join_never_promotes(runtime, monkeypatch, mode):
     root = prepare(source)
     before = git(root, "rev-parse", "HEAD")
     pair(db)
-    tasks = group(db)
+    tasks = group(db, interactiveGroup=mode == "conflict")
     starts = simulate(monkeypatch, mode)
     if mode == "invalid":
         def reject(*args):
@@ -166,9 +179,15 @@ def test_blocked_join_never_promotes(runtime, monkeypatch, mode):
             assert client.post(path, json=data).status_code == 409
         finally:
             app.dependency_overrides.pop(get_db)
+        simulate(monkeypatch, "fail", expected=1)
+        failed = run_group(db)[-1]
+        assert failed.state == "failed" and failed.task_id == tasks[1].id
+        retry = retry_task_run(db, failed.id)
+        assert json.loads(retry.metrics_json)["_parallelRework"]["text"] == "Only edit styles"
+        assert "_workerTurn" not in json.loads(retry.metrics_json)
         reruns = simulate(monkeypatch, expected=1)
         updated = run_group(db)
-        assert len(reruns) == 1 and reruns[-1][0] is False and len(updated) == 3
+        assert len(reruns) == 1 and reruns[-1][0] is False and len(updated) == 4
         assert updated[-1].state == "completed"
         assert capture_group_evidence(db, tasks[0].created_by_message_id)["outcome"] == "completed"
 
@@ -191,11 +210,11 @@ def test_retry_only_failed_branch(runtime, monkeypatch):
     assert capture_group_evidence(db, first.created_by_message_id)["outcome"] == "completed"
 
 
-def test_parallel_rejects_dirty_baseline_and_mixed_modes(runtime):
+def test_parallel_rejects_dirty_baseline_and_manual_execution(runtime):
     from app.planning_intents import MentionParseError
     db, source = runtime
     pair(db)
-    for flags in ({"interactiveGroup": True}, {"groupExecution": "manual"}):
+    for flags in ({"groupExecution": "manual"}, {"interactiveGroup": True, "groupExecution": "manual"}):
         with pytest.raises(MentionParseError):
             group(db, **flags)
     (source / "draft.txt").write_text("user work", encoding="utf-8")
@@ -203,6 +222,38 @@ def test_parallel_rejects_dirty_baseline_and_mixed_modes(runtime):
         group(db)
     assert not db.exec(select(Task)).all()
     assert (source / "draft.txt").read_text() == "user work"
+
+
+@pytest.mark.parametrize("mode", ["delegate", "ask", "question"])
+def test_parallel_dialogue_preserves_independent_branches_and_validates_all_writes(runtime, monkeypatch, mode):
+    from app.worker_dialogue import OperatorInput, dialogue_view, operator_action
+    from app.native_reviews import capture_native_review_binding
+
+    db, source = runtime
+    root = prepare(source)
+    base = git(root, "rev-parse", "HEAD")
+    pair(db)
+    first, other, reviewer = group(db, interactiveGroup=True, reviewer=True)
+    starts = simulate(monkeypatch, mode)
+    runs = run_group(db)
+    if mode == "question":
+        assert {r.task_id: r.state for r in runs} == {first.id: "interrupted", other.id: "completed"}
+        assert git(root, "rev-parse", "HEAD") == base
+        key = first.session_id, first.created_by_message_id
+        view = dialogue_view(db, *key)
+        operator_action(db, *key, OperatorInput(kind="answer", revision=view["revision"], taskId=first.id,
+                         runId=view["waiting"][first.id]["runId"], text="Alpha"))
+        runs = run_group(db)
+    assert len([r for r in runs if r.task_id == other.id]) == 1
+    assert len(starts) == len({cwd for _, cwd in starts})
+    assert runs[-1].task_id == reviewer.id and runs[-1].state == "completed", [(r.state, r.error_code) for r in runs]
+    binding = capture_native_review_binding(db, runs[-1])
+    refs = binding["handoffDiff"]["parallelSources"]
+    assert len(refs) == (3 if mode == "delegate" else 2)
+    assert ("extra.ts" in binding["handoffPatch"]) == (mode == "delegate")
+    assert (source / "extra.ts").exists() == (mode == "delegate")
+    assert not git(root, "status", "--porcelain")
+    assert capture_group_evidence(db, first.created_by_message_id)["outcome"] == "completed"
 
 
 def test_same_provider_keeps_fifo_and_unrelated_lock_blocked(runtime):
@@ -310,6 +361,22 @@ def test_tampered_sibling_cannot_overlap(runtime):
     right.worktree_path = left.worktree_path
     assert not can_overlap_writes(db, left, right)
     db.rollback()
+
+
+def test_dynamic_parallel_writer_cannot_drop_isolation(runtime):
+    from app.task_runs import TaskRunLifecycleError, create_task_run
+
+    db, _ = runtime
+    pair(db)
+    first, _ = group(db, interactiveGroup=True)
+    plan = json.loads(first.plan_json)
+    plan.pop("executionMode")
+    first.plan_json = json.dumps(plan)
+    db.add(first)
+    db.commit()
+    with pytest.raises(TaskRunLifecycleError, match="隔离"):
+        create_task_run(db, first.id)
+    assert not db.exec(select(TaskRun)).all()
 
 
 def test_http_retry_join_only_without_restarting_writers(runtime, monkeypatch):

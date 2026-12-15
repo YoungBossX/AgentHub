@@ -44,15 +44,20 @@ def _scope(db, session, task, metrics, worktree):
     bot = metrics["agentSelection"]["customProfile"]
     root = Path(worktree).resolve(strict=True)
     target_id = plan["targetId"]
+    if session.session_type == "project":
+        from app.managed_projects import project_target
+        permitted = target_id == project_target(db, session).target_id
+    else:
+        permitted = session.session_type == "demo" and target_id in ("demo-frontend", "demo-backend")
     if (plan.get("botMode") != "direct" or bot["id"] != plan["agentProfileId"]
             or task.intent_type not in ("frontend_change", "backend_change")
-            or target_id not in ("demo-frontend", "demo-backend")
+            or not permitted
             or task.session_id != session.id or not root.is_dir()
             or root != Path(session.worktree_path).resolve(strict=True)
             or bot["toolPolicy"] not in ("codex_coding", "claude_file_edit")
             or bot["adapterType"] != metrics["adapterType"] or metrics.get("mcpBinding")
             or plan.get("executionMode") == "isolated_write"):
-        raise ValueError("仅支持内置 Demo 的自定义直聊编码 Bot，不能同时启用 MCP 或隔离写入。")
+        raise ValueError("仅支持受管项目或内置 Demo 的自定义直聊编码 Bot，不能同时启用 MCP 或隔离写入。")
     target = get_target_for_workspace(db, session.workspace_id, target_id)
     stat = root.stat()
     owner = [session.workspace_id, session.id, bot["id"], target_id]

@@ -5,6 +5,12 @@
 
 ## 当前快照
 
+2026-12-15 · V1 第 10 至 18 阶段已实现单用户本地流程。新建独立项目会话时，仅导入范围内的已提交文本，通过补丁交付。动态并行写入和联合验证仍限内置 Demo。GitHub 草稿 PR、扩展编码、远程、手机及桌面辅助工具需要对应配置或用户确认。见[分阶段验收与限制](../openspec/changes/agenthub-project-delivery/verification.md)及[配置说明](operator-guide.md)。
+
+2026-12-15 · [V1 本机 Docker 资格复测](../openspec/changes/agenthub-session-read-path/verification.md#docker-补测)完整通过 18 项，覆盖原生回归中 17 项 Docker 跳过项。仅固定检查使用容器，默认后端未切换。
+
+2026-12-15 · V1 已优化会话事件、消息及成果读取，未改变执行权限或数据库结构。[本地基准和回归记录](../openspec/changes/agenthub-session-read-path/verification.md)按具体操作给出测量结果。[整体架构设计](../openspec/changes/agenthub-session-read-path/design.md)中的调度、执行和扩展重构仍为提案。
+
 2026-12-14 · V1 手机提交的安全单 Bot Demo 修改可直接入队。[实测记录](../openspec/changes/agenthub-mobile-direct-dispatch/verification.md)保留了自动启动与按钮文案偏差的原始结果。详见[移动端操作说明](operator-guide.md#手机扫码)。
 
 2026-12-14 · V1 本地开发进度见[变更日志](change-log.md)和[扩展指南](operator-guide.md)。

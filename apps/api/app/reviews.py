@@ -7,6 +7,7 @@ from typing import Any, Optional
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
+from app.artifact_rows import task_artifact_rows
 from app.artifact_versions import record_artifact_version
 from app.events import append_task_run_event
 from app.external_evidence import list_task_run_command_evidence
@@ -316,17 +317,8 @@ def list_task_run_reviews(
     db: DbSession,
     task_run_id: str,
 ) -> list[StoredReviewArtifact]:
-    artifacts = db.exec(
-        select(Artifact)
-        .where(Artifact.task_run_id == task_run_id, Artifact.artifact_type == "review")
-        .order_by(Artifact.created_at, Artifact.id)
-    ).all()
-    reviews: list[StoredReviewArtifact] = []
-    for artifact in artifacts:
-        review = db.exec(select(Review).where(Review.artifact_id == artifact.id)).first()
-        if review is not None:
-            reviews.append(_to_stored_review(db, artifact, review))
-    return reviews
+    return [_to_stored_review(db, artifact, review)
+            for artifact, review in task_artifact_rows(db, task_run_id, "review", Review)]
 
 
 def latest_review_for_task_runs(

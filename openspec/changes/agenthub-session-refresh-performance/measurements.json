@@ -1,0 +1,62 @@
+[
+  {"implementation": "before", "samples": {
+    "list_task_run_diffs": {"sql":101,"median_ms":18.4866,"p95_ms":20.1602,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":101,"median_ms":20.0398,"p95_ms":30.2165,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":101,"median_ms":25.4461,"p95_ms":28.159,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":101,"median_ms":26.5059,"p95_ms":29.3961,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.2278,"p95_ms":0.3907,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":2,"median_ms":22.7623,"p95_ms":25.1181,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":4,"median_ms":24.9046,"p95_ms":27.0139,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":2,"median_ms":18.9138,"p95_ms":20.1792,"digest":"6b156b80ad9182df"}
+  }},
+  {"implementation": "after", "samples": {
+    "list_task_run_diffs": {"sql":1,"median_ms":2.6938,"p95_ms":3.2221,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":1,"median_ms":3.3634,"p95_ms":3.8083,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":1,"median_ms":2.7743,"p95_ms":3.0247,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":1,"median_ms":3.0905,"p95_ms":3.6219,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.1328,"p95_ms":0.2244,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":3,"median_ms":1.8585,"p95_ms":2.2484,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":5,"median_ms":3.7155,"p95_ms":4.1113,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":3,"median_ms":9.2509,"p95_ms":9.876,"digest":"6b156b80ad9182df"}
+  }},
+  {"implementation": "after", "samples": {
+    "list_task_run_diffs": {"sql":1,"median_ms":2.6893,"p95_ms":3.2576,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":1,"median_ms":3.2984,"p95_ms":3.6361,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":1,"median_ms":2.8543,"p95_ms":3.2628,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":1,"median_ms":3.1008,"p95_ms":3.5061,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.1602,"p95_ms":0.2585,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":3,"median_ms":1.916,"p95_ms":2.4513,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":5,"median_ms":3.7308,"p95_ms":3.9984,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":3,"median_ms":9.3518,"p95_ms":9.77,"digest":"6b156b80ad9182df"}
+  }},
+  {"implementation": "before", "samples": {
+    "list_task_run_diffs": {"sql":101,"median_ms":17.5958,"p95_ms":19.0348,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":101,"median_ms":19.1914,"p95_ms":29.1234,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":101,"median_ms":24.1568,"p95_ms":28.2772,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":101,"median_ms":26.5995,"p95_ms":29.7959,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.2392,"p95_ms":0.4083,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":2,"median_ms":22.5659,"p95_ms":24.3516,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":4,"median_ms":24.341,"p95_ms":26.922,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":2,"median_ms":18.5322,"p95_ms":19.9306,"digest":"6b156b80ad9182df"}
+  }},
+  {"implementation": "before", "samples": {
+    "list_task_run_diffs": {"sql":101,"median_ms":17.0772,"p95_ms":19.1268,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":101,"median_ms":19.2304,"p95_ms":28.8451,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":101,"median_ms":24.9125,"p95_ms":27.3817,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":101,"median_ms":26.2233,"p95_ms":29.2381,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.2282,"p95_ms":0.4433,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":2,"median_ms":22.4664,"p95_ms":23.9271,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":4,"median_ms":24.5849,"p95_ms":26.3444,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":2,"median_ms":18.3775,"p95_ms":20.1748,"digest":"6b156b80ad9182df"}
+  }},
+  {"implementation": "after", "samples": {
+    "list_task_run_diffs": {"sql":1,"median_ms":2.7518,"p95_ms":3.2133,"digest":"4212edfc22257501"},
+    "list_task_run_reviews": {"sql":1,"median_ms":3.3457,"p95_ms":3.7271,"digest":"8c3c51da54238a94"},
+    "list_task_run_previews": {"sql":1,"median_ms":2.9099,"p95_ms":3.4311,"digest":"896b93bf1234e3b7"},
+    "list_task_run_deployments": {"sql":1,"median_ms":3.0614,"p95_ms":3.7302,"digest":"c71e8972915f3b50"},
+    "latest 0": {"sql":1,"median_ms":0.1315,"p95_ms":0.212,"digest":"9e7b5aad1b86d824"},
+    "latest 1000": {"sql":3,"median_ms":1.9706,"p95_ms":2.2488,"digest":"6e902ae69d630f3b"},
+    "resume": {"sql":5,"median_ms":3.7551,"p95_ms":4.1481,"digest":"f9b3992a79ad8d42"},
+    "latest 10000": {"sql":3,"median_ms":9.4286,"p95_ms":10.0741,"digest":"6b156b80ad9182df"}
+  }}
+]

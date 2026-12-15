@@ -5,6 +5,10 @@ import sys
 from http.client import HTTPConnection
 
 
+class GrantDenied(ValueError):
+    pass
+
+
 def local_api(route, body):
     if route not in ("/remote/worker", "/mobile/action") or len(body) > 32768:
         raise ValueError()
@@ -14,6 +18,8 @@ def local_api(route, body):
                                             "X-AgentHub-Control": "local-workspace"})
         response = client.getresponse()
         data = response.read(262145)
+        if route == "/mobile/action" and response.status == 403:
+            raise GrantDenied()
         if response.status != 200 or len(data) > 262144:
             raise ValueError()
         return json.loads(data)

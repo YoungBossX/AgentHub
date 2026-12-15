@@ -6,8 +6,9 @@
   "main": "main.mjs",
   "scripts": {
     "dev:desktop": "node dev.mjs",
+    "test": "node --test *.test.mjs",
     "setup": "install-electron",
-    "check": "node --check dev.mjs && node --check main.mjs && node --check window-icon.mjs && node --check system-tray.mjs && node --check tray-smoke.mjs && node --check window-policy.mjs && node --check production-web.cjs && node --check portable.mjs && node --check terminal.mjs && node --check terminal-host.cjs && node --check terminal-preload.cjs && node --check terminal-renderer.js && node --check terminal-policy.mjs && node --check terminal-smoke.mjs"
+    "check": "node --check dev.mjs && node --check main.mjs && node --check desktop-tools.mjs && node --check window-icon.mjs && node --check system-tray.mjs && node --check tray-smoke.mjs && node --check window-policy.mjs && node --check production-web.cjs && node --check portable.mjs && node --check terminal.mjs && node --check terminal-host.cjs && node --check terminal-preload.cjs && node --check terminal-renderer.js && node --check terminal-policy.mjs && node --check terminal-smoke.mjs"
   },
   "devDependencies": {
     "electron": "45.3.4"

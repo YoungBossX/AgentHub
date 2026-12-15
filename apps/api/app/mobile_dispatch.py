@@ -1,4 +1,4 @@
-"""Server-side authorization for the initial attempt of a confirmed mobile assignment."""
+"""Initial dispatch of explicitly confirmed phone and remote worker assignments."""
 import json
 
 from sqlmodel import select
@@ -17,12 +17,39 @@ def eligible(db, task, plan):
 
     session = db.get(Session, task.session_id)
     agent = db.get(Agent, task.assigned_agent_id) if task.assigned_agent_id else None
+    if not session or session.archived_at or task.intent_type not in TARGETS:
+        return False
+    config = options()
+    if "remoteWorker" in plan:
+        if not isinstance(plan["remoteWorker"], str):
+            return False
+        binding = config.workers.get(plan["remoteWorker"])
+        if (not binding or not binding.allowTasks or binding.session != session.id
+                or binding.profile != plan.get("agentProfileId")):
+            return False
+        from app.custom_agents import require_custom_agent
+        try:
+            require_custom_agent(db, session.workspace_id, binding.profile)
+        except ValueError:
+            return False
+    elif session.id not in config.mobile:
+        return False
+    expected = TARGETS[task.intent_type]
+    if session.session_type == "project":
+        from app.managed_projects import project_target
+        try:
+            target = project_target(db, session)
+        except ValueError:
+            return False
+        if task.intent_type != target.type + "_change":
+            return False
+        expected = target.target_id
+    elif session.session_type != "demo":
+        return False
     return bool(
-        session and session.session_type == "demo" and not session.archived_at
-        and session.id in options().mobile and agent and agent.enabled
-        and task.created_by_message_id and task.intent_type in TARGETS
+        agent and agent.enabled and task.created_by_message_id
         and agent.role == plan.get("assignedRole")
-        and plan.get("targetId") == TARGETS[task.intent_type]
+        and plan.get("targetId") == expected
         and plan.get("planner") == "direct_assignment_v1" and plan.get("routing") == "direct_mention"
         and not plan.get("readOnly") and not plan.get("groupAssignment")
         and not plan.get("pmoDecision") and not plan.get("requiresApproval")
@@ -36,12 +63,14 @@ def authorized(db, task):
             and plan.get("autoStart") is True and eligible(db, task, plan))
 
 
-def request_start(db, task):
-    """Called only after mobile.perform has authenticated and confirmed the new message."""
+def request_start(db, task, *, worker=None):
+    """Called after the submitting route has confirmed the new message."""
     plan = json.loads(task.plan_json)
     if plan.get("autoStart") is not False or task.status not in WAITING:
         return None
     plan.update(autoStart=True, mobileDispatch=task.created_by_message_id)
+    if worker:
+        plan["remoteWorker"] = worker
     if not eligible(db, task, plan):
         return None
     task.plan_json = json.dumps(plan, separators=(",", ":"))
@@ -83,7 +112,8 @@ def enqueue(db, task):
 
 
 def enqueue_waiting(db):
-    sessions = options().mobile
+    config = options()
+    sessions = set(config.mobile) | {w.session for w in config.workers.values() if w.allowTasks}
     if not sessions:
         return False
     query = (select(Task).where(Task.session_id.in_(sessions), Task.status.in_(WAITING),

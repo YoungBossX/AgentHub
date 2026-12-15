@@ -198,13 +198,26 @@ def target_project_response(target: TargetProject) -> TargetProjectResponse:
 def read_workspace_targets(
     workspace_id: str,
     db: DbSession = Depends(get_db),
+    include_projects: bool = Query(False, alias="includeProjects"),
 ) -> list[TargetProjectResponse]:
     if get_workspace(db, workspace_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
-    return [
+    targets = [
         target_project_response(target)
         for target in list_targets_for_workspace(db, workspace_id)
     ]
+    if include_projects:
+        from sqlmodel import select
+        from app.models import Session
+        from app.managed_projects import project_target
+
+        for session in db.exec(select(Session).where(Session.workspace_id == workspace_id,
+                Session.session_type == "project", Session.archived_at.is_(None))):
+            try:
+                targets.append(target_project_response(project_target(db, session)))
+            except ValueError:
+                continue
+    return targets
 
 
 @router.post(
@@ -259,6 +272,8 @@ def apply_workspace_project_provisioning(
     session = get_session(db, request.session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    if session.session_type == "project":
+        raise HTTPException(409, "独立项目会话不可重新绑定。")
 
     try:
         result = apply_project_provisioning(
@@ -378,7 +393,7 @@ def read_external_target(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
 
     target = get_external_project_target(db, workspace_id, target_id)
-    if target is None:
+    if target is None or target_id.startswith("external-session-"):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="External target not found",

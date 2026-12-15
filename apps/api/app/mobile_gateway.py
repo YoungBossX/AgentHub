@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from app.remote_worker import local_api
+from app.remote_worker import GrantDenied, local_api
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 HOST = "127.0.0.1:8765"
@@ -42,6 +42,8 @@ async def dispatch(request: Request):
         body.extend(chunk)
     try:
         return await run_in_threadpool(local_api, "/mobile/action", bytes(body))
+    except GrantDenied:
+        raise HTTPException(403, "访问被拒绝") from None
     except Exception:
         raise HTTPException(409, "操作未确认，请刷新或重新配对") from None
 

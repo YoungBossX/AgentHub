@@ -7,6 +7,11 @@
   <style>
     :root { color-scheme: dark; color: #e6edf7; background: #101722; font: 13px "Segoe UI", sans-serif }
     body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto }
+    #panel:not([hidden]), #tabs { display:flex; gap:6px; align-items:center }
+    #panel { background: #0d1420; padding:6px 12px; border-bottom: 1px solid #29394f }
+    #tabs { flex:1; overflow-x:auto }
+    [aria-pressed=true] { color:#70ddba; background:#203149; border-color:#70ddba }
+    #close:hover { color:#ffaaa9 }
     header, footer { display: flex; gap: 14px; align-items: center; padding: 10px 16px; background: #192333 }
     header { border-bottom: 1px solid #29394f }
     strong, button { flex: none }
@@ -17,10 +22,22 @@
     footer { color: #a8bad0; font-size: 12px; justify-content: space-between; padding-block: 6px }
     #status { color: #70ddba }
     #status.stopped { color: #ffce8f }
+    @media(max-height:320px) {
+      header, #panel { padding: 3px 8px }
+      main { padding: 4px }
+      footer { padding: 2px 8px }
+      button { padding: 2px 6px }
+    }
   </style>
 </head>
 <body>
-  <header><strong>Windows PowerShell</strong><span id="path"></span><button id="clear">清屏</button></header>
+  <div>
+    <nav id="panel" hidden aria-label="内嵌终端">
+      <div id="tabs"></div>
+      <button id="new">新建</button><button id="hide">隐藏</button><button id="close" title="结束当前终端进程">关闭</button>
+    </nav>
+    <header><strong>Windows PowerShell</strong><span id="path"></span><button id="clear">清屏</button></header>
+  </div>
   <main aria-label="交互式终端"></main>
   <footer><span id="status" role="status">正在启动…</span><span>本机用户权限 · 仅限本人操作</span></footer>
   <script src="./node_modules/@xterm/xterm/lib/xterm.js"></script>

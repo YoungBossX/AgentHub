@@ -44,6 +44,9 @@ class Worker(Strict):
 
 
 class Analyst(Strict):
+    allowCode: bool = False
+    model: str = Field(default="", pattern=r"^([a-zA-Z0-9][a-zA-Z0-9._:/-]{0,79})?$")
+    codeFormat: Literal["text", "json"] = "text"
     host: Name | None = None
     provider: Literal["opencode", "gemini", "cursor", "custom"]
     executable: str = ""
@@ -98,6 +101,8 @@ def ledger():
         conn.row_factory = sqlite3.Row
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS usage(day TEXT, account TEXT, calls INT, PRIMARY KEY(day,account));
+            CREATE TABLE IF NOT EXISTS code_usage(day TEXT, account TEXT, samples INT, inputs INT, outputs INT,
+                                                  PRIMARY KEY(day,account));
             CREATE TABLE IF NOT EXISTS paused(rule TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS runs(
                 id TEXT PRIMARY KEY, rule TEXT, scope TEXT, day TEXT, report TEXT,

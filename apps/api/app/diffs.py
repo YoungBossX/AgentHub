@@ -9,6 +9,7 @@ from typing import Any, Optional
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
+from app.artifact_rows import task_artifact_rows
 from app.artifact_versions import record_artifact_version
 from app.events import append_task_run_event
 from app.execution_worktrees import (
@@ -281,17 +282,8 @@ def record_diff_collection_failure(
 
 
 def list_task_run_diffs(db: DbSession, task_run_id: str) -> list[StoredDiffArtifact]:
-    artifacts = db.exec(
-        select(Artifact)
-        .where(Artifact.task_run_id == task_run_id, Artifact.artifact_type == "diff")
-        .order_by(Artifact.created_at, Artifact.id)
-    ).all()
-    stored: list[StoredDiffArtifact] = []
-    for artifact in artifacts:
-        diff = db.exec(select(Diff).where(Diff.artifact_id == artifact.id)).first()
-        if diff is not None:
-            stored.append(_to_stored_diff(artifact, diff))
-    return stored
+    return [_to_stored_diff(artifact, diff)
+            for artifact, diff in task_artifact_rows(db, task_run_id, "diff", Diff)]
 
 
 def _snapshot_diff_result(

@@ -103,3 +103,24 @@ def test_artifact_workbench_metadata_preserves_legacy_artifact_without_versions(
     assert payload["editable"] is False
     assert payload["safeMeta"] == {}
     assert payload["versions"] == []
+
+
+def test_legacy_versions_share_one_artifact_hash(monkeypatch):
+    from app import artifact_workbench as workbench
+
+    artifact = Artifact(id="a", task_run_id="r", title="notes", artifact_type="review", status="ready")
+    versions = [StoredArtifactVersion(
+        id=str(n), artifact_id="a", version=n, source_task_run_id="r", parent_artifact_id=None,
+        git_base_ref=None, git_head_ref=None, changed_files=[], summary="notes", created_at=artifact.created_at,
+    ) for n in range(1, 11)]
+    original = workbench._artifact_content_hash
+    calls = []
+
+    def count(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(workbench, "_artifact_content_hash", count)
+    metadata = workbench.artifact_workbench_metadata(artifact, versions=versions)
+    assert len({v.content_hash for v in metadata.versions}) == len(versions)
+    assert len(calls) == 1
