@@ -1,0 +1,118 @@
+[
+  {
+    "id": "refund",
+    "title": "订单退款对账",
+    "prompt": "财务发现重复通知和已撤销流水进入了结算。按事件到达顺序，对每个区分大小写的 id 只采纳最大版本，版本相同保留首次，撤销状态也参与版本比较。按 id 首次出现顺序只输出未撤销流水。按商户合计有符号整数分，剔除净额为零的商户，净额降序，同额按商户名 UTF-16 升序。",
+    "types": "type EventRow = [string, number, string, number, boolean] // id, revision, merchant, cents, voided\nexport type Input = EventRow[]\nexport type Items = [string, number][] // merchant, cents\nexport type Result = [string, number][]",
+    "stages": [
+      {"file":"ledger","fn":"reconcile","starter":"  return x.filter(r=>!r[4]).map(r=>[r[2],r[3]])","reference":"  const latest=new Map<string,Input[number]>()\n  for(const r of x){\n    const prior=latest.get(r[0])\n    if(!prior || prior[1]<r[1]) latest.set(r[0],r)\n  }\n  return [...latest.values()].filter(r=>!r[4]).map(r=>[r[2],r[3]])"},
+      {"file":"payout","fn":"settle","starter":"  return [...x].sort((a,b)=>a[1]-b[1])","reference":"  const totals=new Map<string,number>()\n  for(const [k,n] of x) totals.set(k,(totals.get(k)??0)+n)\n  return [...totals].filter(e=>e[1]!==0).sort((a,b)=>b[1]-a[1] || (a[0]<b[0]?-1:1))"}
+    ],
+    "triples": [
+      [[],[],[]],
+      [[["a",2,"z",30,false],["a",1,"z",20,false]],[["z",30]],[["z",30]]],
+      [[["a",2,"A",8,true],["a",1,"A",8,false]],[],[]],
+      [[["1",0,"b",5,false],["1",0,"c",10,false],["2",2,"a",5,false]],[["b",5],["a",5]],[["a",5],["b",5]]],
+      [[["x",1,"a",6,true],["y",0,"a",-8,false],["x",2,"a",8,false]],[["a",8],["a",-8]],[]],
+      [[["__proto__",4,"B",-1,false],["Z",2,"C",3,false],["z",1,"B",-2,false]],[["B",-1],["C",3],["B",-2]],[["C",3],["B",-3]]]
+    ],
+    "pairs": [
+      [[],[]],
+      [[["A",0]],[]],
+      [[["z",1],["a",1]],[["a",1],["z",1]]],
+      [[["a",12],["b",2],["a",-5]],[["a",7],["b",2]]],
+      [[["b",-8],["B",-3]],[["B",-3],["b",-8]]],
+      [[["__proto__",3],["__proto__",-3]],[]]
+    ]
+  },
+  {
+    "id": "calendar",
+    "title": "门店预约余量",
+    "prompt": "排班页面对跨营业时段、相交和首尾相接的预约统计有误。以分钟为单位，只考虑 [540,1020) 营业时间。先裁剪预约，剔除空或反向区间，升序合并重叠或相接区间。再针对合并后的忙碌段找所有连续至少 30 分钟的空档，按开始升序输出完整空档，不切分，不能漏掉首尾。",
+    "types": "export type Input = [number, number][]\nexport type Items = Input\nexport type Result = Input",
+    "stages": [
+      {"file":"calendar","fn":"occupied","starter":"  return x.filter(([a,b])=>a>=540 && b<=1020 && a<b).sort((a,b)=>a[0]-b[0])","reference":"  const out:Items=[]\n  for(const [l,r] of [...x].sort((a,b)=>a[0]-b[0])){\n    const a=Math.max(l,540), b=Math.min(r,1020)\n    if(a>=b) continue\n    const last=out.at(-1)\n    if(last && last[1]>=a) last[1]=Math.max(last[1],b)\n    else out.push([a,b])\n  }\n  return out"},
+      {"file":"availability","fn":"openings","starter":"  let t=540\n  const out:Result=[]\n  for(const [a,b] of x){ if(a-t>30) out.push([t,a]); t=b }\n  return out","reference":"  let t=540\n  const out:Result=[]\n  for(const [a,b] of x){ if(a-t>=30) out.push([t,a]); t=b }\n  if(1020-t>=30) out.push([t,1020])\n  return out"}
+    ],
+    "triples": [
+      [[],[],[[540,1020]]],
+      [[[500,600],[630,1030]],[[540,600],[630,1020]],[[600,630]]],
+      [[[600,620],[540,600],[580,610]],[[540,620]],[[620,1020]]],
+      [[[530,1100]],[[540,1020]],[]],
+      [[[569,990],[800,900],[760,730]],[[569,990]],[[990,1020]]],
+      [[[0,2],[1050,1200],[650,650],[700,735]],[[700,735]],[[540,700],[735,1020]]]
+    ],
+    "pairs": [
+      [[],[[540,1020]]],
+      [[[540,1020]],[]],
+      [[[570,991]],[[540,570]]],
+      [[[569,990]],[[990,1020]]],
+      [[[540,600],[629,660],[690,1020]],[[660,690]]],
+      [[[580,600],[630,900]],[[540,580],[600,630],[900,1020]]]
+    ]
+  },
+  {
+    "id": "sla",
+    "title": "服务告警降噪",
+    "prompt": "告警列表误报了维护期间的请求，还漏掉部分连续超时。第一步剔除维护状态，按时间升序排序，同一时间保留最后到达的非维护记录。第二步按这个序列计算每段连续的超时，延迟大于等于 500 为超时，相邻时间差大于 60 秒也要断开。仅返回至少 3 个点的极大超时段的 [首时间,末时间,峰值延迟]，按时间顺序。",
+    "types": "export type Input = [number,number,boolean][] // seconds, latencyMs, maintenance\nexport type Items = [number,number][]\nexport type Result = [number,number,number][]",
+    "stages": [
+      {"file":"samples","fn":"sanitize","starter":"  return x.map(([t,n]):Items[number]=>[t,n]).sort((a,b)=>a[0]-b[0])","reference":"  const m=new Map<number,number>()\n  for(const [t,n,off] of x) if(!off) m.set(t,n)\n  return [...m].sort((a,b)=>a[0]-b[0])"},
+      {"file":"incident","fn":"bursts","starter":"  const bad=x.filter(p=>p[1]>500)\n  return bad.length<3?[]:[[bad[0][0],bad.at(-1)![0],Math.max(...bad.map(p=>p[1]))]]","reference":"  let start=0,end=0,count=0,peak=0\n  const out:Result=[]\n  function flush(){ if(count>=3) out.push([start,end,peak]); count=0; peak=0 }\n  for (const [t,n] of x){\n    if(t-end>60||n<500) flush()\n    if(n<500) continue\n    if(!count++) start=t\n    end=t; peak=Math.max(peak,n)\n  }\n  flush()\n  return out"}
+    ],
+    "triples": [
+      [[],[],[]],
+      [[[3,800,false],[1,500,false],[2,701,false]],[[1,500],[2,701],[3,800]],[[1,3,800]]],
+      [[[1,900,true],[1,780,false],[1,700,false],[1,0,true]],[[1,700]],[]],
+      [[[10,900,false],[70,910,false],[131,999,false]],[[10,900],[70,910],[131,999]],[]],
+      [[[0,501,false],[5,1,false],[10,600,false],[20,600,false]],[[0,501],[5,1],[10,600],[20,600]],[]],
+      [[[1,600,false],[61,700,false],[30,1,true],[121,500,false],[181,910,false]],[[1,600],[61,700],[121,500],[181,910]],[[1,181,910]]]
+    ],
+    "pairs": [
+      [[],[]],
+      [[[1,500],[2,500],[3,500]],[[1,3,500]]],
+      [[[0,700],[60,800],[121,900]],[]],
+      [[[1,800],[2,300],[3,900],[4,900]],[]],
+      [[[1,700],[2,800],[3,550],[4,499],[5,700],[6,600],[7,500]],[[1,3,800],[5,7,700]]],
+      [[[1,700],[2,800],[3,900],[64,999]],[[1,3,900]]]
+    ]
+  },
+  {
+    "id": "shipment",
+    "title": "订单整单配货",
+    "prompt": "同一客户订单的重复 SKU 被拆开扣减，缺货订单还会影响后续订单。将 [订单号,SKU,正整数数量] 按订单首次出现及订单内 SKU 首次出现顺序归并，重复项数量求和。按归并后的顺序整单配货，任一商品库存不足整单跳过，不消耗库存，缺少的 SKU 视作零库存。返回成功的订单号。仓库初始库存由库存模块提供，每次请求独立。",
+    "types": "export type Input = [string,string,number][]\nexport type Items = [string,[string,number][]][]\nexport type Result = string[]",
+    "stages": [
+      {"file":"orders","fn":"groupLines","starter":"  return x.map(([id,k,n])=>[id,[[k,n]]])","reference":"  const orders=new Map<string,Map<string,number>>()\n  for(const [id,k,n] of x){\n    const m=orders.get(id)??new Map<string,number>()\n    m.set(k,(m.get(k)??0)+n)\n    orders.set(id,m)\n  }\n  return [...orders].map(([id,m])=>[id,[...m]])"},
+      {"file":"inventory","fn":"fulfill","starter":"  const stock=new Map(initial)\n  return x.filter(([,lines])=>lines.every(([k,n])=>{\n    const left=(stock.get(k)??0)-n\n    stock.set(k,left)\n    return left>=0\n  })).map(([id])=>id)","reference":"  const stock=new Map(initial)\n  const out:Result=[]\n  for(const [id,items] of x){\n    if(!items.every(([k,n])=>(stock.get(k)??0)>=n)) continue\n    for(const [k,n] of items) stock.set(k,stock.get(k)!-n)\n    out.push(id)\n  }\n  return out"}
+    ],
+    "triples": [
+      [[],[],[]],
+      [[["b","a",2],["b","a",2]],[["b",[["a",4]]]],[]],
+      [[["10","a",3],["2","b",1],["10","c",1]],[["10",[["a",3],["c",1]]],["2",[["b",1]]]],["2"]],
+      [[["x","a",3],["x","b",3],["y","a",3]],[["x",[["a",3],["b",3]]],["y",[["a",3]]]],["y"]],
+      [[["__proto__","a",1],["a","b",2],["__proto__","a",2]],[["__proto__",[["a",3]]],["a",[["b",2]]]],["__proto__","a"]],
+      [[["z","a",3],["y","a",1],["x","b",2]],[["z",[["a",3]]],["y",[["a",1]]],["x",[["b",2]]]],["z","x"]]
+    ],
+    "pairs": [
+      [[],[]],
+      [[["1",[["a",3]]],["2",[["a",1]]]],["1"]],
+      [[["x",[["a",3],["b",3]]],["y",[["a",3]]]],["y"]],
+      [[["z",[["a",4]]],["y",[["a",3]]]],["y"]],
+      [[["a",[["c",1]]],["b",[["b",2]]]],["b"]],
+      [[["1",[["b",2],["a",4]]],["2",[["b",2]]]],["2"]]
+    ]
+  },
+  {
+    "id": "contacts",
+    "title": "重复联系人与保存回执",
+    "contract": "contacts-boundaries-v3",
+    "prompt": "联系人新增存在两类故障。服务端应按完整邮箱忽略大小写判重，允许同名前缀不同域名，重复返回409，纯空白姓名返回422，拒绝时不持久化。客户端提交前拦截空白姓名。保存返回201后立刻使用真实 ID 更新列表并清空表单，刷新失败时保留已保存内容，用中性中文 role=status 说明已保存但刷新失败。真正保存失败时中文 role=alert，保留表单、列表并允许重试。保持既有中文标签、健康接口和窄屏支持。"
+  },
+  {
+    "id": "race",
+    "title": "慢响应、异常回执与空白校验",
+    "contract": "contacts-review-v4",
+    "prompt": "修复联系人偶发丢失、误报失败及空态闪现。后端创建成功必须能读回，保持完整邮箱忽略大小写判重，姓名仅含空格、制表符或全角空白时拒绝并返回422。前端首次加载失败显示中文错误而非空列表，迟到的初次响应不能覆盖后来的保存或其状态。保存201即成功，即使响应体损坏也不得重复提交，清空表单、刷新并保留原列表。有合法回执时按真实 ID 立即展示新记录，刷新失败使用中性 role=status 中文说明已保存但刷新失败。真正写入失败用 role=alert 保留输入及列表并允许重试。保留中文标签、移动布局和原有交互。"
+  }
+]

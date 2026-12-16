@@ -51,7 +51,19 @@ jobs:
         run: pnpm check
 
       - name: Run tests
+        env:
+          AGENTHUB_EVAL_CI: "1"
         run: pnpm test
+
+      - name: Verify archived Agent Eval receipts offline
+        run: |
+          bash scripts/agent-eval.sh evidence
+          bash scripts/coding-eval.sh audit
+          bash scripts/repo-eval.sh audit
+          bash scripts/history-eval.sh audit
+
+      - name: Check programming tasks and reference solutions offline
+        run: bash scripts/coding-eval.sh qualify
 
       - name: Check diff whitespace
         run: git diff --check

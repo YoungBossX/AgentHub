@@ -1,0 +1,194 @@
+[
+  {
+    "id": "delivery",
+    "level": "basic",
+    "prompt": "订单运费，金额均为非负整数分。优惠后商品额不低于 9900 免基础运费，否则收 800。偏远地区始终另加 500。优惠不得让商品额为负。返回应付总额。",
+    "signature": "export function solve(x: { subtotal:number, coupon:number, remote:boolean }): number",
+    "starter": "return x.subtotal - x.coupon + (x.subtotal > 9900 ? 0 : 800)",
+    "reference": "const net = Math.max(0, x.subtotal - x.coupon)\n  return net + (net >= 9900 ? 0 : 800) + (x.remote ? 500 : 0)",
+    "tests": [
+      [{"subtotal":0,"coupon":100,"remote":false},800],
+      [{"subtotal":9900,"coupon":0,"remote":false},9900],
+      [{"subtotal":10000,"coupon":101,"remote":false},10699],
+      [{"subtotal":20000,"coupon":10000,"remote":true},10500],
+      [{"subtotal":35,"coupon":50,"remote":true},1300],
+      [{"subtotal":1234,"coupon":234,"remote":false},1800]
+    ]
+  },
+  {
+    "id": "recipients",
+    "level": "basic",
+    "prompt": "清洗邮箱收件人列表。逐项去首尾空白并转小写，只保留恰好一个 @ 且左右均非空、全串无空白的地址。按规范化地址首次出现顺序去重，不要求域名含点。",
+    "signature": "export function solve(x: string[]): string[]",
+    "starter": "return x.filter(s => s.includes('@'))",
+    "reference": "return [...new Set(x.map(s => s.trim().toLowerCase()).filter(s => /^[^@\\s]+@[^@\\s]+$/.test(s)))]",
+    "tests": [
+      [[],[]],
+      [[" A@B ","a@b"],["a@b"]],
+      [["no","a@","@a","@@","a@b@c"],[]],
+      [["u@x","U@y","U@X"],["u@x","u@y"]],
+      [["b b@c","b@x\ty"," 中文@测试 "],["中文@测试"]],
+      [["\ta+b@example.net\n","B@c"],["a+b@example.net","b@c"]]
+    ]
+  },
+  {
+    "id": "duration",
+    "level": "basic",
+    "prompt": "将非负整数秒数转成 H:MM:SS。小时不补零也不按天回绕，分秒必须各两位。",
+    "signature": "export function solve(x: number): string",
+    "starter": "return new Date(x*1000).toISOString().slice(11,19)",
+    "reference": "const two = (n:number) => String(n%60).padStart(2,'0')\n  return Math.floor(x/3600)+':'+two(Math.floor(x/60))+':'+two(x)",
+    "tests": [
+      [0,"0:00:00"],
+      [59,"0:00:59"],
+      [60,"0:01:00"],
+      [3601,"1:00:01"],
+      [86400,"24:00:00"],
+      [360671,"100:11:11"]
+    ]
+  },
+  {
+    "id": "paging",
+    "level": "basic",
+    "prompt": "分页获取商品 ID。page 从 1 开始，过小取第一页，过大取最后一页。size 非正时默认 3，page 与 size 均为整数。空列表返回空。",
+    "signature": "export function solve(x: { ids:number[], page:number, size:number }): number[]",
+    "starter": "return x.ids.slice(x.page*x.size, (x.page+1)*x.size)",
+    "reference": "const n = x.size>0 ? x.size : 3\n  const i = Math.max(0,Math.min(x.page,Math.ceil(x.ids.length/n))-1)*n\n  return x.ids.slice(i,i+n)",
+    "tests": [
+      [{"ids":[],"page":1,"size":2},[]],
+      [{"ids":[1,2,3],"page":0,"size":2},[1,2]],
+      [{"ids":[4,2,9,8],"page":9,"size":2},[9,8]],
+      [{"ids":[1,2,3],"page":2,"size":2},[3]],
+      [{"ids":[1,2,3,4],"page":1,"size":0},[1,2,3]],
+      [{"ids":[6,5,4,3],"page":2,"size":-2},[3]]
+    ]
+  },
+  {
+    "id": "booking",
+    "level": "intermediate",
+    "prompt": "合并预约时间段。输入是未排序的整数对 [开始,结束]。忽略结束不大于开始的项。将重叠或首尾相接的时段合并，按开始升序输出。",
+    "signature": "export function solve(x: number[][]): number[][]",
+    "starter": "return [...x].sort((a,b)=>a[0]-b[0])",
+    "reference": "const out:number[][]=[]\n  for (const [a,b] of [...x].sort((a,b)=>a[0]-b[0])) {\n    if(b<=a) continue\n    const last=out.at(-1)\n    if(last && a<=last[1]) last[1]=Math.max(last[1],b)\n    else out.push([a,b])\n  }\n  return out",
+    "tests": [
+      [[],[]],
+      [[[3,5],[1,3]],[[1,5]]],
+      [[[1,10],[2,4],[5,8]],[[1,10]]],
+      [[[4,2],[2,2]],[]],
+      [[[4,7],[9,12],[1,5],[6,9]],[[1,12]]],
+      [[[4,7],[-3,-1],[-1,0],[4,7]],[[-3,0],[4,7]]]
+    ]
+  },
+  {
+    "id": "stock",
+    "level": "intermediate",
+    "prompt": "库存事件为 [事件ID,库存变化量]，从零按序处理。相同 ID 只处理首次，即使首次因会导致负库存而被拒绝也不再重试。返回 [最终库存,被拒绝次数]，重复事件不算拒绝。",
+    "signature": "export function solve(x: [string,number][]): number[]",
+    "starter": "return [x.reduce((s,e)=>s+e[1],0),0]",
+    "reference": "const seen=new Set<string>()\n  let n=0, rejected=0\n  for(const [id,d] of x){\n    if(seen.has(id)) continue\n    seen.add(id)\n    if(n+d<0) rejected++\n    else n+=d\n  }\n  return [n,rejected]",
+    "tests": [
+      [[],[0,0]],
+      [[["a",5],["a",7]],[5,0]],
+      [[["a",-1],["b",3],["a",-1]],[3,1]],
+      [[["a",3],["b",-3]],[0,0]],
+      [[["__proto__",2],["x",-4],["y",-1]],[1,1]],
+      [[["1",0],["1",5],["2",-2],["3",-2]],[0,2]]
+    ]
+  },
+  {
+    "id": "versions",
+    "level": "intermediate",
+    "prompt": "发布列表只接收三段十进制非负整数版本号，每段不超过 6 位，允许前导零。过滤非法值，按数值从新到旧排序。等价版本去重并保留首次原串。",
+    "signature": "export function solve(x: string[]): string[]",
+    "starter": "return [...x].sort().reverse()",
+    "reference": "const m=new Map<bigint,string>()\n  for(const s of x) if(/^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$/.test(s)){\n    const k=s.split('.').reduce((a,b)=>a*1000000n+BigInt(b),0n)\n    if(!m.has(k)) m.set(k,s)\n  }\n  return [...m].sort(([a],[b])=>a>b?-1:a<b?1:0).map(e=>e[1])",
+    "tests": [
+      [[],[]],
+      [["2.0.0","10.0.0"],["10.0.0","2.0.0"]],
+      [["1.2.3","1.02.03","1.2.4"],["1.2.4","1.2.3"]],
+      [["1.0","-1.0.0","1.2.3-beta","1.2.3456789"],[]],
+      [["0.0.00","0.0.0","0.0.1"],["0.0.1","0.0.00"]],
+      [["999999.999999.999998","999999.999999.999999"],["999999.999999.999999","999999.999999.999998"]]
+    ]
+  },
+  {
+    "id": "percentile",
+    "level": "intermediate",
+    "prompt": "汇总非负整数延迟，忽略负数和 null。返回 [有效数量,p50,p95]，分位数用 nearest rank，即升序第 ceil(p*n) 项。没有有效值则返回 [0,null,null]。",
+    "signature": "export function solve(x: (number|null)[]): (number|null)[]",
+    "starter": "return [x.length,x[0]??null,x.at(-1)??null]",
+    "reference": "const a=x.filter((v):v is number=>v!==null&&v>=0).sort((a,b)=>a-b)\n  const p=(k:number)=>a[Math.ceil(k*a.length)-1]??null\n  return [a.length,p(.5),p(.95)]",
+    "tests": [
+      [[],[0,null,null]],
+      [[null,-2],[0,null,null]],
+      [[0],[1,0,0]],
+      [[3,1,2,5],[4,2,5]],
+      [[null,9,2,2,-1],[3,2,9]],
+      [[20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1],[20,10,19]]
+    ]
+  },
+  {
+    "id": "prorate",
+    "level": "advanced",
+    "prompt": "按非负整数权重分摊非负整数分金额。先向下取整，再按余数从大到小每项补一分，余数相同按下标小者优先。总权重为零时全部返回零。所有整数乘积在安全范围。",
+    "signature": "export function solve(x: { cents:number, weights:number[] }): number[]",
+    "starter": "return x.weights.map(w=>Math.round(w*x.cents/(x.weights.reduce((a,b)=>a+b,0)||1)))",
+    "reference": "const total=x.weights.reduce((a,b)=>a+b,0)\n  if(!total) return x.weights.map(()=>0)\n  const v=x.weights.map(w=>w*x.cents)\n  const out=v.map(n=>Math.floor(n/total))\n  const left=x.cents-out.reduce((a,b)=>a+b,0)\n  for(const i of v.map((_,i)=>i).sort((a,b)=>v[b]%total-v[a]%total).slice(0,left)) out[i]++\n  return out",
+    "tests": [
+      [{"cents":3,"weights":[]},[]],
+      [{"cents":100,"weights":[0,0]},[0,0]],
+      [{"cents":2,"weights":[1,1,1]},[1,1,0]],
+      [{"cents":10,"weights":[0,1,2]},[0,3,7]],
+      [{"cents":7,"weights":[3,2,1]},[4,2,1]],
+      [{"cents":0,"weights":[2,1]},[0,0]]
+    ]
+  },
+  {
+    "id": "dependencies",
+    "level": "advanced",
+    "prompt": "给定下标从 0 开始的任务数组，每项列出它的前置任务下标。每轮并行启动所有已满足依赖的任务，轮内下标升序，返回每轮下标数组。重复依赖只计一次。遇到越界或环则整体返回 null。",
+    "signature": "export function solve(x: number[][]): number[][] | null",
+    "starter": "return [x.map((_,i)=>i)]",
+    "reference": "const done = new Set<number>(), result:number[][]=[]\n  while(done.size<x.length){\n    const batch=x.map((_,i)=>i).filter(i=>!done.has(i)&&x[i].every(k=>done.has(k)))\n    if(!batch.length) return null\n    result.push(batch)\n    for(const i of batch) done.add(i)\n  }\n  return result",
+    "tests": [
+      [[],[]],
+      [[[],[0],[0],[2,1]],[[0],[1,2],[3]]],
+      [[[2,2],[],[]],[[1,2],[0]]],
+      [[[],[2],[1]],null],
+      [[[1]],null],
+      [[[0]],null]
+    ]
+  },
+  {
+    "id": "windows",
+    "level": "advanced",
+    "prompt": "按给定顺序限流。时间戳为非递减整数。对时刻 t，若已放行请求中处于 (t-width,t] 的条数小于 limit 则放行。被拒请求不计数，相同时刻逐条处理。width 为正整数，limit 为非负整数，返回每条是否放行。",
+    "signature": "export function solve(x: { times:number[], width:number, limit:number }): boolean[]",
+    "starter": "return x.times.map((_,i)=>i<x.limit)",
+    "reference": "let start=0\n  const accepted:number[]=[]\n  return x.times.map(t=>{\n    while(start<accepted.length && accepted[start]<=t-x.width) start++\n    if(accepted.length-start>=x.limit) return false\n    accepted.push(t)\n    return true\n  })",
+    "tests": [
+      [{"times":[],"width":1,"limit":3},[]],
+      [{"times":[1,1,1],"width":4,"limit":2},[true,true,false]],
+      [{"times":[0,9,10],"width":10,"limit":1},[true,false,true]],
+      [{"times":[0,1,2,5,5,6],"width":5,"limit":2},[true,true,false,true,false,true]],
+      [{"times":[2,7],"width":5,"limit":0},[false,false]],
+      [{"times":[1,1,4,4],"width":3,"limit":2},[true,true,true,true]]
+    ]
+  },
+  {
+    "id": "replay",
+    "level": "advanced",
+    "prompt": "按到达顺序合并记录事件 [键,非负整数版本,字符串或null]。每个键只接受更高版本，同版本保留首次。null 删除且保留版本，更新版本允许恢复。返回存活的 [键,值]，按键的 UTF-16 码元字典序升序排列。",
+    "signature": "export function solve(x: [string,number,string|null][]): [string,string][]",
+    "starter": "return x.flatMap(([k,,v]):[string,string][]=>v===null?[]:[[k,v]])",
+    "reference": "const m=new Map<string,[number,string|null]>()\n  for(const [k,n,v] of x) if((m.get(k)?.[0]??-1)<n) m.set(k,[n,v])\n  const out:[string,string][]=[]\n  for(const k of [...m.keys()].sort()){const v=m.get(k)![1]; if(v!==null) out.push([k,v])}\n  return out",
+    "tests": [
+      [[],[]],
+      [[["x",2,null],["x",1,"a"]],[]],
+      [[["b",0,""],["a",3,"y"]],[["a","y"],["b",""]]],
+      [[["k",2,"a"],["k",2,null]],[["k","a"]]],
+      [[["x",2,null],["x",3,"ok"]],[["x","ok"]]],
+      [[["__proto__",5,"old"],["__proto__",6,null],["z",0,"a"],["Z",1,"A"]],[["Z","A"],["z","a"]]]
+    ]
+  }
+]

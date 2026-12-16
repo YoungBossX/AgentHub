@@ -5,6 +5,14 @@
 
 ## 当前快照
 
+2026-12-16 · [coding-v3 历史缺陷评测](../openspec/changes/agenthub-coding-v3/verification.md)重放 3 个公开仓库的 4 个历史缺陷，设 48 项独立检查。Codex 与 Claude Code 同题配对，首轮通过 7/8，1 份交付经类别反馈修复后最终通过 8/8。仅限该组源码切片，不外推模型排名或生产修复率。
+
+2026-12-16 · [coding-v2 仓库级评测](../openspec/changes/agenthub-coding-v2/verification.md)完成 4 道跨模块题的双 CLI 配对和 2 道前后端联合任务，首轮分别通过 8/8 与 2/2。真实批次未触发修复，故障注入的修复结果单列。
+
+2026-12-16 · [coding-v1 真实编程评测](../openspec/changes/agenthub-coding-eval/verification.md)已完成。12 道单文件 TypeScript 修复题在 Codex 与 Claude Code 上各运行一次，24/24 次首次交付通过。独立记录用量及派发耗时，不与 310 条工程回归或历史调度对照合并。
+
+2026-12-16 · V1 新增[Agent Eval 评测与回归](agent-eval.md)，将 310 条离线回归、30 条路由保留题和两轮历史 CLI 交付证据分开管理。CI 配置沿用 API 测试，验证范围见[本机验收记录](../openspec/changes/agenthub-agent-eval/verification.md)。
+
 2026-12-15 · V1 第 10 至 18 阶段已实现单用户本地流程。新建独立项目会话时，仅导入范围内的已提交文本，通过补丁交付。动态并行写入和联合验证仍限内置 Demo。GitHub 草稿 PR、扩展编码、远程、手机及桌面辅助工具需要对应配置或用户确认。见[分阶段验收与限制](../openspec/changes/agenthub-project-delivery/verification.md)及[配置说明](operator-guide.md)。
 
 2026-12-15 · [V1 本机 Docker 资格复测](../openspec/changes/agenthub-session-read-path/verification.md#docker-补测)完整通过 18 项，覆盖原生回归中 17 项 Docker 跳过项。仅固定检查使用容器，默认后端未切换。

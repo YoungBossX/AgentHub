@@ -1,0 +1,452 @@
+{
+  "controls": "afcb50bc2ac812fcd62c053695794bc95492f87f752d3ea06d5c4cbece92053d",
+  "digest": "99e5f0ca5dab28b1af6ed7ede42a5354f6f0f6675d62fb79f74aee95eb2c1a72",
+  "launches": {
+    "claude_code": 2,
+    "codex": 4
+  },
+  "policy": "15aad20c1289bb2c675c337bef567d33446260e6df33970fd9ec350144050d1d",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "afce7877b8c0029790b04dd82fc40845d83fa975ddb4db112629d4abebee7796",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 4766,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/quantile.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/quantile.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "afce7877b8c0029790b04dd82fc40845d83fa975ddb4db112629d4abebee7796",
+              "pre": "50ed9214bc3f460d35f97a352f813c4b7f6d8ef91e10832ddc31d7b10dab2e57",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 8968
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "rank",
+      "provider": "codex",
+      "source": "fixture",
+      "tree": "02ea6f8ae09d90461e11b82dc0eaad266fae93cb"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "5e330bd6a5fb07dbe751f291d01602cd4d481a5110e93270b55a4d1d6fb62fcb",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 5328,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/bin.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "5e330bd6a5fb07dbe751f291d01602cd4d481a5110e93270b55a4d1d6fb62fcb",
+              "pre": "14f10868de3fa9e20961fa2b239c2058aa6c8d5ca8bdd572d5ce2b7b2cf6ad38",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9078
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "bins",
+      "provider": "claude_code",
+      "source": "fixture",
+      "tree": "3194072d6cc5c799b7670151532de0f935da9d86"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "4eb82cdfbc41e068757dc3ded7ec7217622c256663832ad6c74e6e12b7e82c3b",
+          "checks": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 4907,
+          "eligible": true,
+          "exact": false,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/formatDecimal.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/formatDecimal.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "4eb82cdfbc41e068757dc3ded7ec7217622c256663832ad6c74e6e12b7e82c3b",
+              "pre": "4f8277ce0d7f421bd14e79d8304bed1363b683b6dd9ec167728b8c2dc7cb3c2a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9375
+        },
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "34d6789908b148c4bf80f497409841493637ec8e2452fa316d15d76cc67d2c2c",
+          "checks": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 4625,
+          "eligible": true,
+          "exact": false,
+          "feedback": "\u72b6\u6001\u6b8b\u7559 / \u96f6\u7684\u8868\u73b0",
+          "files": [
+            "apps/demo/src/library/formatDecimal.js",
+            "apps/demo/src/library/formatPrefixAuto.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/formatPrefixAuto.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "34d6789908b148c4bf80f497409841493637ec8e2452fa316d15d76cc67d2c2c",
+              "pre": "4eb82cdfbc41e068757dc3ded7ec7217622c256663832ad6c74e6e12b7e82c3b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 2,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 2,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 2,
+          "validationMs": 9110
+        },
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "f7528113aa6674cb6d79dc03b064ec15a1301720c7b47bdf341e69a2b1512b73",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 4609,
+          "eligible": true,
+          "exact": true,
+          "feedback": "\u540c\u4e00\u683c\u5f0f\u5316\u5668\u8fde\u7eed\u5904\u7406\u666e\u901a\u503c\u3001\u975e\u6709\u9650\u503c\u548c\u96f6\uff0c\u5355\u4f4d\u540e\u7f00\u4e0d\u5e94\u4e32\u7528\u3002 / \u533a\u5206\u666e\u901a\u6709\u6548\u6570\u5b57\u8868\u793a\u548c SI \u8868\u793a\u5bf9\u96f6\u7684\u8981\u6c42\u3002",
+          "files": [
+            "apps/demo/src/library/formatDecimal.js",
+            "apps/demo/src/library/formatPrefixAuto.js",
+            "apps/demo/src/library/locale.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "f7528113aa6674cb6d79dc03b064ec15a1301720c7b47bdf341e69a2b1512b73",
+              "pre": "34d6789908b148c4bf80f497409841493637ec8e2452fa316d15d76cc67d2c2c",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 3,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 3,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 3,
+          "validationMs": 9109
+        }
+      ],
+      "final": true,
+      "first": false,
+      "id": "precision",
+      "provider": "codex",
+      "source": "fixture",
+      "tree": "d02bcac2e70d08e56be2660c38c2d63510f54d6a"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 4422,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/color.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+              "pre": "389a215b9cabcd764842911cbb29ef3714ba99d16b54882d0cdcbc9313d8a7ce",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9094
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "transparent",
+      "provider": "claude_code",
+      "source": "fixture",
+      "tree": "c6d5008edd2cf33056cb29361d7944ded8bdd721"
+    }
+  ],
+  "source": "fixture",
+  "version": "coding-v3"
+}

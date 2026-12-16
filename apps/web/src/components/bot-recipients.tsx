@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { AgentContact } from "@/lib/api"
 import { selectComposerMention } from "./composer-mentions"
+import { SchedulePreview, type ScheduleOptions } from "./schedule-preview"
 
 type Team = { name: string; ids: string[] }
 type Selection = Record<string, string>
@@ -13,8 +14,9 @@ function workers(agents: AgentContact[]) {
 
 // The server parses the complete message. Only bind the explicit composer prefix
 // here so a quoted alias or an email in the task body never becomes a selection.
+const recipientPrefix = /^(?:@[A-Za-z][A-Za-z0-9_-]*(?:\s+|$))+/
 function selected(agents: AgentContact[], draft: string) {
-  const prefix = draft.trimStart().match(/^(?:@[A-Za-z][A-Za-z0-9_-]*(?:\s+|$))+/)?.[0] ?? ""
+  const prefix = draft.trimStart().match(recipientPrefix)?.[0] ?? ""
   const all = workers(agents)
   const ids = new Set<string>()
   const result: AgentContact[] = []
@@ -65,7 +67,8 @@ function validTeam(team: Team) {
     new Set(team.ids).size === team.ids.length
 }
 
-export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue, parallel, onParallel, native, onNative }: {
+export function BotRecipients({ workspaceId, agents, draft, group, modes, setModes, onDraft, dialogue, onDialogue, parallel, onParallel, native, onNative, schedule }: {
+  schedule?: ScheduleOptions
   workspaceId: string; agents: AgentContact[]; draft: string; group: boolean
   native?: NativeChoice | null; onNative?: (choice: NativeChoice | null) => void
   parallel?: boolean; onParallel?: (enabled: boolean) => void
@@ -83,6 +86,8 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
   const recipient = !group && onNative ? nativeRecipient(current, modes) : null
   const mode = native && recipient?.botId === native.botId && recipient.target === native.target ? native.mode : ""
   if (!available.length || (!group && !multiple.length && !recipient)) return null
+  const payload = group && schedule && current.length && draft.trimStart().replace(recipientPrefix, "").trim()
+    ? JSON.stringify({ contentMd: draft, ...botContext(agents, draft, modes) }) : null
 
   function read(): Team[] {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]")
@@ -142,6 +147,17 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
       </p>}
       {group && <button type="button" aria-expanded={open} onClick={toggle}
         className="rounded-md border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-muted)]">常用群组</button>}
+      {schedule && payload && (current.length >= 2 || /(?:^|\s)@(qa|review)(?:\s|$)/i.test(draft)) &&
+        <SchedulePreview key={JSON.stringify([schedule.sessionId, payload, parallel, dialogue, !!onParallel])}
+          options={schedule} payload={payload} onApply={choice => {
+            onDialogue?.(choice.mode === "dynamic")
+            onParallel?.(choice.mode === "parallel")
+            if (choice.mode === "single") {
+              onNative?.(null)
+              onDraft("@" + choice.aliases[0] + " " + draft.trimStart().replace(recipientPrefix, ""))
+              schedule.onMode("direct")
+            }
+          }} />}
       {group && onDialogue && supportsDialogue(current, modes) && <label className="inline-flex items-center gap-1">
         <input type="checkbox" checked={!!dialogue} onChange={e => onDialogue(e.target.checked)} />
         动态协作 · 允许提问和委派（最多 6 个任务）

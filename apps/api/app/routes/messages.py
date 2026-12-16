@@ -6,6 +6,7 @@ from sqlmodel import Session as DbSession
 from sqlalchemy import func, update
 
 from app.dependencies import get_db
+from app.adaptive_scheduling import SchedulePreview, recommend
 from app.group_timeline import GroupTimeline, group_timeline
 from app.attachments import bind_message_attachments, metadata_for_messages
 from app.models import Message, Task, utc_now
@@ -182,6 +183,17 @@ def retry_group_summary(session_id: str, group_id: str, background_tasks: Backgr
     background_tasks.add_task(execute_group_summary, db.get_bind(), job)
     message = db.get(Message, job.message_id)
     return MessageResponse.model_validate(message).model_copy(update={"group_summary": public_group_summary(db, message)})
+
+
+@router.post("/sessions/{session_id}/schedule-preview")
+def preview_schedule(session_id: str, request: SchedulePreview, db: DbSession = Depends(get_db)):
+    session = get_session(db, session_id)
+    if session is None or session.archived_at:
+        raise HTTPException(404, "会话不可用。")
+    try:
+        return recommend(db, session, request)
+    except MentionParseError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post(

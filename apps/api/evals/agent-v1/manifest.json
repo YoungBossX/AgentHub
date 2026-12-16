@@ -1,0 +1,15 @@
+{
+  "version": "agent-v1",
+  "counts": {
+    "regression": {
+      "routing": 200,
+      "coding": 50,
+      "collaboration": 30,
+      "recovery": 30
+    },
+    "reserve": {
+      "routing": 30
+    }
+  },
+  "sha256": "1f034b492e2f1ec9d64d1dc367f505218968c8089c9eb1069161462fb667c66c"
+}

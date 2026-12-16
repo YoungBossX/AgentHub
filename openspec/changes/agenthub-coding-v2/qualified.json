@@ -1,0 +1,293 @@
+{
+  "digest": "3136d19cf5412e3513253600e234c2ab838fd86cc4acdde36f6506f6211bd8ea",
+  "policy": "07665391ba476b47ab7e67cdf727f14d3374b702d5fc554dd0d2a8d9ca0f4d47",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 4219,
+          "eligible": true,
+          "failed": [
+            "second.2",
+            "second.3",
+            "second.4",
+            "second.5",
+            "second.6",
+            "flow.4",
+            "flow.5",
+            "flow.6"
+          ],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/ledger.ts",
+                "apps/demo/src/payout.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "4ee9001cc336cb1c1669f4a4739f4dd379ac6d90aed1734df6079753ae8865ae",
+              "pre": "04613480fd2039bcf918bda390cbbc5b9d22963fc55e9a8d41d5139b7cb0d1d1",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8984
+        },
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 4047,
+          "eligible": true,
+          "failed": [],
+          "feedback": "second, flow",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/payout.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "c366e3639d95d09cfcdcef2772983a56328b45d61d1f28994c9b348a9d955998",
+              "pre": "4ee9001cc336cb1c1669f4a4739f4dd379ac6d90aed1734df6079753ae8865ae",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 2,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 2,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 9015
+        }
+      ],
+      "final": true,
+      "first": false,
+      "id": "refund",
+      "roles": {
+        "frontend": "codex"
+      },
+      "source": "fixture",
+      "tree": "b8d83ce7ffe0c2a8aacb4e6772a2bd7d9aa8ba5e"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 28,
+          "dispatchMs": 7515,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "f8e97071f9b62eb5f52e30c19afbf7864d04a19946511048817b203289b9378d",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo-api/app/main.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "06a4b22c404864f48af9e854338a20a1e8a5e85c573fb31e5cd6bb7b819d511e",
+              "pre": "61b354271a6c3f8afcfdb6201e972d757a200435457d91b3d93008b9acd6f9b3",
+              "provider": "codex",
+              "role": "backend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            },
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/App.tsx"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "1706ab13b584a145c35d780f6969e62166c79d78c1a3bb34c3eca708c6c67e20",
+              "pre": "06a4b22c404864f48af9e854338a20a1e8a5e85c573fb31e5cd6bb7b819d511e",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 7485
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "contacts",
+      "roles": {
+        "backend": "codex",
+        "frontend": "claude_code"
+      },
+      "source": "fixture",
+      "tree": "2741c0c9f1550cab5da8d330f62c77eaf52c2772"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 38,
+          "dispatchMs": 7547,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "6692da670b961f1ea4204a441bf80e5bdc1525f01d3aa327e318fe29d0ffeece",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo-api/app/main.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "7a1c494a0f0a8911ebc95c98e2d2422e95344b0c5d8873e848fc5eb9d2cd0b97",
+              "pre": "3aa99e5756801359f6610559856564ed31edcacaaf4cebce5cce37c5b70a6d8f",
+              "provider": "claude_code",
+              "role": "backend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            },
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/App.tsx"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "6c6ee5038de7fa9dc434d13ae7133c7727e37fcb9636cd0e95968d53277bd023",
+              "pre": "7a1c494a0f0a8911ebc95c98e2d2422e95344b0c5d8873e848fc5eb9d2cd0b97",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 9093
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "race",
+      "roles": {
+        "backend": "claude_code",
+        "frontend": "codex"
+      },
+      "source": "fixture",
+      "tree": "14e0366605ffb16e0fef3a71ae41132164d250b8"
+    }
+  ],
+  "source": "fixture"
+}

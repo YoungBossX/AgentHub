@@ -1,0 +1,1344 @@
+{
+  "comparisons": {
+    "serial": {
+      "elapsedReductionPct": 0.7,
+      "successfulPairs": 6
+    },
+    "single": {
+      "elapsedReductionPct": -67.18,
+      "successfulPairs": 6
+    }
+  },
+  "groups": {
+    "adaptive": {
+      "attempts": 10,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 6,
+      "firstPass": 6,
+      "interventions": 0,
+      "medianPassedMs": 8289.5,
+      "recoveryRate": null,
+      "tokensPerPass": null,
+      "total": 6,
+      "usageComplete": 0
+    },
+    "serial": {
+      "attempts": 12,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 6,
+      "firstPass": 6,
+      "interventions": 0,
+      "medianPassedMs": 8156.5,
+      "recoveryRate": null,
+      "tokensPerPass": null,
+      "total": 6,
+      "usageComplete": 0
+    },
+    "single": {
+      "attempts": 6,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 6,
+      "firstPass": 6,
+      "interventions": 0,
+      "medianPassedMs": 4914.5,
+      "recoveryRate": null,
+      "tokensPerPass": null,
+      "total": 6,
+      "usageComplete": 0
+    }
+  },
+  "launches": {
+    "claude_code": 14,
+    "codex": 14
+  },
+  "receipts": [
+    {
+      "approvalRequests": 0,
+      "case": 1,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 1,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 1,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 2,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 2,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 2,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 3,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 3,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 3,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 4,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 4,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 4,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 5,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "parallel",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 5,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 5,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 6,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "serial",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    },
+    {
+      "approvalRequests": 0,
+      "case": 6,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "single",
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": null
+    },
+    {
+      "approvalRequests": 0,
+      "case": 6,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "knownTokens": 0,
+      "mode": "parallel",
+      "receipts": [
+        {
+          "adapter": "codex",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        },
+        {
+          "adapter": "claude_code",
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": null,
+          "error": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "state": "completed",
+          "tokenTotal": null
+        }
+      ],
+      "reportedCalls": 0,
+      "runnerOverlapMs": 0
+    }
+  ],
+  "rows": [
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 1,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3438,
+      "elapsedMs": 4969,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          985,
+          1000
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 1,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6625,
+      "elapsedMs": 8157,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          953,
+          969
+        ],
+        [
+          4235,
+          4250
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 1,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3172,
+      "elapsedMs": 4719,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          891,
+          907
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 0.0,
+      "providers": [
+        "codex"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 2,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3297,
+      "elapsedMs": 4844,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          922,
+          922
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 16.0,
+      "providers": [
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 2,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6594,
+      "elapsedMs": 8078,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          953,
+          953
+        ],
+        [
+          4234,
+          4234
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 2,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3329,
+      "elapsedMs": 4860,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          969,
+          985
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 3,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6578,
+      "elapsedMs": 8109,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          953,
+          969
+        ],
+        [
+          4187,
+          4187
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 3,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6782,
+      "elapsedMs": 8344,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1016,
+          1032
+        ],
+        [
+          4391,
+          4407
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 0.0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 3,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3265,
+      "elapsedMs": 4812,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          906,
+          922
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 4,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3266,
+      "elapsedMs": 4797,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          906,
+          922
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 4,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6688,
+      "elapsedMs": 8235,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1032,
+          1047
+        ],
+        [
+          4329,
+          4329
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 0.0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 4,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 6593,
+      "elapsedMs": 8156,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          937,
+          953
+        ],
+        [
+          4218,
+          4234
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 5,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 9656,
+      "elapsedMs": 11437,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "parallel",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          2984,
+          3000
+        ],
+        [
+          3047,
+          3062
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 62.0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 5,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3516,
+      "elapsedMs": 5203,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1000,
+          1016
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 5,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 7578,
+      "elapsedMs": 9187,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1171,
+          1187
+        ],
+        [
+          4953,
+          4968
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 6,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 7532,
+      "elapsedMs": 9297,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "serial",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1110,
+          1125
+        ],
+        [
+          4844,
+          4844
+        ]
+      ],
+      "interventions": 0,
+      "mode": "serial",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    },
+    {
+      "attempts": 1,
+      "blocked": false,
+      "case": 6,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 3844,
+      "elapsedMs": 5641,
+      "errors": [
+        null
+      ],
+      "exact": true,
+      "execution": "single",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          1078,
+          1094
+        ]
+      ],
+      "interventions": 0,
+      "mode": "single",
+      "passed": true,
+      "previewMs": 0,
+      "providers": [
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null
+      ]
+    },
+    {
+      "attempts": 2,
+      "blocked": false,
+      "case": 6,
+      "checks": "passed",
+      "conflict": false,
+      "dispatchMs": 11094,
+      "elapsedMs": 13047,
+      "errors": [
+        null,
+        null
+      ],
+      "exact": true,
+      "execution": "parallel",
+      "grouped": true,
+      "intervalsMs": [
+        [
+          3657,
+          3688
+        ],
+        [
+          3719,
+          3735
+        ]
+      ],
+      "interventions": 0,
+      "mode": "adaptive",
+      "passed": true,
+      "previewMs": 62.0,
+      "providers": [
+        "codex",
+        "claude_code"
+      ],
+      "recovered": false,
+      "retries": 0,
+      "source": "fixture",
+      "states": [
+        "completed",
+        "completed"
+      ],
+      "tokens": null,
+      "tree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+      "usage": [
+        null,
+        null
+      ]
+    }
+  ],
+  "sourceDigests": {
+    "adaptive_scheduling.py": "4fd366ee25d60dbfeddd81df421d31d17a1937f19e381d70228df22ec32bf6e7",
+    "delivery_comparison.py": "383eeaffd0b74cdcdc8fe56aaa841d65776503a7536e290c28c7f6b853cc479a",
+    "test_adaptive_comparison.py": "2a93b377464319919f1c33c83c0289e51c5e2131e2478f0c8353decf017aadeb"
+  }
+}

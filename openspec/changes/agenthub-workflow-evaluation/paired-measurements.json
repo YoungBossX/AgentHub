@@ -1,0 +1,988 @@
+{
+  "source": "native",
+  "initialTree": "586a3b9f25c72726c6f029c1ad5d06484b83b8a5",
+  "calls": {
+    "codex": 18,
+    "claude_code": 18
+  },
+  "reportedCalls": 36,
+  "knownTokens": 1726836,
+  "groups": {
+    "dynamic": {
+      "attempts": 16,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 4,
+      "firstPass": 4,
+      "interventions": 0,
+      "medianPassedMs": 82281,
+      "recoveryRate": null,
+      "tokensPerPass": 138945.5,
+      "total": 4,
+      "usageComplete": 4
+    },
+    "parallel": {
+      "attempts": 8,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 4,
+      "firstPass": 4,
+      "interventions": 0,
+      "medianPassedMs": 51351,
+      "recoveryRate": null,
+      "tokensPerPass": 117202,
+      "total": 4,
+      "usageComplete": 4
+    },
+    "serial": {
+      "attempts": 8,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 4,
+      "firstPass": 4,
+      "interventions": 0,
+      "medianPassedMs": 48039,
+      "recoveryRate": null,
+      "tokensPerPass": 118955.8,
+      "total": 4,
+      "usageComplete": 4
+    },
+    "single": {
+      "attempts": 4,
+      "blocked": 0,
+      "conflicts": 0,
+      "finalPass": 4,
+      "firstPass": 4,
+      "interventions": 0,
+      "medianPassedMs": 26156,
+      "recoveryRate": null,
+      "tokensPerPass": 56605.8,
+      "total": 4,
+      "usageComplete": 4
+    }
+  },
+  "comparisons": {
+    "serial-dynamic": {
+      "elapsedReductionPct": -71.22,
+      "successfulPairs": 4
+    },
+    "serial-parallel": {
+      "elapsedReductionPct": -7.88,
+      "successfulPairs": 4
+    },
+    "single-parallel": {
+      "elapsedReductionPct": -97.85,
+      "successfulPairs": 4
+    }
+  },
+  "cells": [
+    {
+      "case": 1,
+      "mode": "single",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 93116,
+          "outputTokens": 335,
+          "cacheReadInputTokens": 81761,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 93451
+        }
+      ],
+      "reportedCalls": 1,
+      "knownTokens": 93451,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1641,
+          "endMs": 37547
+        }
+      ],
+      "elapsedMs": 42406,
+      "dispatchMs": 40516,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 93451
+    },
+    {
+      "case": 1,
+      "mode": "serial",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 0,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 94764,
+          "outputTokens": 256,
+          "cacheReadInputTokens": 83058,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 95020
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8901,
+          "outputTokens": 468,
+          "cacheReadInputTokens": 16128,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 25497
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 120517,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1344,
+          "endMs": 34094
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 38812,
+          "endMs": 43625
+        }
+      ],
+      "elapsedMs": 48578,
+      "dispatchMs": 46672,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 120517
+    },
+    {
+      "case": 1,
+      "mode": "parallel",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 25031,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 90555,
+          "outputTokens": 278,
+          "cacheReadInputTokens": 79897,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 90833
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8210,
+          "outputTokens": 425,
+          "cacheReadInputTokens": 14848,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 23483
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 114316,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 3922,
+          "endMs": 45390
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 3953,
+          "endMs": 28984
+        }
+      ],
+      "elapsedMs": 54484,
+      "dispatchMs": 52359,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 114316
+    },
+    {
+      "case": 1,
+      "mode": "dynamic",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 1,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "interrupted",
+          "error": "WORKER_WAITING",
+          "inputTokens": 23786,
+          "outputTokens": 33,
+          "cacheReadInputTokens": 12160,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 23819
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 6240,
+          "outputTokens": 98,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 6338
+        },
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 90284,
+          "outputTokens": 264,
+          "cacheReadInputTokens": 79697,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 90548
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 9090,
+          "outputTokens": 859,
+          "cacheReadInputTokens": 17536,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 27485
+        }
+      ],
+      "reportedCalls": 4,
+      "knownTokens": 148190,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1265,
+          "endMs": 20922
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 24828,
+          "endMs": 26640
+        },
+        {
+          "adapter": "codex",
+          "startMs": 30687,
+          "endMs": 66906
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 71234,
+          "endMs": 76406
+        }
+      ],
+      "elapsedMs": 81390,
+      "dispatchMs": 79437,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 148190
+    },
+    {
+      "case": 2,
+      "mode": "dynamic",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 1,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "interrupted",
+          "error": "WORKER_WAITING",
+          "inputTokens": 23780,
+          "outputTokens": 33,
+          "cacheReadInputTokens": 12160,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 23813
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 6242,
+          "outputTokens": 132,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 6374
+        },
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 72695,
+          "outputTokens": 276,
+          "cacheReadInputTokens": 60301,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 72971
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 9023,
+          "outputTokens": 1037,
+          "cacheReadInputTokens": 17280,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 27340
+        }
+      ],
+      "reportedCalls": 4,
+      "knownTokens": 130498,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1313,
+          "endMs": 28875
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 32844,
+          "endMs": 34672
+        },
+        {
+          "adapter": "codex",
+          "startMs": 38594,
+          "endMs": 67938
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 72235,
+          "endMs": 78235
+        }
+      ],
+      "elapsedMs": 83172,
+      "dispatchMs": 81282,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 130498
+    },
+    {
+      "case": 2,
+      "mode": "parallel",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 4547,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 95881,
+          "outputTokens": 213,
+          "cacheReadInputTokens": 83934,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 96094
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8146,
+          "outputTokens": 672,
+          "cacheReadInputTokens": 15232,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 24050
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 120144,
+      "launches": [
+        {
+          "adapter": "claude_code",
+          "startMs": 3906,
+          "endMs": 8500
+        },
+        {
+          "adapter": "codex",
+          "startMs": 3953,
+          "endMs": 39062
+        }
+      ],
+      "elapsedMs": 48218,
+      "dispatchMs": 46125,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 120144
+    },
+    {
+      "case": 2,
+      "mode": "serial",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 0,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 94604,
+          "outputTokens": 246,
+          "cacheReadInputTokens": 82968,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 94850
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8863,
+          "outputTokens": 459,
+          "cacheReadInputTokens": 16128,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 25450
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 120300,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1296,
+          "endMs": 39718
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 44093,
+          "endMs": 48312
+        }
+      ],
+      "elapsedMs": 53500,
+      "dispatchMs": 51562,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 120300
+    },
+    {
+      "case": 2,
+      "mode": "single",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 7864,
+          "outputTokens": 725,
+          "cacheReadInputTokens": 14208,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 22797
+        }
+      ],
+      "reportedCalls": 1,
+      "knownTokens": 22797,
+      "launches": [
+        {
+          "adapter": "claude_code",
+          "startMs": 1281,
+          "endMs": 5813
+        }
+      ],
+      "elapsedMs": 10734,
+      "dispatchMs": 8828,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 22797
+    },
+    {
+      "case": 3,
+      "mode": "parallel",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 4250,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 95993,
+          "outputTokens": 258,
+          "cacheReadInputTokens": 83993,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 96251
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8243,
+          "outputTokens": 591,
+          "cacheReadInputTokens": 14976,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 23810
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 120061,
+      "launches": [
+        {
+          "adapter": "claude_code",
+          "startMs": 3937,
+          "endMs": 8234
+        },
+        {
+          "adapter": "codex",
+          "startMs": 3984,
+          "endMs": 53453
+        }
+      ],
+      "elapsedMs": 62734,
+      "dispatchMs": 60500,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 120061
+    },
+    {
+      "case": 3,
+      "mode": "dynamic",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 1,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "interrupted",
+          "error": "WORKER_WAITING",
+          "inputTokens": 22324,
+          "outputTokens": 33,
+          "cacheReadInputTokens": 12160,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 22357
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 6232,
+          "outputTokens": 180,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 6412
+        },
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 90224,
+          "outputTokens": 257,
+          "cacheReadInputTokens": 79659,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 90481
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 9174,
+          "outputTokens": 946,
+          "cacheReadInputTokens": 16896,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 27016
+        }
+      ],
+      "reportedCalls": 4,
+      "knownTokens": 146266,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1390,
+          "endMs": 17094
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 21094,
+          "endMs": 23078
+        },
+        {
+          "adapter": "codex",
+          "startMs": 26906,
+          "endMs": 60109
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 64344,
+          "endMs": 69906
+        }
+      ],
+      "elapsedMs": 74734,
+      "dispatchMs": 72844,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 146266
+    },
+    {
+      "case": 3,
+      "mode": "single",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 87135,
+          "outputTokens": 314,
+          "cacheReadInputTokens": 77291,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 87449
+        }
+      ],
+      "reportedCalls": 1,
+      "knownTokens": 87449,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1219,
+          "endMs": 36203
+        }
+      ],
+      "elapsedMs": 41109,
+      "dispatchMs": 39219,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 87449
+    },
+    {
+      "case": 3,
+      "mode": "serial",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 0,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 88839,
+          "outputTokens": 244,
+          "cacheReadInputTokens": 78623,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 89083
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8835,
+          "outputTokens": 623,
+          "cacheReadInputTokens": 16384,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 25842
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 114925,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1343,
+          "endMs": 29468
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 33656,
+          "endMs": 39062
+        }
+      ],
+      "elapsedMs": 43828,
+      "dispatchMs": 42047,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 114925
+    },
+    {
+      "case": 4,
+      "mode": "serial",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 0,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 94549,
+          "outputTokens": 229,
+          "cacheReadInputTokens": 82925,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 94778
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8789,
+          "outputTokens": 386,
+          "cacheReadInputTokens": 16128,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 25303
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 120081,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1265,
+          "endMs": 35218
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 39125,
+          "endMs": 42468
+        }
+      ],
+      "elapsedMs": 47500,
+      "dispatchMs": 45562,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 120081
+    },
+    {
+      "case": 4,
+      "mode": "single",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 7802,
+          "outputTokens": 716,
+          "cacheReadInputTokens": 14208,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 22726
+        }
+      ],
+      "reportedCalls": 1,
+      "knownTokens": 22726,
+      "launches": [
+        {
+          "adapter": "claude_code",
+          "startMs": 1375,
+          "endMs": 6187
+        }
+      ],
+      "elapsedMs": 11203,
+      "dispatchMs": 9281,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 22726
+    },
+    {
+      "case": 4,
+      "mode": "dynamic",
+      "approvalRequests": 0,
+      "runnerOverlapMs": null,
+      "dialogueResumes": 1,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "interrupted",
+          "error": "WORKER_WAITING",
+          "inputTokens": 23781,
+          "outputTokens": 33,
+          "cacheReadInputTokens": 12160,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 23814
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 6238,
+          "outputTokens": 102,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 6340
+        },
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 73006,
+          "outputTokens": 294,
+          "cacheReadInputTokens": 60442,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 73300
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 9084,
+          "outputTokens": 1010,
+          "cacheReadInputTokens": 17280,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 27374
+        }
+      ],
+      "reportedCalls": 4,
+      "knownTokens": 130828,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 1313,
+          "endMs": 20609
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 24391,
+          "endMs": 26094
+        },
+        {
+          "adapter": "codex",
+          "startMs": 29672,
+          "endMs": 78391
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 82016,
+          "endMs": 87469
+        }
+      ],
+      "elapsedMs": 91859,
+      "dispatchMs": 90125,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 130828
+    },
+    {
+      "case": 4,
+      "mode": "parallel",
+      "approvalRequests": 0,
+      "runnerOverlapMs": 4234,
+      "dialogueResumes": 0,
+      "failureRetries": 0,
+      "receipts": [
+        {
+          "adapter": "codex",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 90206,
+          "outputTokens": 254,
+          "cacheReadInputTokens": 79660,
+          "cacheCreationInputTokens": null,
+          "tokenTotal": 90460
+        },
+        {
+          "adapter": "claude_code",
+          "state": "completed",
+          "error": null,
+          "inputTokens": 8248,
+          "outputTokens": 603,
+          "cacheReadInputTokens": 14976,
+          "cacheCreationInputTokens": 0,
+          "tokenTotal": 23827
+        }
+      ],
+      "reportedCalls": 2,
+      "knownTokens": 114287,
+      "launches": [
+        {
+          "adapter": "codex",
+          "startMs": 3594,
+          "endMs": 35422
+        },
+        {
+          "adapter": "claude_code",
+          "startMs": 3625,
+          "endMs": 7859
+        }
+      ],
+      "elapsedMs": 43203,
+      "dispatchMs": 41375,
+      "passed": true,
+      "checks": "passed",
+      "exact": true,
+      "grouped": true,
+      "conflict": false,
+      "interventions": 0,
+      "tokens": 114287
+    }
+  ]
+}

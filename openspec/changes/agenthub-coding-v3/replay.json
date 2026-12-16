@@ -1,0 +1,61 @@
+{
+  "batch": "0238468424c9dcd0478dc371db32433462abe48a8a71bea908b6e1e193875b39",
+  "rows": [
+    {
+      "candidate": "a096e70f0d1470a49942d8e1796f90c59132dec178ded9be173351ccf7d15b5c",
+      "grade": "162a0c2b8bdc6217f916af1b0e1ee8056e42aa79538768fcc0f888fa9a203e1d",
+      "id": "rank",
+      "provider": "codex",
+      "turn": 1
+    },
+    {
+      "candidate": "942a8c3d747cc94c40e8998484f0bfe47ad33a67ea39c6aa05c2758a4929dbb0",
+      "grade": "29f969908db9fb4a4d60fe2d41fa82f8dffb821ee1c9e2f5b99a9208354bbb94",
+      "id": "rank",
+      "provider": "claude_code",
+      "turn": 1
+    },
+    {
+      "candidate": "2fef7f4df020dc0a7ebc55b9828ec0e776e8ce7642d54e81181f651c8462f209",
+      "grade": "38a5694a67898ea98062bbf2b15e473e42750b8c3db85ae1cc6d4ed19c538134",
+      "id": "bins",
+      "provider": "claude_code",
+      "turn": 1
+    },
+    {
+      "candidate": "9bde5a208b3493d5d6a83f0f767bda44446fc9e6163fc5c0808382f475fd3ddd",
+      "grade": "2fa9de6b52722c81b59d03760b204a41c45e4c3c4c40bda289087984501e169e",
+      "id": "bins",
+      "provider": "codex",
+      "turn": 1
+    },
+    {
+      "candidate": "2aaf4d8cdeb23042b8119e9ea7513003bea17b82bf9ec29db9a5bd13089defa7",
+      "grade": "f1f81f41f263bc5cc7e8c0fa31e35923a8df0565b777540d00f2de3d1fb07c96",
+      "id": "precision",
+      "provider": "codex",
+      "turn": 1
+    },
+    {
+      "candidate": "5ba069d09349e79953f0dde76367082d02f728d7fd3099b66b9887703b08a143",
+      "grade": "273323bd3660f154dc9afdd8ef79d3aa39e14ff4f6e4f3d9f2e543a2fa8627de",
+      "id": "precision",
+      "provider": "claude_code",
+      "turn": 2
+    },
+    {
+      "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+      "grade": "a62e6ed167e1bccc483d53401105df746af986947f1df964208ed25d56ae48ec",
+      "id": "transparent",
+      "provider": "claude_code",
+      "turn": 1
+    },
+    {
+      "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+      "grade": "a62e6ed167e1bccc483d53401105df746af986947f1df964208ed25d56ae48ec",
+      "id": "transparent",
+      "provider": "codex",
+      "turn": 1
+    }
+  ]
+}

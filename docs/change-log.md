@@ -1,5 +1,46 @@
 # AgentHub 变更日志
 
+## 2026-12-16 · coding-v3 历史缺陷评测
+
+- 从 d3-array、d3-format、d3-color 的四组父提交与修复提交提取源码和许可，按 Git blob 标识复核。新增 48 项独立行为检查和[复现实验协议](../openspec/changes/agenthub-coding-v3/protocol.md)。
+- 按故障现象出题，分别记录路径命中和行为正确性。每次完整行为验收失败后依次给出类别、语义提示，同一工作区最多跟进两次。
+- 加入配对预算、逐轮交接校验、SQLite 与 Git 核验，以及离线 CI 审计。修复 Windows 下嵌套 Git Bash 导致的校准环境差异，见[本轮验收](../openspec/changes/agenthub-coding-v3/verification.md)。
+
+## 2026-12-16 · coding-v2 仓库级编程评测
+
+- 建立[六道受控仓库任务](../openspec/changes/agenthub-coding-v2/protocol.md)。跨模块任务分别检查各模块与完整调用链，前后端任务通过真实浏览器和 ASGI 契约联合验收。
+- 对实际产生的独立行为失败允许一次定向跟进，记录原始成绩与最终成绩。执行失败、越界或检查不完整均不会消耗额外修复额度。模拟注入和真实结果分别留存。
+- 增加 CLI 预算、初始树与交接摘要、SQLite 复算和历史报告核验。CI 离线复核存档，详见[本轮验收](../openspec/changes/agenthub-coding-v2/verification.md)。
+
+## 2026-12-16 · 真实 Agent 编程任务评测
+
+- 新增 [coding-v1](../openspec/changes/agenthub-coding-eval/protocol.md)，冻结 12 道单文件 TypeScript 业务修复题及 72 组验收数据。独立校准错误起点和参考答案，使用隔离 Demo、TypeScript、Vite 与沙箱浏览器评分。
+- 双 CLI 使用相同题面和初始树，各题仅允许一次启动。保留逐题 Diff、状态、行为验收及用量证据，支持脱敏快照复算和本机库、Git 工作区核验。
+- CI 新增离线资格检查与历史快照核验。真实调用需要对应批次授权，见[本轮验收](../openspec/changes/agenthub-coding-eval/verification.md)。
+
+## 2026-12-16 · Agent Eval 评测与回归体系
+
+- 建立[版本化评测目录](agent-eval.md)，在既有 90 条意图样例和 110 条工程测试基础上，新增 110 条意图与调度样例，另留 30 条保留题。用例关联历史故障和注入场景，记录复现范围。
+- 增加独立离线命令、JSON 与 Markdown 报告、基线比较和 CI 完整性检查。缺失、重复、跳过或任一阶段失败均阻断通过。支持单独核对历史模型用量及设置真实对照的时间、Token 预算。
+- [本机验证](../openspec/changes/agenthub-agent-eval/verification.md)覆盖回归集、门禁反例和保留题收集隔离。未调用真实模型、未执行保留题业务断言、未运行远端 CI。
+
+## 2026-12-16 · 六组智能调度配对评测
+
+- 新增六个受控双文件需求，比较固定单 Bot、固定串行与冷启动智能调度。核对逐格预算、SQLite 回执、Git 基线和最终文件，保留独立复算入口。
+- [离线预演](../openspec/changes/agenthub-workflow-evaluation/adaptive-results.md) 18 次通过，模拟与真实结果分开保存。
+- [真实评测](../openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md) 核对 28 份用量回执。18 个单元首次启动流程中 10 个直接完成、7 个路径检查失败、1 个排队中止。补齐未启动模型的单元后，18 次实际模型交付均通过。相对固定双 Bot 串行，智能组耗时降低 16.88%，Token 降低 16.96%。固定单 Bot 在该样本上用时与用量最低。
+
+## 2026-12-16 · 主控协作的智能调度预览
+
+- 在主控协作中选择候选成员并填写任务后，可预览单 Bot、串行、并行、动态协作或编码后审查建议。应用建议仅调整草稿，仍须手动发送。
+- 以本会话同一 Bot、配置更新后、同一工具和目标的成功编码记录估算 Token。样本不足时保留选择顺序，动态咨询不估算总量。
+- 保留现有审批、工作树隔离、原生验证和手动协作入口。详见[调度规则与验收范围](../openspec/changes/agenthub-adaptive-scheduling/verification.md)。
+
+## 2026-12-15 · 四种编码协作模式配对评测
+
+- 新增隔离对照脚本、逐次 Token 与耗时统计和只读核验程序。四个双文件前端需求分别执行单 Agent、串行、并行和显式动态咨询。16 次真实执行全部首轮通过，36 次 CLI 用量均有回执。
+- 并行相对串行两次更快、两次更慢，合计耗时增加 7.88%。另有两项离线故障恢复测试通过。未调整线上行为或默认配置。详见[评测报告及原始口径](../openspec/changes/agenthub-workflow-evaluation/paired-results.md)。
+
 ## 2026-12-15 · V1 独立项目与本地交付
 
 - 为已登记的 Git 项目创建独立会话，按范围导入已提交的文本。文件编辑、Git、补丁、终端、手机、HTML 结构预览和原生续接核验会话归属。原目录和未提交文件不参与副本写入。

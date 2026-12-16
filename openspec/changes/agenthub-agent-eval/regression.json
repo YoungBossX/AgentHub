@@ -1,0 +1,2525 @@
+{
+  "schema": 1,
+  "dataset": "agent-v1",
+  "split": "regression",
+  "digest": "1f034b492e2f1ec9d64d1dc367f505218968c8089c9eb1069161462fb667c66c",
+  "environment": {
+    "system": "Windows",
+    "architecture": "AMD64",
+    "python": "3.12.7",
+    "pytest": "8.4.2",
+    "browser": "default",
+    "policy": "3d43e7386d9aa778d6fb44c48269adc1017d4a0861c3db7f5a6978fc50af5f23"
+  },
+  "createdAt": "2026-12-16T11:43:03.296321+00:00",
+  "revision": "759c55daceecdc05d3686afde4444715b0b761b4",
+  "dirty": true,
+  "source": "offline",
+  "tokens": null,
+  "suites": {
+    "routing": {
+      "total": 200,
+      "passed": 200,
+      "elapsedMs": 12882.204
+    },
+    "coding": {
+      "total": 50,
+      "passed": 50,
+      "elapsedMs": 108780.423
+    },
+    "collaboration": {
+      "total": 30,
+      "passed": 30,
+      "elapsedMs": 58698.433
+    },
+    "recovery": {
+      "total": 30,
+      "passed": 30,
+      "elapsedMs": 52943.302
+    }
+  },
+  "cases": [
+    {
+      "id": "copy-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[copy-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 1.726
+    },
+    {
+      "id": "copy-zh",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[copy-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.837
+    },
+    {
+      "id": "button-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[button-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.978
+    },
+    {
+      "id": "button-zh",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[button-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.528
+    },
+    {
+      "id": "quoted-value",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-value]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.587
+    },
+    {
+      "id": "quoted-command-value",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-command-value]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.637
+    },
+    {
+      "id": "quoted-mention-value",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-mention-value]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.597
+    },
+    {
+      "id": "color-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[color-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.571
+    },
+    {
+      "id": "color-zh",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[color-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.539
+    },
+    {
+      "id": "field-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[field-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.58
+    },
+    {
+      "id": "field-zh",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[field-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.563
+    },
+    {
+      "id": "help-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[help-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.857
+    },
+    {
+      "id": "layout-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[layout-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.649
+    },
+    {
+      "id": "login-en",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[login-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.853
+    },
+    {
+      "id": "login-zh",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[login-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.509
+    },
+    {
+      "id": "login-notes",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[login-notes]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.605
+    },
+    {
+      "id": "todo",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[todo]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 1.538
+    },
+    {
+      "id": "notes",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[notes]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.681
+    },
+    {
+      "id": "crm",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[crm]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.725
+    },
+    {
+      "id": "neg-title-zh",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-title-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.887
+    },
+    {
+      "id": "neg-button-en",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-button-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.763
+    },
+    {
+      "id": "neg-color",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-color]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.805
+    },
+    {
+      "id": "neg-field",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-field]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.551
+    },
+    {
+      "id": "neg-app",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-app]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.646
+    },
+    {
+      "id": "neg-login",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-login]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.464
+    },
+    {
+      "id": "how-title",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[how-title]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.417
+    },
+    {
+      "id": "explain-button",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[explain-button]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.453
+    },
+    {
+      "id": "explain-frontend",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[explain-frontend]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.624
+    },
+    {
+      "id": "explain-group",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[explain-group]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.831
+    },
+    {
+      "id": "what-todo",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[what-todo]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.473
+    },
+    {
+      "id": "explain-notes",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[explain-notes]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.48
+    },
+    {
+      "id": "why-title",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[why-title]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.44
+    },
+    {
+      "id": "status-zh",
+      "category": "status",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[status-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.417
+    },
+    {
+      "id": "status-en",
+      "category": "status",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[status-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.41
+    },
+    {
+      "id": "status-backend",
+      "category": "status",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[status-backend]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.426
+    },
+    {
+      "id": "quoted-title",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-title]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.731
+    },
+    {
+      "id": "quoted-button",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-button]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.452
+    },
+    {
+      "id": "code-only",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[code-only]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.511
+    },
+    {
+      "id": "inline-only",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[inline-only]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.467
+    },
+    {
+      "id": "reference-doc",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[reference-doc]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.402
+    },
+    {
+      "id": "reference-example",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[reference-example]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.416
+    },
+    {
+      "id": "two-copy",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[two-copy]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.425
+    },
+    {
+      "id": "two-en",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[two-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.559
+    },
+    {
+      "id": "two-color",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[two-color]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.499
+    },
+    {
+      "id": "mixed-neg",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[mixed-neg]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.427
+    },
+    {
+      "id": "mixed-info",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[mixed-info]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.423
+    },
+    {
+      "id": "missing-title",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[missing-title]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.542
+    },
+    {
+      "id": "missing-button",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[missing-button]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.629
+    },
+    {
+      "id": "empty-title",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[empty-title]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.473
+    },
+    {
+      "id": "reference-it",
+      "category": "context",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[reference-it]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.47
+    },
+    {
+      "id": "reference-en",
+      "category": "context",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[reference-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.492
+    },
+    {
+      "id": "review-en",
+      "category": "review",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[review-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.419
+    },
+    {
+      "id": "review-zh",
+      "category": "review",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[review-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.399
+    },
+    {
+      "id": "review-mention",
+      "category": "review",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[review-mention]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.518
+    },
+    {
+      "id": "hello-en",
+      "category": "chat",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[hello-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.468
+    },
+    {
+      "id": "hello-zh",
+      "category": "chat",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[hello-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.399
+    },
+    {
+      "id": "capabilities",
+      "category": "chat",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[capabilities]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.616
+    },
+    {
+      "id": "unknown-app",
+      "category": "unknown",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[unknown-app]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.856
+    },
+    {
+      "id": "keyword-only",
+      "category": "unknown",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[keyword-only]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.637
+    },
+    {
+      "id": "keyword-list",
+      "category": "unknown",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[keyword-list]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.614
+    },
+    {
+      "id": "neg-intro",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-intro]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.502
+    },
+    {
+      "id": "neg-later",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[neg-later]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.404
+    },
+    {
+      "id": "polite-info",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[polite-info]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.392
+    },
+    {
+      "id": "could-explain",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[could-explain]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.452
+    },
+    {
+      "id": "unclosed-code",
+      "category": "reference",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[unclosed-code]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.79
+    },
+    {
+      "id": "mixed-review",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[mixed-review]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.791
+    },
+    {
+      "id": "mixed-status",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[mixed-status]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.674
+    },
+    {
+      "id": "missing-color",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[missing-color]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.687
+    },
+    {
+      "id": "unclosed-value",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[unclosed-value]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.495
+    },
+    {
+      "id": "quoted-punctuation",
+      "category": "supported",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[quoted-punctuation]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.482
+    },
+    {
+      "id": "two-copy-elided",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[two-copy-elided]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.561
+    },
+    {
+      "id": "two-copy-zh-elided",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[two-copy-zh-elided]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.467
+    },
+    {
+      "id": "review-nested-command",
+      "category": "review",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[review-nested-command]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.412
+    },
+    {
+      "id": "intro-en-comma",
+      "category": "introduction",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-en-comma]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.533
+    },
+    {
+      "id": "intro-en-wide-comma",
+      "category": "introduction",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-en-wide-comma]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.705
+    },
+    {
+      "id": "intro-zh-comma",
+      "category": "introduction",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-zh-comma]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.48
+    },
+    {
+      "id": "intro-polite",
+      "category": "introduction",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-polite]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.549
+    },
+    {
+      "id": "intro-two-actions",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-two-actions]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.461
+    },
+    {
+      "id": "intro-two-copy",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-two-copy]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.463
+    },
+    {
+      "id": "intro-neg-en",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-neg-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.527
+    },
+    {
+      "id": "intro-neg-zh",
+      "category": "negation",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-neg-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.461
+    },
+    {
+      "id": "intro-info",
+      "category": "information",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-info]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.422
+    },
+    {
+      "id": "intro-status-write",
+      "category": "multiple",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-status-write]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.431
+    },
+    {
+      "id": "intro-quoted-action",
+      "category": "introduction",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-quoted-action]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.521
+    },
+    {
+      "id": "intro-missing-value",
+      "category": "slots",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[intro-missing-value]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.711
+    },
+    {
+      "id": "qualified-title-zh",
+      "category": "qualified_copy",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[qualified-title-zh]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.559
+    },
+    {
+      "id": "qualified-title-en",
+      "category": "qualified_copy",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[qualified-title-en]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.583
+    },
+    {
+      "id": "qualified-quoted-tail",
+      "category": "qualified_copy",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[qualified-quoted-tail]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.483
+    },
+    {
+      "id": "qualified-newline",
+      "category": "qualified_copy",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[qualified-newline]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.484
+    },
+    {
+      "id": "qualified-negative-create",
+      "category": "qualified_copy",
+      "node": "tests/test_intent_recognition.py::test_labeled_intent_case[qualified-negative-create]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.515
+    },
+    {
+      "id": "heading-01",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.493
+    },
+    {
+      "id": "heading-02",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.588
+    },
+    {
+      "id": "heading-03",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.515
+    },
+    {
+      "id": "heading-04",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.528
+    },
+    {
+      "id": "heading-05",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.472
+    },
+    {
+      "id": "heading-06",
+      "category": "heading",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[heading-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.623
+    },
+    {
+      "id": "button-01",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.493
+    },
+    {
+      "id": "button-02",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.712
+    },
+    {
+      "id": "button-03",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.845
+    },
+    {
+      "id": "button-04",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.564
+    },
+    {
+      "id": "button-05",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.479
+    },
+    {
+      "id": "button-06",
+      "category": "button",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[button-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.492
+    },
+    {
+      "id": "styling-01",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.496
+    },
+    {
+      "id": "styling-02",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.531
+    },
+    {
+      "id": "styling-03",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.526
+    },
+    {
+      "id": "styling-04",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.627
+    },
+    {
+      "id": "styling-05",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.563
+    },
+    {
+      "id": "styling-06",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.53
+    },
+    {
+      "id": "styling-07",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-07]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.51
+    },
+    {
+      "id": "styling-08",
+      "category": "styling",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[styling-08]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.566
+    },
+    {
+      "id": "decline-01",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.407
+    },
+    {
+      "id": "decline-02",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.588
+    },
+    {
+      "id": "decline-03",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.499
+    },
+    {
+      "id": "decline-04",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.417
+    },
+    {
+      "id": "decline-05",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.428
+    },
+    {
+      "id": "decline-06",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.504
+    },
+    {
+      "id": "decline-07",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-07]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.419
+    },
+    {
+      "id": "decline-08",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-08]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.445
+    },
+    {
+      "id": "decline-09",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-09]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.423
+    },
+    {
+      "id": "decline-10",
+      "category": "decline",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[decline-10]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.821
+    },
+    {
+      "id": "advice-01",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.615
+    },
+    {
+      "id": "advice-02",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.488
+    },
+    {
+      "id": "advice-03",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.445
+    },
+    {
+      "id": "advice-04",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.407
+    },
+    {
+      "id": "advice-05",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.408
+    },
+    {
+      "id": "advice-06",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.419
+    },
+    {
+      "id": "advice-07",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-07]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.504
+    },
+    {
+      "id": "advice-08",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-08]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.819
+    },
+    {
+      "id": "advice-09",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-09]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.479
+    },
+    {
+      "id": "advice-10",
+      "category": "advice",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[advice-10]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.571
+    },
+    {
+      "id": "progress-01",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.428
+    },
+    {
+      "id": "progress-02",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.573
+    },
+    {
+      "id": "progress-03",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.745
+    },
+    {
+      "id": "progress-04",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.834
+    },
+    {
+      "id": "progress-05",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.463
+    },
+    {
+      "id": "progress-06",
+      "category": "progress",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[progress-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.399
+    },
+    {
+      "id": "reference-01",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.421
+    },
+    {
+      "id": "reference-02",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.433
+    },
+    {
+      "id": "reference-03",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.717
+    },
+    {
+      "id": "reference-04",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.809
+    },
+    {
+      "id": "reference-05",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.434
+    },
+    {
+      "id": "reference-06",
+      "category": "reference",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[reference-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.396
+    },
+    {
+      "id": "compound-01",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.411
+    },
+    {
+      "id": "compound-02",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.42
+    },
+    {
+      "id": "compound-03",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.483
+    },
+    {
+      "id": "compound-04",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.499
+    },
+    {
+      "id": "compound-05",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.562
+    },
+    {
+      "id": "compound-06",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.815
+    },
+    {
+      "id": "compound-07",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-07]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.448
+    },
+    {
+      "id": "compound-08",
+      "category": "compound",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[compound-08]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.506
+    },
+    {
+      "id": "ambiguous-01",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.412
+    },
+    {
+      "id": "ambiguous-02",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.401
+    },
+    {
+      "id": "ambiguous-03",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.911
+    },
+    {
+      "id": "ambiguous-04",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.916
+    },
+    {
+      "id": "ambiguous-05",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.48
+    },
+    {
+      "id": "ambiguous-06",
+      "category": "ambiguous",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ambiguous-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.496
+    },
+    {
+      "id": "inspection-01",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.458
+    },
+    {
+      "id": "inspection-02",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.834
+    },
+    {
+      "id": "inspection-03",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.884
+    },
+    {
+      "id": "inspection-04",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.525
+    },
+    {
+      "id": "inspection-05",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.697
+    },
+    {
+      "id": "inspection-06",
+      "category": "inspection",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[inspection-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.448
+    },
+    {
+      "id": "pause-01",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.413
+    },
+    {
+      "id": "pause-02",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.442
+    },
+    {
+      "id": "pause-03",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 1.022
+    },
+    {
+      "id": "pause-04",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.677
+    },
+    {
+      "id": "pause-05",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.435
+    },
+    {
+      "id": "pause-06",
+      "category": "pause",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[pause-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.467
+    },
+    {
+      "id": "unclear-01",
+      "category": "unclear",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[unclear-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.541
+    },
+    {
+      "id": "unclear-02",
+      "category": "unclear",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[unclear-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 0.474
+    },
+    {
+      "id": "solo-01",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 517.095
+    },
+    {
+      "id": "solo-02",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 437.214
+    },
+    {
+      "id": "solo-03",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 416.954
+    },
+    {
+      "id": "solo-04",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 390.096
+    },
+    {
+      "id": "solo-05",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 357.336
+    },
+    {
+      "id": "solo-06",
+      "category": "solo",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[solo-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 357.196
+    },
+    {
+      "id": "ordered-01",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 453.99
+    },
+    {
+      "id": "ordered-02",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 414.347
+    },
+    {
+      "id": "ordered-03",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 400.69
+    },
+    {
+      "id": "ordered-04",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 390.336
+    },
+    {
+      "id": "ordered-05",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 463.974
+    },
+    {
+      "id": "ordered-06",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 392.948
+    },
+    {
+      "id": "ordered-07",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-07]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 405.986
+    },
+    {
+      "id": "ordered-08",
+      "category": "ordered",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ordered-08]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 428.815
+    },
+    {
+      "id": "split-01",
+      "category": "split",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[split-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 564.409
+    },
+    {
+      "id": "split-02",
+      "category": "split",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[split-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 483.833
+    },
+    {
+      "id": "split-03",
+      "category": "split",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[split-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 482.949
+    },
+    {
+      "id": "split-04",
+      "category": "split",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[split-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 505.008
+    },
+    {
+      "id": "split-05",
+      "category": "split",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[split-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 474.667
+    },
+    {
+      "id": "ask-01",
+      "category": "ask",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ask-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 414.099
+    },
+    {
+      "id": "ask-02",
+      "category": "ask",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ask-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 411.28
+    },
+    {
+      "id": "ask-03",
+      "category": "ask",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ask-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 462.723
+    },
+    {
+      "id": "ask-04",
+      "category": "ask",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ask-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 415.881
+    },
+    {
+      "id": "ask-05",
+      "category": "ask",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[ask-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 461.428
+    },
+    {
+      "id": "guard-01",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-01]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 415.729
+    },
+    {
+      "id": "guard-02",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-02]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 365.557
+    },
+    {
+      "id": "guard-03",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-03]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 363.281
+    },
+    {
+      "id": "guard-04",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-04]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 388.666
+    },
+    {
+      "id": "guard-05",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-05]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 374.79
+    },
+    {
+      "id": "guard-06",
+      "category": "guard",
+      "node": "tests/test_agent_eval_prompts.py::test_routing[guard-06]",
+      "suite": "routing",
+      "status": "passed",
+      "elapsedMs": 374.451
+    },
+    {
+      "id": "code-001",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_scripted_mock_login_page_mutates_demo_worktree_and_persists_events",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 231.732
+    },
+    {
+      "id": "code-002",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_scripted_login_preserves_existing_css_and_reports_real_files",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 267.366
+    },
+    {
+      "id": "code-003",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_login_styles_upgrade_alone_then_noop_remains_rejected",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 228.319
+    },
+    {
+      "id": "code-004",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_scripted_mock_followup_updates_primary_button_text",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 190.973
+    },
+    {
+      "id": "code-005",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_scripted_mock_followup_updates_demo_heading_text",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 203.093
+    },
+    {
+      "id": "code-006",
+      "category": "scripted_mock_adapter",
+      "node": "tests/test_scripted_mock_adapter.py::test_scripted_mock_followup_run_collects_second_diff_in_same_worktree",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 491.606
+    },
+    {
+      "id": "code-007",
+      "category": "user_patch",
+      "node": "tests/test_user_patch.py::test_exact_multi_file_patch_add_modify_delete_and_no_newline_round_trip",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 1.065
+    },
+    {
+      "id": "code-008",
+      "category": "user_patch",
+      "node": "tests/test_user_patch.py::test_real_unified_patch_applies_exact_offsets_without_fuzzy_search",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.7
+    },
+    {
+      "id": "code-009",
+      "category": "user_patch",
+      "node": "tests/test_user_patch.py::test_foreign_target_late_in_patch_blocks_every_read",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.704
+    },
+    {
+      "id": "code-010",
+      "category": "user_patch",
+      "node": "tests/test_user_patch.py::test_duplicate_paths_binary_empty_edits_and_existing_add_are_not_applied",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.837
+    },
+    {
+      "id": "code-011",
+      "category": "user_patch",
+      "node": "tests/test_user_patch.py::test_no_newline_in_middle_cannot_merge_source_lines_silently",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.569
+    },
+    {
+      "id": "code-012",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_full_file_prepare_apply_duplicate_and_agent_evidence_immutable",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 802.174
+    },
+    {
+      "id": "code-013",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_patch_add_delete_modify_preserves_exact_bytes",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 714.837
+    },
+    {
+      "id": "code-014",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_prepare_idempotency_and_foreign_session_rejected",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 825.0
+    },
+    {
+      "id": "code-015",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_source_version_conflict_does_not_create_operation",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 630.276
+    },
+    {
+      "id": "code-016",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_next_agent_diff_uses_actual_execution_baseline_after_user_edit",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 2395.305
+    },
+    {
+      "id": "code-017",
+      "category": "diffs",
+      "node": "tests/test_diffs.py::test_collect_task_run_diff_stores_git_patch_and_excludes_node_modules",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 385.143
+    },
+    {
+      "id": "code-018",
+      "category": "diffs",
+      "node": "tests/test_diffs.py::test_collect_task_run_diff_includes_untracked_files",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 306.985
+    },
+    {
+      "id": "code-019",
+      "category": "diffs",
+      "node": "tests/test_diffs.py::test_external_task_run_diff_uses_allowed_paths_and_excludes_denied",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 310.491
+    },
+    {
+      "id": "code-020",
+      "category": "diffs",
+      "node": "tests/test_diffs.py::test_non_git_external_task_run_diff_uses_pre_run_file_snapshot",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 127.73
+    },
+    {
+      "id": "code-021",
+      "category": "diffs",
+      "node": "tests/test_diffs.py::test_artifact_versions_support_followup_v2_parent_chain",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 307.696
+    },
+    {
+      "id": "code-022",
+      "category": "backend_validation",
+      "node": "tests/test_backend_validation.py::test_real_python_contracts_use_copy_and_preserve_original",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 998.443
+    },
+    {
+      "id": "code-023",
+      "category": "backend_validation",
+      "node": "tests/test_backend_validation.py::test_target_tests_are_not_executed_and_credentials_are_not_inherited",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 973.293
+    },
+    {
+      "id": "code-024",
+      "category": "backend_validation",
+      "node": "tests/test_backend_validation.py::test_failed_backend_contract_blocks_even_passed_model",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 1087.694
+    },
+    {
+      "id": "code-025",
+      "category": "backend_validation",
+      "node": "tests/test_backend_validation.py::test_backend_receipt_cannot_be_rebound_to_frontend_or_another_generation",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 1152.07
+    },
+    {
+      "id": "code-026",
+      "category": "backend_validation",
+      "node": "tests/test_backend_validation.py::test_backend_write_lifecycle_records_real_validation_diff_and_persistent_review",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 3158.589
+    },
+    {
+      "id": "code-027",
+      "category": "automatic_validation",
+      "node": "tests/test_automatic_validation.py::test_copy_binds_exact_inputs_without_changing_original",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 66.505
+    },
+    {
+      "id": "code-028",
+      "category": "automatic_validation",
+      "node": "tests/test_automatic_validation.py::test_checkout_line_endings_preserve_trusted_config_but_keep_raw_source_fingerprint",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 53.31
+    },
+    {
+      "id": "code-029",
+      "category": "automatic_validation",
+      "node": "tests/test_automatic_validation.py::test_first_failure_prevents_build_or_old_output_test",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 47.51
+    },
+    {
+      "id": "code-030",
+      "category": "automatic_validation",
+      "node": "tests/test_automatic_validation.py::test_freshness_requires_same_execution_and_completed_receipt",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 218.788
+    },
+    {
+      "id": "code-031",
+      "category": "automatic_validation",
+      "node": "tests/test_automatic_validation.py::test_receipt_survives_sqlite_reopen_and_rechecks_source",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 533.067
+    },
+    {
+      "id": "code-032",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_real_chinese_contract_observes_all_edges_and_labels_synthetic_get_failure",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 11849.522
+    },
+    {
+      "id": "code-033",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_review_contract_detects_confirmed_save_reported_as_failure",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 20353.038
+    },
+    {
+      "id": "code-034",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_review_contract_detects_false_empty_state_without_cascading_other_failures",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 12816.165
+    },
+    {
+      "id": "code-035",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_review_contract_rejects_error_styled_confirmed_save_notice",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 6315.155
+    },
+    {
+      "id": "code-036",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_review_contract_detects_late_initial_response_overwriting_saved_state",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 12511.708
+    },
+    {
+      "id": "code-037",
+      "category": "contacts_feedback_contract",
+      "node": "tests/test_contacts_feedback_contract.py::test_review_contract_accepts_cancelling_initial_request_before_save",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 12240.311
+    },
+    {
+      "id": "code-038",
+      "category": "external_benchmark",
+      "node": "tests/test_external_benchmark.py::test_prepare_freezes_three_failing_inputs_without_invoking_worker",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 765.174
+    },
+    {
+      "id": "code-039",
+      "category": "external_benchmark",
+      "node": "tests/test_external_benchmark.py::test_premature_process_exit_cannot_fabricate_functional_success",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.334
+    },
+    {
+      "id": "code-040",
+      "category": "external_benchmark",
+      "node": "tests/test_external_benchmark.py::test_failed_worker_with_green_functional_output_remains_failed",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 1387.466
+    },
+    {
+      "id": "code-041",
+      "category": "task_run_scope",
+      "node": "tests/test_task_run_scope.py::test_allowed_empty_directory_creation_is_captured_and_passes_scope",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 395.399
+    },
+    {
+      "id": "code-042",
+      "category": "task_run_scope",
+      "node": "tests/test_task_run_scope.py::test_out_of_scope_empty_directory_creation_is_rejected",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 381.417
+    },
+    {
+      "id": "code-043",
+      "category": "task_run_scope",
+      "node": "tests/test_task_run_scope.py::test_nested_node_modules_content_change_is_protected_violation",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 401.349
+    },
+    {
+      "id": "code-044",
+      "category": "task_run_scope",
+      "node": "tests/test_task_run_scope.py::test_ignored_regular_file_outside_frontend_scope_is_rejected",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 376.719
+    },
+    {
+      "id": "code-045",
+      "category": "requirement_validation",
+      "node": "tests/test_requirement_validation.py::test_contract_is_frozen_and_never_uses_plan_scripts",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 0.357
+    },
+    {
+      "id": "code-046",
+      "category": "requirement_validation",
+      "node": "tests/test_requirement_validation.py::test_browser_is_not_started_after_build_failure",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 46.22
+    },
+    {
+      "id": "code-047",
+      "category": "requirement_validation",
+      "node": "tests/test_requirement_validation.py::test_scripted_execution_runs_real_browser_acceptance",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 12089.121
+    },
+    {
+      "id": "code-048",
+      "category": "external_reviews",
+      "node": "tests/test_external_reviews.py::test_external_review_fails_denied_path_edits",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 42.632
+    },
+    {
+      "id": "code-049",
+      "category": "external_reviews",
+      "node": "tests/test_external_reviews.py::test_external_review_warns_for_outside_allowed_paths_and_failed_evidence",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 46.342
+    },
+    {
+      "id": "code-050",
+      "category": "external_reviews",
+      "node": "tests/test_external_reviews.py::test_external_review_passes_when_paths_and_evidence_are_clean",
+      "suite": "coding",
+      "status": "passed",
+      "elapsedMs": 50.124
+    },
+    {
+      "id": "team-001",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_two_writers_and_two_review_roles_bind_each_target_and_all_dependencies",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 48.949
+    },
+    {
+      "id": "team-002",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_custom_participant_binding_is_frozen_in_own_run",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 59.636
+    },
+    {
+      "id": "team-003",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_coordinated_mode_binds_coordinator_and_waits_for_writer_before_review",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 38.431
+    },
+    {
+      "id": "team-004",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_http_binds_selected_mode_and_does_not_accept_context_override",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 101.576
+    },
+    {
+      "id": "team-005",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_qualified_quoted_title_reaches_existing_native_group_planner",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 148.989
+    },
+    {
+      "id": "team-006",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_native_six_task_group_preserves_review_role_targets_and_server_dependencies",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 73.166
+    },
+    {
+      "id": "team-007",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_native_review_dependency_keys_and_readonly_scripted_execution_mode",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 67.749
+    },
+    {
+      "id": "team-008",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_explicit_review_is_not_satisfied_by_generated_report",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 37.184
+    },
+    {
+      "id": "team-009",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_group_preserves_previous_session_dependency",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 37.613
+    },
+    {
+      "id": "team-010",
+      "category": "group_planning",
+      "node": "tests/test_group_planning.py::test_native_assignment_order_and_current_writer_are_preserved_for_identical_roles",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 65.321
+    },
+    {
+      "id": "team-011",
+      "category": "bot_identities",
+      "node": "tests/test_bot_identities.py::test_two_real_adapter_selections_same_target_and_current_review_dependency",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 769.235
+    },
+    {
+      "id": "team-012",
+      "category": "bot_identities",
+      "node": "tests/test_bot_identities.py::test_ambiguous_coordinator_and_group_size_are_rejected",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 41.46
+    },
+    {
+      "id": "team-013",
+      "category": "bot_identities",
+      "node": "tests/test_bot_identities.py::test_one_id_can_handle_both_targets_but_rejects_a_forged_binding",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 426.558
+    },
+    {
+      "id": "team-014",
+      "category": "group_auto_execution",
+      "node": "tests/test_group_auto_execution.py::test_new_group_defaults_automatic_and_executes_own_reviewer",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 2798.212
+    },
+    {
+      "id": "team-015",
+      "category": "group_auto_execution",
+      "node": "tests/test_group_auto_execution.py::test_concurrent_manual_and_automatic_initial_creation_is_unique",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 474.01
+    },
+    {
+      "id": "team-016",
+      "category": "group_auto_execution",
+      "node": "tests/test_group_auto_execution.py::test_http_submission_schedules_group_without_second_start",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 2590.589
+    },
+    {
+      "id": "team-017",
+      "category": "group_timeline",
+      "node": "tests/test_group_timeline.py::test_replays_claims_and_release_without_raw_payload_or_side_effect",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 594.078
+    },
+    {
+      "id": "team-018",
+      "category": "group_timeline",
+      "node": "tests/test_group_timeline.py::test_dispatch_and_receipt_are_distinct_and_never_expose_private_fields",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 468.911
+    },
+    {
+      "id": "team-019",
+      "category": "group_timeline",
+      "node": "tests/test_group_timeline.py::test_latest_attempt_not_confused_with_failed_history_and_approval",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 542.585
+    },
+    {
+      "id": "team-020",
+      "category": "group_timeline",
+      "node": "tests/test_group_timeline.py::test_cursor_is_strictly_ordered_and_bound_to_group",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 535.77
+    },
+    {
+      "id": "team-021",
+      "category": "group_result_summary",
+      "node": "tests/test_group_result_summary.py::test_deterministic_receipt_is_bound_to_own_run_and_readonly_artifacts",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 2903.955
+    },
+    {
+      "id": "team-022",
+      "category": "group_result_summary",
+      "node": "tests/test_group_result_summary.py::test_missing_artifact_does_not_count_as_completed_and_failed_verdict_is_separate",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 3125.873
+    },
+    {
+      "id": "team-023",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_user_answer_once_and_resume",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 6151.766
+    },
+    {
+      "id": "team-024",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_running_instruction_inserts_ordered_followup",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 5985.352
+    },
+    {
+      "id": "team-025",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_http_group_pending_inbox_and_stale_revision",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 611.544
+    },
+    {
+      "id": "team-026",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_six_task_limit_and_parent_depth",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 407.107
+    },
+    {
+      "id": "team-027",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_same_target_parallel_group",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 12240.031
+    },
+    {
+      "id": "team-028",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_same_provider_keeps_fifo_and_unrelated_lock_blocked",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 1547.322
+    },
+    {
+      "id": "team-029",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_review_waits_for_combined_result",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 15349.469
+    },
+    {
+      "id": "team-030",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_dynamic_parallel_writer_cannot_drop_isolation",
+      "suite": "collaboration",
+      "status": "passed",
+      "elapsedMs": 455.992
+    },
+    {
+      "id": "fault-001",
+      "category": "recovery",
+      "node": "tests/test_recovery.py::test_recovery_mark_stale_task_failed_records_audit_event",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 200.246
+    },
+    {
+      "id": "fault-002",
+      "category": "recovery",
+      "node": "tests/test_recovery.py::test_recovery_release_stale_lock_records_audit_event_and_unblocks_waiter",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 85.389
+    },
+    {
+      "id": "fault-003",
+      "category": "recovery",
+      "node": "tests/test_recovery.py::test_recovery_retry_actions_create_traceable_runs",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 90.258
+    },
+    {
+      "id": "fault-004",
+      "category": "recovery",
+      "node": "tests/test_recovery.py::test_recovery_stop_and_resume_downstream_pipeline_records_events",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 66.235
+    },
+    {
+      "id": "fault-005",
+      "category": "session_queue",
+      "node": "tests/test_session_queue.py::test_recovery_keeps_terminal_task_run_from_becoming_runnable",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 28.701
+    },
+    {
+      "id": "fault-006",
+      "category": "session_queue",
+      "node": "tests/test_session_queue.py::test_queue_recovery_event_failure_rolls_back_before_retry",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 30.117
+    },
+    {
+      "id": "fault-007",
+      "category": "session_queue",
+      "node": "tests/test_session_queue.py::test_queue_recovery_publication_failure_is_noncritical",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 27.612
+    },
+    {
+      "id": "fault-008",
+      "category": "target_locks",
+      "node": "tests/test_target_locks.py::test_recover_stale_lock_fails_uncertain_holder_without_claiming_success",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 62.588
+    },
+    {
+      "id": "fault-009",
+      "category": "target_locks",
+      "node": "tests/test_target_locks.py::test_recover_terminal_holder_locks_releases_completed_holder",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 61.897
+    },
+    {
+      "id": "fault-010",
+      "category": "target_locks",
+      "node": "tests/test_target_locks.py::test_stale_recovery_does_not_terminalize_holder_after_generation_rotation",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 283.841
+    },
+    {
+      "id": "fault-011",
+      "category": "target_locks",
+      "node": "tests/test_target_locks.py::test_stale_recovery_rechecks_matching_holder_heartbeat_under_write_lock",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 299.375
+    },
+    {
+      "id": "fault-012",
+      "category": "provider_gateway_contract",
+      "node": "tests/test_provider_gateway_contract.py::test_provider_health_probe_reports_unavailable_cli",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 0.432
+    },
+    {
+      "id": "fault-013",
+      "category": "provider_gateway_contract",
+      "node": "tests/test_provider_gateway_contract.py::test_provider_concurrency_limiter_exhausts_and_releases_idempotently",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 0.327
+    },
+    {
+      "id": "fault-014",
+      "category": "provider_gateway_contract",
+      "node": "tests/test_provider_gateway_contract.py::test_provider_circuit_breaker_opens_half_opens_and_ignores_guardrails",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 0.334
+    },
+    {
+      "id": "fault-015",
+      "category": "provider_gateway_contract",
+      "node": "tests/test_provider_gateway_contract.py::test_provider_error_classifier_treats_connection_refused_as_unavailable",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 0.52
+    },
+    {
+      "id": "fault-016",
+      "category": "provider_gateway_contract",
+      "node": "tests/test_provider_gateway_contract.py::test_fallback_policy_selects_mock_without_overwriting_original_failure",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 0.417
+    },
+    {
+      "id": "fault-017",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_failed_second_write_rolls_back_complete_outputs",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 603.751
+    },
+    {
+      "id": "fault-018",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_api_validation_and_lost_apply_response_recovery",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 765.767
+    },
+    {
+      "id": "fault-019",
+      "category": "user_code_edits",
+      "node": "tests/test_user_code_edits.py::test_crash_mid_write_persists_claim_and_restart_keeps_partial_content",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 692.379
+    },
+    {
+      "id": "fault-020",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_retry_only_failed_branch",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 16055.975
+    },
+    {
+      "id": "fault-021",
+      "category": "parallel_bot_groups",
+      "node": "tests/test_parallel_bot_groups.py::test_http_retry_join_only_without_restarting_writers",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 12158.541
+    },
+    {
+      "id": "fault-022",
+      "category": "group_result_summary",
+      "node": "tests/test_group_result_summary.py::test_provider_failure_retry_preserves_history_and_unique_current",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 2637.624
+    },
+    {
+      "id": "fault-023",
+      "category": "group_result_summary",
+      "node": "tests/test_group_result_summary.py::test_expired_claim_recovery_old_owner_cannot_overwrite_successor",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 2591.443
+    },
+    {
+      "id": "fault-024",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_stop_cancels_queued_and_prevents_restart",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 603.406
+    },
+    {
+      "id": "fault-025",
+      "category": "worker_dialogue",
+      "node": "tests/test_worker_dialogue.py::test_cycle_rejected_parent_waits_then_retry",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 8800.123
+    },
+    {
+      "id": "fault-026",
+      "category": "group_auto_execution",
+      "node": "tests/test_group_auto_execution.py::test_restart_reconciles_uncreated_downstream_from_persisted_plan",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 2575.913
+    },
+    {
+      "id": "fault-027",
+      "category": "group_auto_execution",
+      "node": "tests/test_group_auto_execution.py::test_preparation_rejection_is_visible_and_not_repeated",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 2417.615
+    },
+    {
+      "id": "fault-028",
+      "category": "mobile_direct_dispatch",
+      "node": "tests/test_mobile_direct_dispatch.py::test_mobile_custom_writer_enqueued_once_without_desktop",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 534.013
+    },
+    {
+      "id": "fault-029",
+      "category": "mobile_direct_dispatch",
+      "node": "tests/test_mobile_direct_dispatch.py::test_waiting_task_resumes_once_after_predecessor",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 575.355
+    },
+    {
+      "id": "fault-030",
+      "category": "mobile_direct_dispatch",
+      "node": "tests/test_mobile_direct_dispatch.py::test_waiting_writer_starts_after_target_lock_release",
+      "suite": "recovery",
+      "status": "passed",
+      "elapsedMs": 693.108
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

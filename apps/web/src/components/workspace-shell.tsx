@@ -759,6 +759,9 @@ export function WorkspaceShell({
           {panes.layout.tree !== "git" && !(panes.size.width < 560 && panes.layout.active === "git") && selectedSession ? <div className="composer-dock shrink-0 px-5 pb-4 pt-2">
               {repairDraft?.sessionId === selectedSessionId ? <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface-muted)] p-2 text-xs"><span>修复草稿 · 评审 {repairDraft.draft.selection.reviewArtifactId.slice(0, 8)} · {repairDraft.draft.selection.issueIds.length} 个问题 · 版本 {repairDraft.draft.selection.expectedFingerprint.slice(0, 12)} · 发送时核对源码</span><button type="button" onClick={() => setRepairDraft(null)}>取消修复绑定</button></div> : null}
               <BotRecipients key={workspace.id + selectedSession.id} workspaceId={workspace.id} agents={initialAgents}
+                schedule={!repairDraft && !selectedSession.archivedAt && !isPending ? {
+                  backendUrl, sessionId: selectedSession.id, onMode: setConversationMode,
+                } : undefined}
                 draft={visibleDraft} group={conversationMode === "group"} modes={botModes}
                 native={nativeChoice} onNative={choice => setNativeSelection(choice ? { sessionId: selectedSession.id, choice } : null)}
                 dialogue={dialogueSession === selectedSession.id}

@@ -1,0 +1,1329 @@
+{
+  "digest": "24878f32158be43ce66c645a41a5400736c296716ef0685cdcbdcdef8b760d3a",
+  "policy": "fe88b38d4ac6d1ef54268131d97424778266b32d94300c0befc3cb6278aa22cf",
+  "rows": [
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 24312,
+      "error": null,
+      "id": "delivery",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70449,
+      "tree": "ec077b2d0187cdea8b21652014281b4bf62ba2d9",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59043,
+        "inputTokens": 70166,
+        "outputTokens": 283,
+        "status": "reported",
+        "tokenTotal": 70449
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "1cbb8402deb55f0d3d3695d848f8276483e8658d1fa54aff36ce883e81cc390d",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9313
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8360,
+      "error": null,
+      "id": "delivery",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19279,
+      "tree": "ec077b2d0187cdea8b21652014281b4bf62ba2d9",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12416,
+        "inputTokens": 6352,
+        "outputTokens": 511,
+        "status": "reported",
+        "tokenTotal": 19279
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "de72bcef348c4d02955a9863e6f6ae927705b2f3243ea1785a35daf664d4359c",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9344
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8297,
+      "error": null,
+      "id": "recipients",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19222,
+      "tree": "300b424ca4cb474dca8c66de982d91dd0b60d3c6",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12416,
+        "inputTokens": 6325,
+        "outputTokens": 481,
+        "status": "reported",
+        "tokenTotal": 19222
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "f4f12c02a9f18e8d87dd9a379a0357215b6f787ba2074216af5d298874232322",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9203
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 21953,
+      "error": null,
+      "id": "recipients",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70390,
+      "tree": "300b424ca4cb474dca8c66de982d91dd0b60d3c6",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59026,
+        "inputTokens": 70130,
+        "outputTokens": 260,
+        "status": "reported",
+        "tokenTotal": 70390
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "1477b80e4896682aa281916dcbc05213712026f613ccb6508a2d00dff186d41f",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9141
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 24297,
+      "error": null,
+      "id": "duration",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70134,
+      "tree": "47f153f3bcfec5af4f0f9db7ffdcec7c0e63205b",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 58829,
+        "inputTokens": 69850,
+        "outputTokens": 284,
+        "status": "reported",
+        "tokenTotal": 70134
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "259507ce83bd771683a3a4f2f99d277c5be20fd25a12696d76ee0f9a9217be5b",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9094
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8812,
+      "error": null,
+      "id": "duration",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19776,
+      "tree": "47f153f3bcfec5af4f0f9db7ffdcec7c0e63205b",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12800,
+        "inputTokens": 6224,
+        "outputTokens": 752,
+        "status": "reported",
+        "tokenTotal": 19776
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "58c932651ec08204c811bde1d7173daf11a9dd8a6b10ddef7c8744d424df7286",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9156
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 9281,
+      "error": null,
+      "id": "paging",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19648,
+      "tree": "3b71d39d8ea7b650d26c5f291394d9e2c05a2361",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12416,
+        "inputTokens": 6513,
+        "outputTokens": 719,
+        "status": "reported",
+        "tokenTotal": 19648
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "7af945df1831e9b12a41fe021a5a07d88a88c28c42aefa9dcef70aed5f6552e2",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9157
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 23781,
+      "error": null,
+      "id": "paging",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70373,
+      "tree": "3b71d39d8ea7b650d26c5f291394d9e2c05a2361",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 58969,
+        "inputTokens": 70078,
+        "outputTokens": 295,
+        "status": "reported",
+        "tokenTotal": 70373
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "24fba8b01d6dff1ce947f904952ff78fa7dcaebe0e780c93f015f9409598dc4d",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9078
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 25969,
+      "error": null,
+      "id": "booking",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70427,
+      "tree": "938502684f61ba43baa1e4a449e60f8b95092d3b",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 58962,
+        "inputTokens": 70102,
+        "outputTokens": 325,
+        "status": "reported",
+        "tokenTotal": 70427
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "dcc785365bf93340b18ed1f738b016dcad95342390bfff002c92c08a50ade52b",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9125
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8203,
+      "error": null,
+      "id": "booking",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19174,
+      "tree": "938502684f61ba43baa1e4a449e60f8b95092d3b",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12288,
+        "inputTokens": 6381,
+        "outputTokens": 505,
+        "status": "reported",
+        "tokenTotal": 19174
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "160aaad951ced65be5c92c214bddcb63059dfe5c09570b7dfe8ac5a82d15597d",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9078
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8797,
+      "error": null,
+      "id": "stock",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19260,
+      "tree": "60327ee886bdc8d8499a546c00266f21528ca3e3",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12416,
+        "inputTokens": 6314,
+        "outputTokens": 530,
+        "status": "reported",
+        "tokenTotal": 19260
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "87dbe8e5ac045877360bf1c21278d983036ae9d73de3979941dc05cab2123b7d",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9219
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 26296,
+      "error": null,
+      "id": "stock",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70577,
+      "tree": "60327ee886bdc8d8499a546c00266f21528ca3e3",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59071,
+        "inputTokens": 70244,
+        "outputTokens": 333,
+        "status": "reported",
+        "tokenTotal": 70577
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "26731164ad5eabea52267e6346a8b3af3fad0184b11404ceda186ec09ed008b2",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9109
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 25922,
+      "error": null,
+      "id": "versions",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70431,
+      "tree": "93cfc0ad7276e2f184f6510362185315dc17d3a2",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 58963,
+        "inputTokens": 70100,
+        "outputTokens": 331,
+        "status": "reported",
+        "tokenTotal": 70431
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "75b794aae607777eca438e55e4eed197f8a0fdfb960aa8b8cebb94bcbe7bc368",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9078
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 10922,
+      "error": null,
+      "id": "versions",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 20106,
+      "tree": "93cfc0ad7276e2f184f6510362185315dc17d3a2",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12672,
+        "inputTokens": 6485,
+        "outputTokens": 949,
+        "status": "reported",
+        "tokenTotal": 20106
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "5cfd91fe285b1f538e6d26bea426b9e7867bafbbab513ccc3034b99f707ebbf3",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9250
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 12062,
+      "error": null,
+      "id": "percentile",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 21509,
+      "tree": "9654fe30616462ba9576c5a667dc2591106bc4cf",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 13440,
+        "inputTokens": 6462,
+        "outputTokens": 1607,
+        "status": "reported",
+        "tokenTotal": 21509
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "b368b6485c71d8395d4e4a553c18d779f9614a3d8d0e3b3f21b04bb784af571a",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9125
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 26860,
+      "error": null,
+      "id": "percentile",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70472,
+      "tree": "9654fe30616462ba9576c5a667dc2591106bc4cf",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59017,
+        "inputTokens": 70164,
+        "outputTokens": 308,
+        "status": "reported",
+        "tokenTotal": 70472
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "1e2b587d46fcf454eafe425cf95cc061af5642cd8d5fe9052456155d676840ee",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9125
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 26156,
+      "error": null,
+      "id": "prorate",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70882,
+      "tree": "16051803f5f5f4424b0819415366cf4bcf7f8b31",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59142,
+        "inputTokens": 70461,
+        "outputTokens": 421,
+        "status": "reported",
+        "tokenTotal": 70882
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "5fe2f539187e1d53305132f146417879d3b6cc8921bc842d7222727df8af1217",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9203
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 14109,
+      "error": null,
+      "id": "prorate",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 20817,
+      "tree": "16051803f5f5f4424b0819415366cf4bcf7f8b31",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 13184,
+        "inputTokens": 6378,
+        "outputTokens": 1255,
+        "status": "reported",
+        "tokenTotal": 20817
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "cf9539c1c0bd96f672caf9d928a26d8c5026304b29b187d1fd6b38367730eeb8",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9063
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 10594,
+      "error": null,
+      "id": "dependencies",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 20708,
+      "tree": "e7d0973ec5fc65a7a598c63a0310a4e8a4154f15",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 13056,
+        "inputTokens": 6464,
+        "outputTokens": 1188,
+        "status": "reported",
+        "tokenTotal": 20708
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "25425ba63d6465c3e627083436ab6edeedc0f917322cba9571678979e8965f64",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9078
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 33312,
+      "error": null,
+      "id": "dependencies",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70901,
+      "tree": "e7d0973ec5fc65a7a598c63a0310a4e8a4154f15",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59092,
+        "inputTokens": 70430,
+        "outputTokens": 471,
+        "status": "reported",
+        "tokenTotal": 70901
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "6afd8026ef2bd16631b8565223b2f00ac9db43cf8c5aefc6329a83f45fc85c7b",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9094
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 26032,
+      "error": null,
+      "id": "windows",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70647,
+      "tree": "b3899971280ba54ecf30660195af6e8bc5f0d4a0",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59171,
+        "inputTokens": 70363,
+        "outputTokens": 284,
+        "status": "reported",
+        "tokenTotal": 70647
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "cfd915860594de6d81c130d1f4ac6a6b0348e4cc959532d14d37280a4e177318",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9000
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 8688,
+      "error": null,
+      "id": "windows",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 19547,
+      "tree": "b3899971280ba54ecf30660195af6e8bc5f0d4a0",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12544,
+        "inputTokens": 6484,
+        "outputTokens": 519,
+        "status": "reported",
+        "tokenTotal": 19547
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "765397d6b8706d8fb6f912950e2d17cc201deb09f706f74f28062611d79d68ac",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9078
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 9844,
+      "error": null,
+      "id": "replay",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 20013,
+      "tree": "46f33d26fbaf53673f2a01d50a97eb0f784d4fe5",
+      "usage": {
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12672,
+        "inputTokens": 6466,
+        "outputTokens": 875,
+        "status": "reported",
+        "tokenTotal": 20013
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "fa5a2af06d4d6e95d6af4f8e3eda4f5f0f4744c29fa81bff71ec9408c4e2860e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 9141
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 29860,
+      "error": null,
+      "id": "replay",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "native",
+      "state": "completed",
+      "tokens": 70802,
+      "tree": "46f33d26fbaf53673f2a01d50a97eb0f784d4fe5",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": 59164,
+        "inputTokens": 70438,
+        "outputTokens": 364,
+        "status": "reported",
+        "tokenTotal": 70802
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "8adcdbe9dc59dcc1bf1f54171cfce40ec2a7030a06d73016fded68b9ec3dfe17",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 8734
+    }
+  ],
+  "summary": {
+    "claude_code": {
+      "assigned": 12,
+      "firstPass": 12,
+      "interventions": 0,
+      "launches": 12,
+      "medianElapsedMs": 9046.5,
+      "metered": 12,
+      "missing": 0,
+      "recorded": 12,
+      "tokens": 239059,
+      "tokensPerSuccess": 19921.58
+    },
+    "codex": {
+      "assigned": 12,
+      "firstPass": 12,
+      "interventions": 0,
+      "launches": 12,
+      "medianElapsedMs": 26000.5,
+      "metered": 12,
+      "missing": 0,
+      "recorded": 12,
+      "tokens": 846485,
+      "tokensPerSuccess": 70540.42
+    }
+  },
+  "version": "coding-v1"
+}

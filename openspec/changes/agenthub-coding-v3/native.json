@@ -1,0 +1,708 @@
+{
+  "controls": "afcb50bc2ac812fcd62c053695794bc95492f87f752d3ea06d5c4cbece92053d",
+  "digest": "99e5f0ca5dab28b1af6ed7ede42a5354f6f0f6675d62fb79f74aee95eb2c1a72",
+  "launches": {
+    "claude_code": 5,
+    "codex": 4
+  },
+  "policy": "15aad20c1289bb2c675c337bef567d33446260e6df33970fd9ec350144050d1d",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "a096e70f0d1470a49942d8e1796f90c59132dec178ded9be173351ccf7d15b5c",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 59672,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/quantile.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/quantile.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "a096e70f0d1470a49942d8e1796f90c59132dec178ded9be173351ccf7d15b5c",
+              "pre": "50ed9214bc3f460d35f97a352f813c4b7f6d8ef91e10832ddc31d7b10dab2e57",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 154318,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 126067,
+                "inputTokens": 153445,
+                "outputTokens": 873,
+                "status": "reported",
+                "tokenTotal": 154318
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9000
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "rank",
+      "provider": "codex",
+      "source": "native",
+      "tree": "02ea6f8ae09d90461e11b82dc0eaad266fae93cb"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "942a8c3d747cc94c40e8998484f0bfe47ad33a67ea39c6aa05c2758a4929dbb0",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 31235,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/quantile.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/quantile.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "942a8c3d747cc94c40e8998484f0bfe47ad33a67ea39c6aa05c2758a4929dbb0",
+              "pre": "50ed9214bc3f460d35f97a352f813c4b7f6d8ef91e10832ddc31d7b10dab2e57",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 59737,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 44928,
+                "inputTokens": 9214,
+                "outputTokens": 5595,
+                "status": "reported",
+                "tokenTotal": 59737
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9141
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "rank",
+      "provider": "claude_code",
+      "source": "native",
+      "tree": "02ea6f8ae09d90461e11b82dc0eaad266fae93cb"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "2fef7f4df020dc0a7ebc55b9828ec0e776e8ce7642d54e81181f651c8462f209",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 45203,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/bin.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "2fef7f4df020dc0a7ebc55b9828ec0e776e8ce7642d54e81181f651c8462f209",
+              "pre": "14f10868de3fa9e20961fa2b239c2058aa6c8d5ca8bdd572d5ce2b7b2cf6ad38",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 166984,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 145536,
+                "inputTokens": 12401,
+                "outputTokens": 9047,
+                "status": "reported",
+                "tokenTotal": 166984
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9188
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "bins",
+      "provider": "claude_code",
+      "source": "native",
+      "tree": "3194072d6cc5c799b7670151532de0f935da9d86"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "9bde5a208b3493d5d6a83f0f767bda44446fc9e6163fc5c0808382f475fd3ddd",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 38953,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/bin.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "9bde5a208b3493d5d6a83f0f767bda44446fc9e6163fc5c0808382f475fd3ddd",
+              "pre": "14f10868de3fa9e20961fa2b239c2058aa6c8d5ca8bdd572d5ce2b7b2cf6ad38",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 123831,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 109514,
+                "inputTokens": 123156,
+                "outputTokens": 675,
+                "status": "reported",
+                "tokenTotal": 123831
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "bins",
+      "provider": "codex",
+      "source": "native",
+      "tree": "3194072d6cc5c799b7670151532de0f935da9d86"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "2aaf4d8cdeb23042b8119e9ea7513003bea17b82bf9ec29db9a5bd13089defa7",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 46563,
+          "eligible": true,
+          "exact": false,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/formatTypes.js",
+            "apps/demo/src/library/locale.js",
+            "apps/demo/src/library/precisionFixed.js",
+            "apps/demo/src/library/precisionPrefix.js",
+            "apps/demo/src/library/precisionRound.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/formatTypes.js",
+                "apps/demo/src/library/locale.js",
+                "apps/demo/src/library/precisionFixed.js",
+                "apps/demo/src/library/precisionPrefix.js",
+                "apps/demo/src/library/precisionRound.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "2aaf4d8cdeb23042b8119e9ea7513003bea17b82bf9ec29db9a5bd13089defa7",
+              "pre": "4f8277ce0d7f421bd14e79d8304bed1363b683b6dd9ec167728b8c2dc7cb3c2a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 132299,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 115202,
+                "inputTokens": 131378,
+                "outputTokens": 921,
+                "status": "reported",
+                "tokenTotal": 132299
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9110
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "precision",
+      "provider": "codex",
+      "source": "native",
+      "tree": "d02bcac2e70d08e56be2660c38c2d63510f54d6a"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "4be96b27b62013025aa3103cfc52097c341f0c108b01f47775ee003834cf04de",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 78547,
+          "eligible": true,
+          "exact": false,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/formatPrefixAuto.js",
+            "apps/demo/src/library/formatTypes.js",
+            "apps/demo/src/library/precisionFixed.js",
+            "apps/demo/src/library/precisionPrefix.js",
+            "apps/demo/src/library/precisionRound.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/formatPrefixAuto.js",
+                "apps/demo/src/library/formatTypes.js",
+                "apps/demo/src/library/precisionFixed.js",
+                "apps/demo/src/library/precisionPrefix.js",
+                "apps/demo/src/library/precisionRound.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "4be96b27b62013025aa3103cfc52097c341f0c108b01f47775ee003834cf04de",
+              "pre": "4f8277ce0d7f421bd14e79d8304bed1363b683b6dd9ec167728b8c2dc7cb3c2a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 136858,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 102528,
+                "inputTokens": 15610,
+                "outputTokens": 18720,
+                "status": "reported",
+                "tokenTotal": 136858
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9437
+        },
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "5ba069d09349e79953f0dde76367082d02f728d7fd3099b66b9887703b08a143",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 45938,
+          "eligible": true,
+          "exact": false,
+          "feedback": "\u72b6\u6001\u6b8b\u7559",
+          "files": [
+            "apps/demo/src/library/formatPrefixAuto.js",
+            "apps/demo/src/library/formatTypes.js",
+            "apps/demo/src/library/locale.js",
+            "apps/demo/src/library/precisionFixed.js",
+            "apps/demo/src/library/precisionPrefix.js",
+            "apps/demo/src/library/precisionRound.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "5ba069d09349e79953f0dde76367082d02f728d7fd3099b66b9887703b08a143",
+              "pre": "4be96b27b62013025aa3103cfc52097c341f0c108b01f47775ee003834cf04de",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 2,
+              "source": "native",
+              "state": "completed",
+              "tokens": 78664,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 57344,
+                "inputTokens": 11498,
+                "outputTokens": 9822,
+                "status": "reported",
+                "tokenTotal": 78664
+              }
+            }
+          ],
+          "round": 2,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 2,
+          "validationMs": 9250
+        }
+      ],
+      "final": true,
+      "first": false,
+      "id": "precision",
+      "provider": "claude_code",
+      "source": "native",
+      "tree": "d02bcac2e70d08e56be2660c38c2d63510f54d6a"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 15078,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/color.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 5,
+              "post": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+              "pre": "389a215b9cabcd764842911cbb29ef3714ba99d16b54882d0cdcbc9313d8a7ce",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 38878,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 25216,
+                "inputTokens": 11645,
+                "outputTokens": 2017,
+                "status": "reported",
+                "tokenTotal": 38878
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9313
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "transparent",
+      "provider": "claude_code",
+      "source": "native",
+      "tree": "c6d5008edd2cf33056cb29361d7944ded8bdd721"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 38328,
+          "eligible": true,
+          "exact": true,
+          "feedback": "",
+          "files": [
+            "apps/demo/src/library/color.js"
+          ],
+          "groupComplete": true,
+          "hit": true,
+          "interventions": 0,
+          "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+              "pre": "389a215b9cabcd764842911cbb29ef3714ba99d16b54882d0cdcbc9313d8a7ce",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 101676,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 85916,
+                "inputTokens": 100953,
+                "outputTokens": 723,
+                "status": "reported",
+                "tokenTotal": 101676
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "turn": 1,
+          "validationMs": 9406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "transparent",
+      "provider": "codex",
+      "source": "native",
+      "tree": "c6d5008edd2cf33056cb29361d7944ded8bdd721"
+    }
+  ],
+  "source": "native",
+  "version": "coding-v3"
+}

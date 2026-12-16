@@ -1,0 +1,334 @@
+{
+  "digest": "24878f32158be43ce66c645a41a5400736c296716ef0685cdcbdcdef8b760d3a",
+  "policy": "fe88b38d4ac6d1ef54268131d97424778266b32d94300c0befc3cb6278aa22cf",
+  "reference": {
+    "blocked": false,
+    "browser": "159.0.4402.55",
+    "build": true,
+    "checks": [
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    ],
+    "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+    "sourceDigest": "f6cffd4ac125615aabb0bb35e2ceb9f7e893f10115a13b43ea7c7c1e28050793",
+    "stages": [
+      "passed",
+      "passed",
+      "passed"
+    ]
+  },
+  "smoke": [
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 4016,
+      "error": null,
+      "id": "delivery",
+      "interventions": 0,
+      "provider": "codex",
+      "scope": true,
+      "source": "fixture",
+      "state": "completed",
+      "tokens": null,
+      "tree": "ec077b2d0187cdea8b21652014281b4bf62ba2d9",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": null,
+        "inputTokens": null,
+        "outputTokens": null,
+        "status": "unavailable",
+        "tokenTotal": null
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "825cbaf4b962741b05a81a4b868460c27d6c066c299d1a1165c422fc638d8c61",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 8969
+    },
+    {
+      "build": true,
+      "calls": 1,
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "diff": true,
+      "elapsedMs": 4000,
+      "error": null,
+      "id": "delivery",
+      "interventions": 0,
+      "provider": "claude_code",
+      "scope": true,
+      "source": "fixture",
+      "state": "completed",
+      "tokens": null,
+      "tree": "ec077b2d0187cdea8b21652014281b4bf62ba2d9",
+      "usage": {
+        "cacheCreationInputTokens": null,
+        "cacheReadInputTokens": null,
+        "inputTokens": null,
+        "outputTokens": null,
+        "status": "unavailable",
+        "tokenTotal": null
+      },
+      "validation": {
+        "blocked": false,
+        "browser": "159.0.4402.55",
+        "build": true,
+        "checks": [
+          [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+        "sourceDigest": "825cbaf4b962741b05a81a4b868460c27d6c066c299d1a1165c422fc638d8c61",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "validationMs": 8953
+    }
+  ],
+  "starter": {
+    "blocked": false,
+    "browser": "159.0.4402.55",
+    "build": true,
+    "checks": [
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      [
+        true,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      [
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        true,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      [
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    ],
+    "policyDigest": "48f2d5a2fcd907d83cb085ea6f80b6394d44b62aff25785c1c90d2e9b685fc7d",
+    "sourceDigest": "e272c4c3344e4802b040cdfa22747b82ae843a99e18b6d0b12f88082c34b2c2f",
+    "stages": [
+      "passed",
+      "passed",
+      "passed"
+    ]
+  }
+}

@@ -14,5 +14,11 @@ export AGENTHUB_DATABASE_URL="sqlite:///$AGENTHUB_API_TEST_DATABASE"
 trap 'AGENTHUB_API_TEST_EXIT=$?; trap - EXIT; echo "API test evidence retained: $AGENTHUB_API_TEST_RUN_ROOT" >&2; exit "$AGENTHUB_API_TEST_EXIT"' ERR
 cd "$(dirname "$0")/../apps/api"
 "$AGENTHUB_PYTHON_BIN" -m app.db
+if [[ "${AGENTHUB_EVAL_CI:-}" == "1" ]]; then
+  set -- -p benchmarks.agent_eval --eval-observe "$@"
+fi
 "$AGENTHUB_PYTHON_BIN" -m pytest --basetemp="$AGENTHUB_PYTEST_BASETEMP" --junitxml="$AGENTHUB_API_TEST_RUN_ROOT/results.xml" "$@"
+if [[ "${AGENTHUB_EVAL_CI:-}" == "1" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  cat "$AGENTHUB_API_TEST_RUN_ROOT/agent-eval.md" >> "$GITHUB_STEP_SUMMARY"
+fi
 echo "API test database and JUnit evidence: $AGENTHUB_API_TEST_RUN_ROOT"

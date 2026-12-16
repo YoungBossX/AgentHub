@@ -1,0 +1,661 @@
+{
+  "digest": "3136d19cf5412e3513253600e234c2ab838fd86cc4acdde36f6506f6211bd8ea",
+  "launches": {
+    "claude_code": 6,
+    "codex": 6
+  },
+  "policy": "07665391ba476b47ab7e67cdf727f14d3374b702d5fc554dd0d2a8d9ca0f4d47",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 43516,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/ledger.ts",
+                "apps/demo/src/payout.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c82829f0b6d18827e8254115b44ff9b5f39678cd425c5571d1955951eef07f8c",
+              "pre": "04613480fd2039bcf918bda390cbbc5b9d22963fc55e9a8d41d5139b7cb0d1d1",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 121480,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 108224,
+                "inputTokens": 120693,
+                "outputTokens": 787,
+                "status": "reported",
+                "tokenTotal": 121480
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 9109
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "refund",
+      "roles": {
+        "frontend": "codex"
+      },
+      "source": "native",
+      "tree": "b8d83ce7ffe0c2a8aacb4e6772a2bd7d9aa8ba5e"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 19718,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/ledger.ts",
+                "apps/demo/src/payout.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "4d92d78bedb6dccfeb15316b8168ad3df24cfed20279ba88acf26bb4b185423d",
+              "pre": "04613480fd2039bcf918bda390cbbc5b9d22963fc55e9a8d41d5139b7cb0d1d1",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 66564,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 54400,
+                "inputTokens": 9144,
+                "outputTokens": 3020,
+                "status": "reported",
+                "tokenTotal": 66564
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 9078
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "refund",
+      "roles": {
+        "frontend": "claude_code"
+      },
+      "source": "native",
+      "tree": "b8d83ce7ffe0c2a8aacb4e6772a2bd7d9aa8ba5e"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 13500,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/availability.ts",
+                "apps/demo/src/calendar.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "4b8f3108ac2fc17042dfe037d80db4d83d8b2917d6599c17c6f824449ce5823a",
+              "pre": "cbf9ad2342f6a9f2dd4f9e8a7d6c54bc3f74ab56794b0439cf55cf91efaad0ec",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 28711,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 20096,
+                "inputTokens": 6622,
+                "outputTokens": 1993,
+                "status": "reported",
+                "tokenTotal": 28711
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8969
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "calendar",
+      "roles": {
+        "frontend": "claude_code"
+      },
+      "source": "native",
+      "tree": "087e0357d55c1382afa51bd36cfa1d92e30ce111"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 43266,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/availability.ts",
+                "apps/demo/src/calendar.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "71703ba97eb3164e3d631e35b0f5063f12e034f20f5677bdc39f57e0e7399ecb",
+              "pre": "cbf9ad2342f6a9f2dd4f9e8a7d6c54bc3f74ab56794b0439cf55cf91efaad0ec",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 118890,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 106245,
+                "inputTokens": 118134,
+                "outputTokens": 756,
+                "status": "reported",
+                "tokenTotal": 118890
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8890
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "calendar",
+      "roles": {
+        "frontend": "codex"
+      },
+      "source": "native",
+      "tree": "087e0357d55c1382afa51bd36cfa1d92e30ce111"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 42953,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/incident.ts",
+                "apps/demo/src/samples.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "4ba7d84bc6ed0c228dcc1c59c0b4afabc53c1a136fd386a2acdc2529c9bdf9ab",
+              "pre": "fd929abf073da1bae1b2d7fc5100d7bc268baddd9532df91c998aa78923d6b67",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 121360,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 107969,
+                "inputTokens": 120504,
+                "outputTokens": 856,
+                "status": "reported",
+                "tokenTotal": 121360
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8984
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "sla",
+      "roles": {
+        "frontend": "codex"
+      },
+      "source": "native",
+      "tree": "97dc08f2e79b0f75a99eaa6c5f8360e445652ab7"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 15516,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/incident.ts",
+                "apps/demo/src/samples.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "84f73444d68924136b7c3aceb9ff2508ecb5c85c4ba3770df463a479b394f161",
+              "pre": "fd929abf073da1bae1b2d7fc5100d7bc268baddd9532df91c998aa78923d6b67",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 36545,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 27648,
+                "inputTokens": 6855,
+                "outputTokens": 2042,
+                "status": "reported",
+                "tokenTotal": 36545
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 9093
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "sla",
+      "roles": {
+        "frontend": "claude_code"
+      },
+      "source": "native",
+      "tree": "97dc08f2e79b0f75a99eaa6c5f8360e445652ab7"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 14422,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/inventory.ts",
+                "apps/demo/src/orders.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "4c77f374450ef4e3ceba83895eae414496ccefa252e16be8af01191008ce5485",
+              "pre": "330f8b2703331399ae6db1295ac8687cd95825c89541e4b0492af5b4f1787c95",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 36154,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 27264,
+                "inputTokens": 6772,
+                "outputTokens": 2118,
+                "status": "reported",
+                "tokenTotal": 36154
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8969
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "shipment",
+      "roles": {
+        "frontend": "claude_code"
+      },
+      "source": "native",
+      "tree": "c01efadb768b5e0ecec5756ce629ec1b4ed06610"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 18,
+          "dispatchMs": 37797,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "da7d45f899c9ad996ec43045abb2129c2527ca8d2167445720fa1346f56c6075",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/inventory.ts",
+                "apps/demo/src/orders.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 4,
+              "post": "c57b23bcd95c0e5e1eeaf4beabaea328bc93b98568851baac367042c4467a8cd",
+              "pre": "330f8b2703331399ae6db1295ac8687cd95825c89541e4b0492af5b4f1787c95",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 119143,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 106379,
+                "inputTokens": 118361,
+                "outputTokens": 782,
+                "status": "reported",
+                "tokenTotal": 119143
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 8969
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "shipment",
+      "roles": {
+        "frontend": "codex"
+      },
+      "source": "native",
+      "tree": "c01efadb768b5e0ecec5756ce629ec1b4ed06610"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 28,
+          "dispatchMs": 53015,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "f8e97071f9b62eb5f52e30c19afbf7864d04a19946511048817b203289b9378d",
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo-api/app/main.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 5,
+              "post": "5422b212f95ba82f0a759022a44db36ce0df11dd68ce6cbee84a69f46dd35a5d",
+              "pre": "61b354271a6c3f8afcfdb6201e972d757a200435457d91b3d93008b9acd6f9b3",
+              "provider": "codex",
+              "role": "backend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 98457,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 84915,
+                "inputTokens": 97846,
+                "outputTokens": 611,
+                "status": "reported",
+                "tokenTotal": 98457
+              }
+            },
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/App.tsx"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 5,
+              "post": "9c39d7c12ecf455b98581fb235a5c2718148d81382a5975700f182b6ef2ecce7",
+              "pre": "5422b212f95ba82f0a759022a44db36ce0df11dd68ce6cbee84a69f46dd35a5d",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 44720,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 34048,
+                "inputTokens": 8487,
+                "outputTokens": 2185,
+                "status": "reported",
+                "tokenTotal": 44720
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 13907
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "contacts",
+      "roles": {
+        "backend": "codex",
+        "frontend": "claude_code"
+      },
+      "source": "native",
+      "tree": "2741c0c9f1550cab5da8d330f62c77eaf52c2772"
+    },
+    {
+      "attempts": [
+        {
+          "browser": "159.0.4402.55",
+          "build": true,
+          "count": 38,
+          "dispatchMs": 66219,
+          "eligible": true,
+          "failed": [],
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "profile": "6692da670b961f1ea4204a441bf80e5bdc1525f01d3aa327e318fe29d0ffeece",
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo-api/app/main.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 6,
+              "post": "2471277a12f8263b1f591fd570c72f3214fc395cf4ef4310259c4eef6f934055",
+              "pre": "3aa99e5756801359f6610559856564ed31edcacaaf4cebce5cce37c5b70a6d8f",
+              "provider": "claude_code",
+              "role": "backend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 25603,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 15616,
+                "inputTokens": 7280,
+                "outputTokens": 2707,
+                "status": "reported",
+                "tokenTotal": 25603
+              }
+            },
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/App.tsx"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 6,
+              "post": "e1f60d27d7a32f312384f221509fc44669a3fab62559b62b1ef63d7c03ae297c",
+              "pre": "2471277a12f8263b1f591fd570c72f3214fc395cf4ef4310259c4eef6f934055",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 106773,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 89733,
+                "inputTokens": 105362,
+                "outputTokens": 1411,
+                "status": "reported",
+                "tokenTotal": 106773
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "stages": [
+            "passed",
+            "passed",
+            "passed"
+          ],
+          "validationMs": 14515
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "race",
+      "roles": {
+        "backend": "claude_code",
+        "frontend": "codex"
+      },
+      "source": "native",
+      "tree": "14e0366605ffb16e0fef3a71ae41132164d250b8"
+    }
+  ],
+  "version": "coding-v2"
+}

@@ -1,0 +1,223 @@
+{
+  "digest": "99e5f0ca5dab28b1af6ed7ede42a5354f6f0f6675d62fb79f74aee95eb2c1a72",
+  "policy": "d9b416ca09083058cf2d0cfec440519953db47962c881c3c068883a3f9599f85",
+  "rows": [
+    {
+      "after": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "afce7877b8c0029790b04dd82fc40845d83fa975ddb4db112629d4abebee7796",
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "before": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "50ed9214bc3f460d35f97a352f813c4b7f6d8ef91e10832ddc31d7b10dab2e57",
+        "checks": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "id": "rank",
+      "tree": "02ea6f8ae09d90461e11b82dc0eaad266fae93cb"
+    },
+    {
+      "after": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "5e330bd6a5fb07dbe751f291d01602cd4d481a5110e93270b55a4d1d6fb62fcb",
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "before": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "14f10868de3fa9e20961fa2b239c2058aa6c8d5ca8bdd572d5ce2b7b2cf6ad38",
+        "checks": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "id": "bins",
+      "tree": "3194072d6cc5c799b7670151532de0f935da9d86"
+    },
+    {
+      "after": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "f7528113aa6674cb6d79dc03b064ec15a1301720c7b47bdf341e69a2b1512b73",
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "before": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "4f8277ce0d7f421bd14e79d8304bed1363b683b6dd9ec167728b8c2dc7cb3c2a",
+        "checks": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "id": "precision",
+      "tree": "d02bcac2e70d08e56be2660c38c2d63510f54d6a"
+    },
+    {
+      "after": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "7289654ddb91b45831e56a50473f99cf9ae8428202d51eae894db436fa0a499f",
+        "checks": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "before": {
+        "browser": "159.0.4402.55",
+        "build": true,
+        "candidate": "389a215b9cabcd764842911cbb29ef3714ba99d16b54882d0cdcbc9313d8a7ce",
+        "checks": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "profile": "02705902e025e1644b4ee1dfefdb0c716cc9cd9b2aac8b576b97dd4809e62d8e",
+        "stages": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "id": "transparent",
+      "tree": "c6d5008edd2cf33056cb29361d7944ded8bdd721"
+    }
+  ],
+  "version": "coding-v3"
+}

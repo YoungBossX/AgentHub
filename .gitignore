@@ -114,6 +114,7 @@ docs/images/showcase/*
 !docs/images/showcase/workbench-review.png
 !docs/images/showcase/result-preview-desktop.png
 !docs/images/showcase/result-preview-mobile.png
+!docs/agent-eval.md
 !docs/sandbox-options.md
 !docs/backend-versioned-validation-review.md
 !docs/review-repair-loop-review.md

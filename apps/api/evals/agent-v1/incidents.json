@@ -1,0 +1,26 @@
+[
+  {
+    "id": "mobile-pending",
+    "kind": "observed",
+    "symptom": "手机提交的单 Bot 任务停留在 pending，需要桌面手动启动。",
+    "scope": "检查自动入队、前置任务完成和目标锁释放后的单次调度。未连接真实手机。",
+    "cases": ["fault-028", "fault-029", "fault-030"],
+    "source": "openspec/changes/agenthub-mobile-direct-dispatch/verification.md"
+  },
+  {
+    "id": "cli-unavailable",
+    "kind": "observed",
+    "symptom": "智能调度实测中有 7 个单元在模型启动前遇到 CLI 路径检查失败。",
+    "scope": "检查健康探针能报告 CLI 不可用。未复现宿主机路径环境，也不证明模型能启动。",
+    "cases": ["fault-012"],
+    "source": "openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md"
+  },
+  {
+    "id": "parallel-partial-failure",
+    "kind": "injected",
+    "symptom": "并行写入中的单支失败，或汇合阶段失败。",
+    "scope": "只重试失败分支或汇合步骤，已完成的写入不重复执行。",
+    "cases": ["fault-020", "fault-021"],
+    "source": "openspec/changes/agenthub-parallel-bot-groups/verification.md"
+  }
+]
