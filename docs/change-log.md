@@ -1,5 +1,9 @@
 # AgentHub 变更日志
 
+## 2026-12-16 · CI 数据库包装脚本测试
+
+- 隔离模拟 Python 解释器继承的评测开关与 GitHub 步骤摘要路径，避免读取模拟进程无法生成的报告。真实 API 测试仍需生成评测报告并通过 310 条回归门禁。
+
 ## 2026-12-16 · coding-v3 历史缺陷评测
 
 - 从 d3-array、d3-format、d3-color 的四组父提交与修复提交提取源码和许可，按 Git blob 标识复核。新增 48 项独立行为检查和[复现实验协议](../openspec/changes/agenthub-coding-v3/protocol.md)。

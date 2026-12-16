@@ -18,7 +18,9 @@ async function spy(t, script, args = [], extra = {}) {
   const executable = path.join(temp, 'python-spy.sh');
   await writeFile(executable, '#!/usr/bin/env bash\nexec node "' + nodeScript.replaceAll('\\', '/') + '" "$@"\n', { mode: 0o700 });
   const result = spawnSync(bash, [path.join(root, 'scripts', script), ...args], { cwd: root,
-    env: { ...process.env, AGENTHUB_PYTHON_BIN: executable, SPY_OUTPUT: output, ...extra }, encoding: 'utf8', timeout: 30000 });
+    // The fake interpreter records arguments only. It cannot produce a pytest evaluation report.
+    env: { ...process.env, AGENTHUB_EVAL_CI: '', GITHUB_STEP_SUMMARY: '',
+      AGENTHUB_PYTHON_BIN: executable, SPY_OUTPUT: output, ...extra }, encoding: 'utf8', timeout: 30000 });
   let calls = [];
   try { calls = (await readFile(output, 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse); } catch { /* Assertions report missing invocation. */ }
   return { ...result, calls };
@@ -37,6 +39,7 @@ test('API wrapper overrides inherited product database before every import', asy
   assert.equal(result.calls.length, 2);
   assert.deepEqual(result.calls[0].args, ['-m', 'app.db']);
   assert.equal(result.calls[1].args[1], 'pytest');
+  assert.ok(!result.calls[1].args.includes('--eval-observe'));
   assert.ok(result.calls.every(call => call.url.startsWith('sqlite:///') && !call.url.includes('DO-NOT-TOUCH')));
   assert.equal(result.calls[0].url, result.calls[1].url);
   assert.ok(result.calls[1].args.some(arg => arg.startsWith('--junitxml=')));
