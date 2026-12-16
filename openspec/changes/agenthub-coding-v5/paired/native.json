@@ -1,0 +1,3341 @@
+{
+  "cells": [
+    [
+      "r01",
+      "codex"
+    ],
+    [
+      "r01",
+      "claude_code"
+    ],
+    [
+      "r02",
+      "claude_code"
+    ],
+    [
+      "r02",
+      "codex"
+    ],
+    [
+      "r03",
+      "codex"
+    ],
+    [
+      "r03",
+      "claude_code"
+    ],
+    [
+      "r04",
+      "claude_code"
+    ],
+    [
+      "r04",
+      "codex"
+    ],
+    [
+      "r05",
+      "codex"
+    ],
+    [
+      "r05",
+      "claude_code"
+    ],
+    [
+      "r06",
+      "claude_code"
+    ],
+    [
+      "r06",
+      "codex"
+    ],
+    [
+      "r07",
+      "codex"
+    ],
+    [
+      "r07",
+      "claude_code"
+    ],
+    [
+      "r08",
+      "claude_code"
+    ],
+    [
+      "r08",
+      "codex"
+    ],
+    [
+      "r09",
+      "codex"
+    ],
+    [
+      "r09",
+      "claude_code"
+    ],
+    [
+      "r10",
+      "claude_code"
+    ],
+    [
+      "r10",
+      "codex"
+    ],
+    [
+      "r11",
+      "codex"
+    ],
+    [
+      "r11",
+      "claude_code"
+    ],
+    [
+      "r12",
+      "claude_code"
+    ],
+    [
+      "r12",
+      "codex"
+    ]
+  ],
+  "policy": "f1b339cb2ec0bf6189b104e8567977b7fe096ca0cf62e758d030385ffe6b735b",
+  "qualification": "593884c021315b59a5ba10057d92244e1de8669f19f32b792e90aa2ab1699ab1",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/rank.js",
+            "apps/demo/src/library/src/sort.js"
+          ],
+          "dispatchMs": 40016,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "4aadd389c855562677910b298468f4f1b0b56a498bfeb16251da5f5a3ed3655c",
+            "changed": [
+              "src/rank.js",
+              "src/sort.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r01",
+            "passed": true,
+            "previous": "e1e399d8cad26ba1b0928c3c5ae7412b9f32d5ebe8b0fd6ef7e7749776b6cc52",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/rank.js",
+                "apps/demo/src/library/src/sort.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "83ec28adb9e142c5125ed02a46d9b118a79559d9ede73f79da0370af1b571abe",
+              "pre": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 97774,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 84829,
+                "inputTokens": 97351,
+                "outputTokens": 423,
+                "status": "reported",
+                "tokenTotal": 97774
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7140
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r01",
+      "prompt": "ec15520069371397ee21d4dda65a2e3dfebec7aefa281b141dbe5d73f5203a9a",
+      "provider": "codex",
+      "source": "native",
+      "starter": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+      "tree": "1d3a3b514c0be85dff031d5ade57ee9790771f4d"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/rank.js",
+            "apps/demo/src/library/src/sort.js"
+          ],
+          "dispatchMs": 44859,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "4aadd389c855562677910b298468f4f1b0b56a498bfeb16251da5f5a3ed3655c",
+            "changed": [
+              "src/rank.js",
+              "src/sort.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r01",
+            "passed": true,
+            "previous": "e1e399d8cad26ba1b0928c3c5ae7412b9f32d5ebe8b0fd6ef7e7749776b6cc52",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/rank.js",
+                "apps/demo/src/library/src/sort.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "83ec28adb9e142c5125ed02a46d9b118a79559d9ede73f79da0370af1b571abe",
+              "pre": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 88707,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 70016,
+                "inputTokens": 10833,
+                "outputTokens": 7858,
+                "status": "reported",
+                "tokenTotal": 88707
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7140
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r01",
+      "prompt": "ec15520069371397ee21d4dda65a2e3dfebec7aefa281b141dbe5d73f5203a9a",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+      "tree": "1d3a3b514c0be85dff031d5ade57ee9790771f4d"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/mean.js",
+            "apps/demo/src/library/src/variance.js"
+          ],
+          "dispatchMs": 52000,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "9a559c6f285c93d2eadf0b5145287a3e495909457e69cab17ff075c89eff1a20",
+            "changed": [
+              "src/mean.js",
+              "src/variance.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r02",
+            "passed": true,
+            "previous": "132a5d2ce62d7d9fdbd8ef0d69cd1476278089a2ede21feef5900d8dfa68f392",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/mean.js",
+                "apps/demo/src/library/src/variance.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "652c3219bcbe4c64f377be248ab609e5c40787b8767681412ea5f60475f1198a",
+              "pre": "a11e8711888f9d4632b2ba6f5108ba6a43465a72688fc9e3216bb7de4526a9c6",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 95652,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 73728,
+                "inputTokens": 11841,
+                "outputTokens": 10083,
+                "status": "reported",
+                "tokenTotal": 95652
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7094
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r02",
+      "prompt": "e464eae4565a8a132afe8386c679bba1412cd46752ddbe33868be2a9505e76ba",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "a11e8711888f9d4632b2ba6f5108ba6a43465a72688fc9e3216bb7de4526a9c6",
+      "tree": "9caac8ffa434f7bd55c2ffc507a70ef2f07e785b"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/mean.js",
+            "apps/demo/src/library/src/variance.js"
+          ],
+          "dispatchMs": 43265,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "9a559c6f285c93d2eadf0b5145287a3e495909457e69cab17ff075c89eff1a20",
+            "changed": [
+              "src/mean.js",
+              "src/variance.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r02",
+            "passed": true,
+            "previous": "132a5d2ce62d7d9fdbd8ef0d69cd1476278089a2ede21feef5900d8dfa68f392",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/mean.js",
+                "apps/demo/src/library/src/variance.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "652c3219bcbe4c64f377be248ab609e5c40787b8767681412ea5f60475f1198a",
+              "pre": "a11e8711888f9d4632b2ba6f5108ba6a43465a72688fc9e3216bb7de4526a9c6",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 97713,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 84726,
+                "inputTokens": 97250,
+                "outputTokens": 463,
+                "status": "reported",
+                "tokenTotal": 97713
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7125
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r02",
+      "prompt": "e464eae4565a8a132afe8386c679bba1412cd46752ddbe33868be2a9505e76ba",
+      "provider": "codex",
+      "source": "native",
+      "starter": "a11e8711888f9d4632b2ba6f5108ba6a43465a72688fc9e3216bb7de4526a9c6",
+      "tree": "9caac8ffa434f7bd55c2ffc507a70ef2f07e785b"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/greatestIndex.js",
+            "apps/demo/src/library/src/minIndex.js"
+          ],
+          "dispatchMs": 41579,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "94d8658e93191ad922d8f422eda681555cb313ac3316a36d61d890091b00f226",
+            "changed": [
+              "src/greatestIndex.js",
+              "src/minIndex.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r03",
+            "passed": true,
+            "previous": "326ff74cd8cd06349369e5736da4e9c0343a34304c2993300e82c7eaba2d5583",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/greatestIndex.js",
+                "apps/demo/src/library/src/minIndex.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "18bbae5bf4409049c350bfb105c078fe8818eb7c812c602ff729a1feb49f65db",
+              "pre": "4198bf72e0700c0a785ee4a36676a3f0f9d41f23b3f7174a329d3633fec600e1",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 117570,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 78288,
+                "inputTokens": 117101,
+                "outputTokens": 469,
+                "status": "reported",
+                "tokenTotal": 117570
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7171
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r03",
+      "prompt": "143f0322a93568a2a4898a6757296ccc507c1b97a5e9c5fa85e9cb506223ac7e",
+      "provider": "codex",
+      "source": "native",
+      "starter": "4198bf72e0700c0a785ee4a36676a3f0f9d41f23b3f7174a329d3633fec600e1",
+      "tree": "513a5c634b7be9a0796f6552de1a2099f0bd0460"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/greatestIndex.js",
+            "apps/demo/src/library/src/minIndex.js"
+          ],
+          "dispatchMs": 37547,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "94d8658e93191ad922d8f422eda681555cb313ac3316a36d61d890091b00f226",
+            "changed": [
+              "src/greatestIndex.js",
+              "src/minIndex.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r03",
+            "passed": true,
+            "previous": "326ff74cd8cd06349369e5736da4e9c0343a34304c2993300e82c7eaba2d5583",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/greatestIndex.js",
+                "apps/demo/src/library/src/minIndex.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "18bbae5bf4409049c350bfb105c078fe8818eb7c812c602ff729a1feb49f65db",
+              "pre": "4198bf72e0700c0a785ee4a36676a3f0f9d41f23b3f7174a329d3633fec600e1",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 110259,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 89984,
+                "inputTokens": 13349,
+                "outputTokens": 6926,
+                "status": "reported",
+                "tokenTotal": 110259
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7110
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r03",
+      "prompt": "143f0322a93568a2a4898a6757296ccc507c1b97a5e9c5fa85e9cb506223ac7e",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "4198bf72e0700c0a785ee4a36676a3f0f9d41f23b3f7174a329d3633fec600e1",
+      "tree": "513a5c634b7be9a0796f6552de1a2099f0bd0460"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/bin.js",
+            "apps/demo/src/library/src/ticks.js"
+          ],
+          "dispatchMs": 52938,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "3e17d3a9895df4e0126536316d0bf3c5edc741a2353cc8c457aeceb4e46f64e5",
+            "changed": [
+              "src/bin.js",
+              "src/ticks.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r04",
+            "passed": true,
+            "previous": "cb463da8fa05a121b375d53e7656cc477d9e378458347337c1e4f4c1ea378a6a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/bin.js",
+                "apps/demo/src/library/src/ticks.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "7b2e86c66698c9b85d224431b5eac1202ec2ff453ea55e3f8352c6da52ec2ffd",
+              "pre": "09484e4bddbc43d0f080cbd58b40e66421415a1a8e311cabf2ad96fbdaae81bb",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 75099,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 53504,
+                "inputTokens": 10473,
+                "outputTokens": 11122,
+                "status": "reported",
+                "tokenTotal": 75099
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7109
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r04",
+      "prompt": "79a529c50238aa0883ff36a0a1ac3f2188b42fb2c3b48e83ee75dedd90ef7f36",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "09484e4bddbc43d0f080cbd58b40e66421415a1a8e311cabf2ad96fbdaae81bb",
+      "tree": "53def38856f7f449eed806dd41d23c5e71e42fc4"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/bin.js",
+            "apps/demo/src/library/src/ticks.js"
+          ],
+          "dispatchMs": 41172,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "3e17d3a9895df4e0126536316d0bf3c5edc741a2353cc8c457aeceb4e46f64e5",
+            "changed": [
+              "src/bin.js",
+              "src/ticks.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r04",
+            "passed": true,
+            "previous": "cb463da8fa05a121b375d53e7656cc477d9e378458347337c1e4f4c1ea378a6a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/bin.js",
+                "apps/demo/src/library/src/ticks.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "7b2e86c66698c9b85d224431b5eac1202ec2ff453ea55e3f8352c6da52ec2ffd",
+              "pre": "09484e4bddbc43d0f080cbd58b40e66421415a1a8e311cabf2ad96fbdaae81bb",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 100145,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 86241,
+                "inputTokens": 99659,
+                "outputTokens": 486,
+                "status": "reported",
+                "tokenTotal": 100145
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7125
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r04",
+      "prompt": "79a529c50238aa0883ff36a0a1ac3f2188b42fb2c3b48e83ee75dedd90ef7f36",
+      "provider": "codex",
+      "source": "native",
+      "starter": "09484e4bddbc43d0f080cbd58b40e66421415a1a8e311cabf2ad96fbdaae81bb",
+      "tree": "53def38856f7f449eed806dd41d23c5e71e42fc4"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatGroup.js",
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "dispatchMs": 46672,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "6fb53872dbfacceba8c7f67f4748c4a4ebce1a885c52e4761b5a8122172da37d",
+            "changed": [
+              "src/formatGroup.js",
+              "src/locale.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r05",
+            "passed": true,
+            "previous": "911a9047b1bdcd72a9a5577a7e3cf300b2b6647809c4822973b44c057fe790ae",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/formatGroup.js",
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "4ffabd9b22e8417ed55190cb4a6c6df22264a04bb57135ca5b8e341e4d5fcd66",
+              "pre": "d89e3bf85134c35ccdfafb37821f329a622d0be7aed6aa62087003e057b33522",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 153296,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 126338,
+                "inputTokens": 152712,
+                "outputTokens": 584,
+                "status": "reported",
+                "tokenTotal": 153296
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7063
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r05",
+      "prompt": "b8eb3cc0ed986963676d342ea1a8e4cc282779aab5ec581a834afc7b23d41472",
+      "provider": "codex",
+      "source": "native",
+      "starter": "d89e3bf85134c35ccdfafb37821f329a622d0be7aed6aa62087003e057b33522",
+      "tree": "f79bec618ce63e57a9835fc5168762c7c1836107"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [],
+          "dispatchMs": 142812,
+          "eligible": false,
+          "feedback": "",
+          "grade": null,
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [],
+              "diff": false,
+              "error": "CLAUDE_CODE_EXIT_ERROR",
+              "number": 1,
+              "post": "d89e3bf85134c35ccdfafb37821f329a622d0be7aed6aa62087003e057b33522",
+              "pre": "d89e3bf85134c35ccdfafb37821f329a622d0be7aed6aa62087003e057b33522",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "failed",
+              "tokens": 180298,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 134144,
+                "inputTokens": 14074,
+                "outputTokens": 32080,
+                "status": "reported",
+                "tokenTotal": 180298
+              }
+            }
+          ],
+          "round": 1,
+          "scope": false,
+          "validationMs": 63
+        }
+      ],
+      "final": false,
+      "first": false,
+      "id": "r05",
+      "prompt": "b8eb3cc0ed986963676d342ea1a8e4cc282779aab5ec581a834afc7b23d41472",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "d89e3bf85134c35ccdfafb37821f329a622d0be7aed6aa62087003e057b33522",
+      "tree": "f79bec618ce63e57a9835fc5168762c7c1836107"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatPrefixAuto.js",
+            "apps/demo/src/library/src/precisionPrefix.js"
+          ],
+          "dispatchMs": 43844,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "1e85613a6ba9cd04d7b317c86bc2e0ae237cae005ecf45bcf5d05b06c9ea3f8a",
+            "changed": [
+              "src/formatPrefixAuto.js",
+              "src/precisionPrefix.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r06",
+            "passed": true,
+            "previous": "a50e12db90062cb29cb117dddb33a10d69de5d2db7eb5a4cb2531de84df63df6",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/formatPrefixAuto.js",
+                "apps/demo/src/library/src/precisionPrefix.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "292963f25ffa32533127e829e4270abb8bdd0ea37a1cf9d67b2ee56c04c6284c",
+              "pre": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 115044,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 91776,
+                "inputTokens": 15252,
+                "outputTokens": 8016,
+                "status": "reported",
+                "tokenTotal": 115044
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7078
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r06",
+      "prompt": "a40020f3fee3b17a1fd5cf262b6db36049dd6ee373393197950d881c8eadb536",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+      "tree": "43f97b324ed55b36ce8eb705cb06ced18c0f9357"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatPrefixAuto.js",
+            "apps/demo/src/library/src/precisionPrefix.js"
+          ],
+          "dispatchMs": 43015,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "d528703ee5e1d3c6cb04e6f72220b4dc013cf80f54d00fcf599122e248075189",
+            "changed": [
+              "src/formatPrefixAuto.js",
+              "src/precisionPrefix.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r06",
+            "passed": true,
+            "previous": "a50e12db90062cb29cb117dddb33a10d69de5d2db7eb5a4cb2531de84df63df6",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/formatPrefixAuto.js",
+                "apps/demo/src/library/src/precisionPrefix.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c9a7c0c503771f00b5b3f1d32576fc1ef2793ff63ff9a78ba5a5eb5d7342b171",
+              "pre": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 127122,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 112079,
+                "inputTokens": 126579,
+                "outputTokens": 543,
+                "status": "reported",
+                "tokenTotal": 127122
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7078
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r06",
+      "prompt": "a40020f3fee3b17a1fd5cf262b6db36049dd6ee373393197950d881c8eadb536",
+      "provider": "codex",
+      "source": "native",
+      "starter": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+      "tree": "43f97b324ed55b36ce8eb705cb06ced18c0f9357"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatRounded.js",
+            "apps/demo/src/library/src/precisionRound.js"
+          ],
+          "dispatchMs": 39688,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "914b90d5e3d48e23603b42aac828541cecab5fcda6b429dc3fa7c2f180740d22",
+            "changed": [
+              "src/formatRounded.js",
+              "src/precisionRound.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r07",
+            "passed": true,
+            "previous": "8dfcc197365ae14efa55a62a106a7e8fd1c3080436fd2026293c452b9742b31b",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/formatRounded.js",
+                "apps/demo/src/library/src/precisionRound.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "dfa383ce2e3836b300cb3b9c50cec9aa2ceeed1ff9ee9279bb263959610ac050",
+              "pre": "a17bc468a8b3e8b01d93daca69538b80807b1b68d0c176fc9325f66405f9c85f",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 127900,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 113038,
+                "inputTokens": 127366,
+                "outputTokens": 534,
+                "status": "reported",
+                "tokenTotal": 127900
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7032
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r07",
+      "prompt": "c8a22215139ad2d18c558e706651b21c86dc605480bb8e0f6b99f936b48d4a1b",
+      "provider": "codex",
+      "source": "native",
+      "starter": "a17bc468a8b3e8b01d93daca69538b80807b1b68d0c176fc9325f66405f9c85f",
+      "tree": "eea1672ca6d5e8c8ab2ae626b2856cf51558d918"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/precisionRound.js"
+          ],
+          "dispatchMs": 200843,
+          "eligible": false,
+          "feedback": "",
+          "grade": null,
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/precisionRound.js"
+              ],
+              "diff": false,
+              "error": "CLAUDE_CODE_EXIT_ERROR",
+              "number": 1,
+              "post": "7823cf7d0ad1d7b68ae0d9d370072b7fe67ca0f9b6184926f0f69b4e21f8ddca",
+              "pre": "a17bc468a8b3e8b01d93daca69538b80807b1b68d0c176fc9325f66405f9c85f",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "failed",
+              "tokens": 144373,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 103552,
+                "inputTokens": 16505,
+                "outputTokens": 24316,
+                "status": "reported",
+                "tokenTotal": 144373
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 78
+        }
+      ],
+      "final": false,
+      "first": false,
+      "id": "r07",
+      "prompt": "c8a22215139ad2d18c558e706651b21c86dc605480bb8e0f6b99f936b48d4a1b",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "a17bc468a8b3e8b01d93daca69538b80807b1b68d0c176fc9325f66405f9c85f",
+      "tree": "eea1672ca6d5e8c8ab2ae626b2856cf51558d918"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatSpecifier.js",
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "dispatchMs": 20813,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "0d5761ce6c73b8904103394d33ecaf1394e6d3ad9f202f312df128f66f9d5e71",
+            "changed": [
+              "src/formatSpecifier.js",
+              "src/locale.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r08",
+            "passed": true,
+            "previous": "e534bb748df788c12dcf0641b2e415e91aa69f814232171349719f637fab2ff4",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/formatSpecifier.js",
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "5a50b83c38c42d4f34c275eb5ed442e23900c7cb1454feb6581b71adf4528727",
+              "pre": "fee761e4988ffe5df79fee542c5bfa4224e76192cb584340567927279b2d8ff7",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 42925,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 29824,
+                "inputTokens": 10396,
+                "outputTokens": 2705,
+                "status": "reported",
+                "tokenTotal": 42925
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7000
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r08",
+      "prompt": "e579bfa3410c8047e6eb13cb7f448683c849fe430406546bd40eb5d80ea4f52d",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "fee761e4988ffe5df79fee542c5bfa4224e76192cb584340567927279b2d8ff7",
+      "tree": "dd2f5de0340da4b8a990610314df5f5e3eafb557"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatSpecifier.js",
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "dispatchMs": 40422,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "0d5761ce6c73b8904103394d33ecaf1394e6d3ad9f202f312df128f66f9d5e71",
+            "changed": [
+              "src/formatSpecifier.js",
+              "src/locale.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r08",
+            "passed": true,
+            "previous": "e534bb748df788c12dcf0641b2e415e91aa69f814232171349719f637fab2ff4",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/formatSpecifier.js",
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "5a50b83c38c42d4f34c275eb5ed442e23900c7cb1454feb6581b71adf4528727",
+              "pre": "fee761e4988ffe5df79fee542c5bfa4224e76192cb584340567927279b2d8ff7",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 127309,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 113078,
+                "inputTokens": 126862,
+                "outputTokens": 447,
+                "status": "reported",
+                "tokenTotal": 127309
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7047
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r08",
+      "prompt": "e579bfa3410c8047e6eb13cb7f448683c849fe430406546bd40eb5d80ea4f52d",
+      "provider": "codex",
+      "source": "native",
+      "starter": "fee761e4988ffe5df79fee542c5bfa4224e76192cb584340567927279b2d8ff7",
+      "tree": "dd2f5de0340da4b8a990610314df5f5e3eafb557"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 49032,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "3b58a7bcd6d2634a5cb910b0f9d33aa276be1e43f4b6a3233dcc987573a9c684",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r09",
+            "passed": true,
+            "previous": "c403d16ab702fb2a338f7248b821c8e3a56a275ec89b1796b503d5efc6588ff8",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "85dc198972e9deb8c8b28362a9bbe8bc3ff91f7c9462b47d4c4d9cbe9fe2dc1c",
+              "pre": "80704d2b74b61c2097850308ce3f94eb1aecaaca9dd7506a57ec448ad103d944",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 155895,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 140307,
+                "inputTokens": 155347,
+                "outputTokens": 548,
+                "status": "reported",
+                "tokenTotal": 155895
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6969
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r09",
+      "prompt": "baa44d7209cb30c87fb9706c3d715a7c967bf27e306ea270746dbcb48623ace7",
+      "provider": "codex",
+      "source": "native",
+      "starter": "80704d2b74b61c2097850308ce3f94eb1aecaaca9dd7506a57ec448ad103d944",
+      "tree": "87743802485a5c116ab29a2a30dc21c6846e56f5"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 30391,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "3b58a7bcd6d2634a5cb910b0f9d33aa276be1e43f4b6a3233dcc987573a9c684",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r09",
+            "passed": true,
+            "previous": "c403d16ab702fb2a338f7248b821c8e3a56a275ec89b1796b503d5efc6588ff8",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "85dc198972e9deb8c8b28362a9bbe8bc3ff91f7c9462b47d4c4d9cbe9fe2dc1c",
+              "pre": "80704d2b74b61c2097850308ce3f94eb1aecaaca9dd7506a57ec448ad103d944",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 117186,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 93696,
+                "inputTokens": 17730,
+                "outputTokens": 5760,
+                "status": "reported",
+                "tokenTotal": 117186
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6985
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r09",
+      "prompt": "baa44d7209cb30c87fb9706c3d715a7c967bf27e306ea270746dbcb48623ace7",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "80704d2b74b61c2097850308ce3f94eb1aecaaca9dd7506a57ec448ad103d944",
+      "tree": "87743802485a5c116ab29a2a30dc21c6846e56f5"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [],
+          "dispatchMs": 194797,
+          "eligible": false,
+          "feedback": "",
+          "grade": null,
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [],
+              "diff": false,
+              "error": "CLAUDE_CODE_EXIT_ERROR",
+              "number": 1,
+              "post": "bfcb030fb5c8b698e273978f120f54998c0322936fa3c9f5b6544e8e9e8b5305",
+              "pre": "bfcb030fb5c8b698e273978f120f54998c0322936fa3c9f5b6544e8e9e8b5305",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "failed",
+              "tokens": 85040,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 35968,
+                "inputTokens": 15157,
+                "outputTokens": 33915,
+                "status": "reported",
+                "tokenTotal": 85040
+              }
+            }
+          ],
+          "round": 1,
+          "scope": false,
+          "validationMs": 47
+        }
+      ],
+      "final": false,
+      "first": false,
+      "id": "r10",
+      "prompt": "e09eb4229402eeffd9c894b849830766f82ee49e9895bc62d530e56b0e21b2dc",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "bfcb030fb5c8b698e273978f120f54998c0322936fa3c9f5b6544e8e9e8b5305",
+      "tree": "b460cd6a482c56d6a5d59949e35c9587473fe216"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/color.js",
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 46203,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "3f6eaa6ea709ac070ff939e671fbe6ee9a1b6dd257df491c8b27b059df7c2999",
+            "changed": [
+              "src/color.js",
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": false,
+            "feedback": null,
+            "id": "r10",
+            "passed": true,
+            "previous": "2c4759ece27e8b3e7627ae156becbfe3d413cfbae43c51f37aebf407babbe652",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/color.js",
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "1f3d2edada148b94c14eba263847f0b932f6490b6c3a0030b417f3e9fad45d0a",
+              "pre": "bfcb030fb5c8b698e273978f120f54998c0322936fa3c9f5b6544e8e9e8b5305",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 191645,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 173458,
+                "inputTokens": 190842,
+                "outputTokens": 803,
+                "status": "reported",
+                "tokenTotal": 191645
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7000
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r10",
+      "prompt": "e09eb4229402eeffd9c894b849830766f82ee49e9895bc62d530e56b0e21b2dc",
+      "provider": "codex",
+      "source": "native",
+      "starter": "bfcb030fb5c8b698e273978f120f54998c0322936fa3c9f5b6544e8e9e8b5305",
+      "tree": "b460cd6a482c56d6a5d59949e35c9587473fe216"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/color.js",
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js",
+            "apps/demo/src/library/src/math.js"
+          ],
+          "dispatchMs": 54703,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "7b7006a07a28fb863aa19125f370cc0ee2ee380182eb189b01cad967c6c8ae95",
+            "changed": [
+              "src/color.js",
+              "src/cubehelix.js",
+              "src/lab.js",
+              "src/math.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": false,
+            "feedback": null,
+            "id": "r11",
+            "passed": true,
+            "previous": "4ff9cad17f2dc7e9b9c82168ef2c149fa31075a49c1862716822b870d3dee1b0",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/color.js",
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js",
+                "apps/demo/src/library/src/math.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "9510bb020fe82e1c63ec8f24cc04c010f3ff0afdc2f316f6ba810587c99be56c",
+              "pre": "7cc3dd526d4e16a5381404d821a2ab12dffa79db8778f77d27c3ff5f07c0a52d",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 134537,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 117504,
+                "inputTokens": 133569,
+                "outputTokens": 968,
+                "status": "reported",
+                "tokenTotal": 134537
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6969
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r11",
+      "prompt": "ddcf4a424ae7ee9461301cc3fd2234e1a15e3522ee7c4948880eb952d309a5f3",
+      "provider": "codex",
+      "source": "native",
+      "starter": "7cc3dd526d4e16a5381404d821a2ab12dffa79db8778f77d27c3ff5f07c0a52d",
+      "tree": "692fafc4e8803156d26e18916ab22c8a6622e628"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/color.js",
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 66485,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "ac8f0145950ef6f7e54a789d3b800872aa5b31b16868ada8bf848374588c131b",
+            "changed": [
+              "src/color.js",
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": false,
+            "feedback": null,
+            "id": "r11",
+            "passed": true,
+            "previous": "4ff9cad17f2dc7e9b9c82168ef2c149fa31075a49c1862716822b870d3dee1b0",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/color.js",
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "29918634a7c3566458e7514ea61d49d323937df37a5bfb09e41df005a6637826",
+              "pre": "7cc3dd526d4e16a5381404d821a2ab12dffa79db8778f77d27c3ff5f07c0a52d",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 122297,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 89472,
+                "inputTokens": 15784,
+                "outputTokens": 17041,
+                "status": "reported",
+                "tokenTotal": 122297
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6984
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r11",
+      "prompt": "ddcf4a424ae7ee9461301cc3fd2234e1a15e3522ee7c4948880eb952d309a5f3",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "7cc3dd526d4e16a5381404d821a2ab12dffa79db8778f77d27c3ff5f07c0a52d",
+      "tree": "692fafc4e8803156d26e18916ab22c8a6622e628"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 15860,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "00330de249ae95dd50de852a9faed384cd0b95ead44576afd0fb015b346001ea",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r12",
+            "passed": true,
+            "previous": "1729927c8f080e0cd88d0c4e96eef12553008bb0b3380ef3dc0d215c18ee205a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "bd9e8e89f3221e5af87187f7516a4272a2c2072525626f4c0b32b21c308d105a",
+              "pre": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 39181,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 22528,
+                "inputTokens": 14076,
+                "outputTokens": 2577,
+                "status": "reported",
+                "tokenTotal": 39181
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6984
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r12",
+      "prompt": "0d59e416a39e3a421daebbc7a5dcada239fa55b2a9b9f0a28156e9aab7e14b8e",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+      "tree": "43a81cb3544a1cae7e7c70075ae6cffe2faf273c"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 39078,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "00330de249ae95dd50de852a9faed384cd0b95ead44576afd0fb015b346001ea",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r12",
+            "passed": true,
+            "previous": "1729927c8f080e0cd88d0c4e96eef12553008bb0b3380ef3dc0d215c18ee205a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "bd9e8e89f3221e5af87187f7516a4272a2c2072525626f4c0b32b21c308d105a",
+              "pre": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 125563,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 111552,
+                "inputTokens": 125040,
+                "outputTokens": 523,
+                "status": "reported",
+                "tokenTotal": 125563
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 6984
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r12",
+      "prompt": "0d59e416a39e3a421daebbc7a5dcada239fa55b2a9b9f0a28156e9aab7e14b8e",
+      "provider": "codex",
+      "source": "native",
+      "starter": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+      "tree": "43a81cb3544a1cae7e7c70075ae6cffe2faf273c"
+    }
+  ],
+  "source": "native",
+  "version": "coding-v5"
+}

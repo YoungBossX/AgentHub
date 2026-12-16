@@ -1,0 +1,377 @@
+{
+  "cells": [
+    [
+      "p01",
+      "codex"
+    ],
+    [
+      "p09",
+      "claude_code"
+    ],
+    [
+      "t09",
+      "codex"
+    ],
+    [
+      "j10",
+      "claude_code"
+    ]
+  ],
+  "controls": "0e6d9480276debbed99b7a893f042b79f6887e5a5b2360d31ab0eaffdfde33c1",
+  "image": "sha256:17af7c6832c0d4bd0c2519ab0edad0599ea2c2498090ba6cd42dd3d158315ed0",
+  "policy": "733a427499c6ca7aa9790af68e92e5bad23ee29bb6ba8b05276c3ba8de39c501",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "candidate": "ec82e14141f04cc710a4bb5dc0b68f6db36fd1e05d683117a8d7b9dff3ff1ec3",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 5484,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "b0ca720ca0aeae09064d3ecc75f1f4ed9ac74ea9d131dbae1206876cbeb113fc",
+              "pre": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 485
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p01",
+      "prompt": "02893f03a1439726f620b98122aed5f7dcaa1f5b37e1701bf181fff0aa4888f9",
+      "provider": "codex",
+      "source": "fixture",
+      "starter": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+      "tree": "4e25d1599d88cdf9de2c2a12d064c295ef6eb5f5"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "35922b5e3145557da127cacea61dbfaf254dd5e8a7c5f512e48b388ec2067207",
+          "changed": [
+            "apps/demo/src/library/boltons/strutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 5500,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/boltons/strutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "6a5c162eda811c74ce702ef8c1fa8a41fcb65e641716ded5c54d4e5f59a13cc2",
+              "pre": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 437
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p09",
+      "prompt": "22f08a100f0919006386862214843c09cd7b9a7e2806100b0b32e2d0d6b24c9f",
+      "provider": "claude_code",
+      "source": "fixture",
+      "starter": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+      "tree": "ad0ac7cb402abba56e23a1b29ed86b9547a5a9da"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "ad71f84d910a8bb54e3b63b7412d338e1c8727fdb1f87874d87d7397070133db",
+          "changed": [
+            "apps/demo/src/library/src/map/reduce.ts"
+          ],
+          "checks": [
+            true,
+            false,
+            true,
+            false,
+            true,
+            true
+          ],
+          "dispatchMs": 4375,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/map/reduce.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "15edee28c50fa69a69f7553bf0f7aa1b1010aa837cefe43fb6a362865029238b",
+              "pre": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7516
+        },
+        {
+          "candidate": "75e229bc99ec90909a55691f94e5762781954a871c4b99fff33f1d02a700295b",
+          "changed": [
+            "apps/demo/src/library/src/map/reduce.ts",
+            "apps/demo/src/library/src/set/reduce.ts"
+          ],
+          "checks": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 3469,
+          "eligible": true,
+          "feedback": "显式初值",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/set/reduce.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "621b8d9c89bb6565da595231fb7b0bff93624c9e145418a77cee26ff0b2588d5",
+              "pre": "15edee28c50fa69a69f7553bf0f7aa1b1010aa837cefe43fb6a362865029238b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 2,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 2,
+          "scope": true,
+          "validationMs": 7391
+        },
+        {
+          "candidate": "6c016cf0d8fd4e9df83736a8d06335f37098492022355e9941bd357616ed15f8",
+          "changed": [
+            "apps/demo/src/library/src/map/reduce.ts",
+            "apps/demo/src/library/src/set/reduce.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 3344,
+          "eligible": true,
+          "feedback": "跟踪回调实际执行次数，不要用初值内容判断是否提供参数。",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/set/reduce.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "734e3b8d01cd3415f58975807f8315b43928626410c580978d7d8facab531c81",
+              "pre": "621b8d9c89bb6565da595231fb7b0bff93624c9e145418a77cee26ff0b2588d5",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 3,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 3,
+          "scope": true,
+          "validationMs": 7391
+        }
+      ],
+      "final": true,
+      "first": false,
+      "id": "t09",
+      "prompt": "cb0d05bf6b82d4e8829d4535d988c3a9149e6f71d9cc79f37520c5698205a5a2",
+      "provider": "codex",
+      "source": "fixture",
+      "starter": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+      "tree": "2cf51122579793eed62c950f323e0ce48e0091d7"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "773e0d15edd5033cf4ed173d61be599b0a232ae717bd93308825996a84ad7297",
+          "changed": [
+            "apps/demo/src/library/src/color.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 5547,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "b062ad773d08a3e8ae265b342c85775fc128e30d3de41706b26dfb109392e5df",
+              "pre": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7438
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j10",
+      "prompt": "64906b78e8e1875304df2dae7c7cfdf899a9b8e8629750c034cc2ce2ace39f13",
+      "provider": "claude_code",
+      "source": "fixture",
+      "starter": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+      "tree": "cf97526d3a94f326de8b8476415bb398ed2933e9"
+    }
+  ],
+  "source": "fixture",
+  "version": "coding-v4"
+}

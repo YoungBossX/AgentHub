@@ -1,5 +1,28 @@
 # AgentHub 变更日志
 
+## 2026-12-16 · coding-v5 双 CLI 配对评测
+
+- 新增[配对协议](../openspec/changes/agenthub-coding-v5/paired-protocol.md)与操作员入口。使用既有单 Bot 队列及适配器隔离派发，首轮、追加修复及无有效交付的情况分别计数。
+- 归档复算首轮与最终成绩、双文件命中、新增回归、耗时及用量。基于本机原始记录核验任务、补丁和反馈，并重放有效候选。CI 仅运行离线回执检查。见[逐题报告](../openspec/changes/agenthub-coding-v5/paired/results.md)。
+- 两个 CLI 各调用 12 次，首轮通过 21/24，另 3 次异常退出。21 份有效候选独立重放一致，另记录[补充检查](../openspec/changes/agenthub-coding-v5/paired/diagnostics.md)的覆盖缺口。
+
+## 2026-12-16 · coding-v5 仓库级复合故障题库
+
+- 基于三个固定版本的 D3 仓库新增 [12 道复合故障题](../openspec/changes/agenthub-coding-v5/catalog.md)。保留源码、许可、公开测试和项目配置，运动员数据仅保留排序后的身高样本。
+- 新增 192 个行为探针、两类局部修复对照和相邻功能回归对照。每题在独立浏览器上下文判分，三轮内保留累计补丁、回执摘要和分类反馈。CI 仅复核冻结记录。
+- [受控验收](../openspec/changes/agenthub-coding-v5/verification.md)不联系模型，不改动产品适配器或原有 v4 归档。
+
+## 2026-12-16 · coding-v4 双 CLI 配对评测
+
+- 增加[配对协议](../openspec/changes/agenthub-coding-v4/paired-protocol.md)，通过单 Bot 任务队列分别派发同题、同源码的隔离任务。每轮只启动一次，只有六项行为检查运行完整且未全通过时才追加修复。执行异常单列，保留在成功率分母中。
+- 增加离线回执审计与本地补丁重放，核对启动次数、Git 起点、反馈、SQLite 记录、候选摘要和用量。CI 只复核归档，不派发真实请求。见[逐题成绩](../openspec/changes/agenthub-coding-v4/paired/results.md)。
+- 各 CLI 实际启动 30 次，合计首轮通过 59/60。p04 的 Claude Code 异常退出，未进入判分或追加修复。t05 的 Claude Code 通过行为检查，但改动位置与上游不同。
+
+## 2026-12-16 · coding-v4 多语言历史缺陷评测
+
+- 从六个上游 Git 仓库提取 30 组源码切片，保留提交、许可、Git blob 与独立验收数据。新增 180 项行为检查，覆盖三种语言、三个难度和四个跨文件修复。见[题目索引](../openspec/changes/agenthub-coding-v4/catalog.md)。
+- 增加离线校准、隔离出题、浏览器候选判分、三级尝试记录和 CI 存档复核。Python 宿主执行仅接收固定的上游对照输入，其他 Python 候选只允许在指定的本地禁网只读容器中评分。见[协议及限制](../openspec/changes/agenthub-coding-v4/protocol.md)。
+
 ## 2026-12-16 · CI 数据库包装脚本测试
 
 - 隔离模拟 Python 解释器继承的评测开关与 GitHub 步骤摘要路径，避免读取模拟进程无法生成的报告。真实 API 测试仍需生成评测报告并通过 310 条回归门禁。

@@ -1,0 +1,872 @@
+{
+  "cells": [
+    [
+      "r01",
+      "codex"
+    ],
+    [
+      "r06",
+      "claude_code"
+    ],
+    [
+      "r12",
+      "codex"
+    ],
+    [
+      "r12",
+      "claude_code"
+    ]
+  ],
+  "policy": "f1b339cb2ec0bf6189b104e8567977b7fe096ca0cf62e758d030385ffe6b735b",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/rank.js",
+            "apps/demo/src/library/src/sort.js"
+          ],
+          "dispatchMs": 13140,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "4aadd389c855562677910b298468f4f1b0b56a498bfeb16251da5f5a3ed3655c",
+            "changed": [
+              "src/rank.js",
+              "src/sort.js"
+            ],
+            "checks": {
+              "r01": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r02": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r03": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r04": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r01",
+            "passed": true,
+            "previous": "e1e399d8cad26ba1b0928c3c5ae7412b9f32d5ebe8b0fd6ef7e7749776b6cc52",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/rank.js",
+                "apps/demo/src/library/src/sort.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "83ec28adb9e142c5125ed02a46d9b118a79559d9ede73f79da0370af1b571abe",
+              "pre": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7094
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r01",
+      "prompt": "ec15520069371397ee21d4dda65a2e3dfebec7aefa281b141dbe5d73f5203a9a",
+      "provider": "codex",
+      "source": "fixture",
+      "starter": "48c6b242dad708a97b53ef8f95a8083c15ecc8d00cecc7875aa525982fc71e2e",
+      "tree": "1d3a3b514c0be85dff031d5ade57ee9790771f4d"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatPrefixAuto.js"
+          ],
+          "dispatchMs": 11094,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "de0271cf567780ab7da90be5e2d52973e07d88c62be1c08f4a8e915dba2b4c09",
+            "changed": [
+              "src/formatPrefixAuto.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": false,
+            "feedback": "报告中的故障仍可复现",
+            "id": "r06",
+            "passed": false,
+            "previous": "a50e12db90062cb29cb117dddb33a10d69de5d2db7eb5a4cb2531de84df63df6",
+            "regressions": 0,
+            "targetFilesTouched": 1,
+            "turn": 1,
+            "unresolved": 6
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/formatPrefixAuto.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "0281acc8cf90f6ab361ae72d9da1138e0e68df00307c1739737dd2891fffee88",
+              "pre": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7078
+        },
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatPrefixAuto.js",
+            "apps/demo/src/library/src/precisionPrefix.js"
+          ],
+          "dispatchMs": 8469,
+          "eligible": true,
+          "feedback": "报告中的故障仍可复现",
+          "grade": {
+            "candidate": "b231c5e232d88370252cf5aec9bccd048da0f6d121727666a21c7a8c465471df",
+            "changed": [
+              "src/formatPrefixAuto.js",
+              "src/precisionPrefix.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": "检查同一仓库的相邻接口、边界输入和默认参数。",
+            "id": "r06",
+            "passed": false,
+            "previous": "0a206a810aae6577c5f0ddb7333caa3be934d63abee6f9a650ef00f13b2fd086",
+            "regressions": 1,
+            "targetFilesTouched": 2,
+            "turn": 2,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/precisionPrefix.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 2,
+              "post": "92e42da424801c09b67c75c5d8816ad04d84ed3ee9dbe6addd684c028cd0e4da",
+              "pre": "0281acc8cf90f6ab361ae72d9da1138e0e68df00307c1739737dd2891fffee88",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 2,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 2,
+          "scope": true,
+          "validationMs": 7016
+        },
+        {
+          "changed": [
+            "apps/demo/src/library/src/formatPrefixAuto.js",
+            "apps/demo/src/library/src/precisionPrefix.js"
+          ],
+          "dispatchMs": 8312,
+          "eligible": true,
+          "feedback": "检查同一仓库的相邻接口、边界输入和默认参数。",
+          "grade": {
+            "candidate": "1e85613a6ba9cd04d7b317c86bc2e0ae237cae005ecf45bcf5d05b06c9ea3f8a",
+            "changed": [
+              "src/formatPrefixAuto.js",
+              "src/precisionPrefix.js"
+            ],
+            "checks": {
+              "r05": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r06": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r07": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r08": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r06",
+            "passed": true,
+            "previous": "c15ae0288852169c088c2653b89871ba5e6d2ce1ea7683617baf0c54ac3d16d8",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 3,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/precisionPrefix.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 3,
+              "post": "292963f25ffa32533127e829e4270abb8bdd0ea37a1cf9d67b2ee56c04c6284c",
+              "pre": "92e42da424801c09b67c75c5d8816ad04d84ed3ee9dbe6addd684c028cd0e4da",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 3,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 3,
+          "scope": true,
+          "validationMs": 7016
+        }
+      ],
+      "final": true,
+      "first": false,
+      "id": "r06",
+      "prompt": "a40020f3fee3b17a1fd5cf262b6db36049dd6ee373393197950d881c8eadb536",
+      "provider": "claude_code",
+      "source": "fixture",
+      "starter": "3aced8b7c37468d64c70eb05a2fd03f646402e5009b2311cedd6d47220f44a0b",
+      "tree": "43f97b324ed55b36ce8eb705cb06ced18c0f9357"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 6359,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "00330de249ae95dd50de852a9faed384cd0b95ead44576afd0fb015b346001ea",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r12",
+            "passed": true,
+            "previous": "1729927c8f080e0cd88d0c4e96eef12553008bb0b3380ef3dc0d215c18ee205a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "bd9e8e89f3221e5af87187f7516a4272a2c2072525626f4c0b32b21c308d105a",
+              "pre": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7203
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r12",
+      "prompt": "0d59e416a39e3a421daebbc7a5dcada239fa55b2a9b9f0a28156e9aab7e14b8e",
+      "provider": "codex",
+      "source": "fixture",
+      "starter": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+      "tree": "43a81cb3544a1cae7e7c70075ae6cffe2faf273c"
+    },
+    {
+      "attempts": [
+        {
+          "changed": [
+            "apps/demo/src/library/src/cubehelix.js",
+            "apps/demo/src/library/src/lab.js"
+          ],
+          "dispatchMs": 6359,
+          "eligible": true,
+          "feedback": "",
+          "grade": {
+            "candidate": "00330de249ae95dd50de852a9faed384cd0b95ead44576afd0fb015b346001ea",
+            "changed": [
+              "src/cubehelix.js",
+              "src/lab.js"
+            ],
+            "checks": {
+              "r09": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r10": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r11": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ],
+              "r12": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                true
+              ]
+            },
+            "exact": true,
+            "feedback": null,
+            "id": "r12",
+            "passed": true,
+            "previous": "1729927c8f080e0cd88d0c4e96eef12553008bb0b3380ef3dc0d215c18ee205a",
+            "regressions": 0,
+            "targetFilesTouched": 2,
+            "turn": 1,
+            "unresolved": 0
+          },
+          "groupComplete": true,
+          "interventions": 0,
+          "issue": null,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/cubehelix.js",
+                "apps/demo/src/library/src/lab.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "bd9e8e89f3221e5af87187f7516a4272a2c2072525626f4c0b32b21c308d105a",
+              "pre": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "fixture",
+              "state": "completed",
+              "tokens": null,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": null,
+                "inputTokens": null,
+                "outputTokens": null,
+                "status": "unavailable",
+                "tokenTotal": null
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7234
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "r12",
+      "prompt": "0d59e416a39e3a421daebbc7a5dcada239fa55b2a9b9f0a28156e9aab7e14b8e",
+      "provider": "claude_code",
+      "source": "fixture",
+      "starter": "2d790a075648024d6b2e8a8484b157be92932eef7b9feaac9f7cdbca115e03f3",
+      "tree": "43a81cb3544a1cae7e7c70075ae6cffe2faf273c"
+    }
+  ],
+  "source": "fixture",
+  "version": "coding-v5"
+}

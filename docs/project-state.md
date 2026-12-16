@@ -5,6 +5,10 @@
 
 ## 当前快照
 
+2026-12-16 · [coding-v5 仓库级复合故障评测](../openspec/changes/agenthub-coding-v5/verification.md)包含 3 个开源项目的 12 道人工注入题。每题在两个实现文件中注入故障，用 64 项检查覆盖目标与相邻行为。24 份局部修复及 12 份带额外回归的对照均被拒绝。随后完成 [12 组真实配对](../openspec/changes/agenthub-coding-v5/paired/results.md)，Codex 12/12，Claude Code 9/12，三次 CLI 异常退出。固定检查未触发修复。[补充检查](../openspec/changes/agenthub-coding-v5/paired/diagnostics.md)发现有效位边界差异和灰阶通道变化。
+
+2026-12-16 · [coding-v4 多语言评测集](../openspec/changes/agenthub-coding-v4/verification.md)覆盖 6 个开源仓库的 30 个历史修复。父版本 89 项失败、91 项通过，上游修复 180/180 通过。另经授权完成 [30 组真实配对](../openspec/changes/agenthub-coding-v4/paired/results.md)。Codex 首轮 30/30，Claude Code 29/30，合计 59/60。唯一未通过的交付为 CLI 异常退出，未触发追加修复。该批仅覆盖源码切片，未测得真实多轮修复率。
+
 2026-12-16 · [coding-v3 历史缺陷评测](../openspec/changes/agenthub-coding-v3/verification.md)重放 3 个公开仓库的 4 个历史缺陷，设 48 项独立检查。Codex 与 Claude Code 同题配对，首轮通过 7/8，1 份交付经类别反馈修复后最终通过 8/8。仅限该组源码切片，不外推模型排名或生产修复率。
 
 2026-12-16 · [coding-v2 仓库级评测](../openspec/changes/agenthub-coding-v2/verification.md)完成 4 道跨模块题的双 CLI 配对和 2 道前后端联合任务，首轮分别通过 8/8 与 2/2。真实批次未触发修复，故障注入的修复结果单列。

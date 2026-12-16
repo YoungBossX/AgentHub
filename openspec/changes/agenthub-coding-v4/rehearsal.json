@@ -1,0 +1,102 @@
+{
+  "py": [
+    {
+      "candidate": "b6cfa28fd174715d8aa658007c5e63421bdeb0a839727ab86e2dd3f3882e3e3a",
+      "changed": [
+        "boltons/strutils.py"
+      ],
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "exact": true,
+      "feedback": null,
+      "hit": true,
+      "id": "p09",
+      "passed": true,
+      "policy": "d91c8c9647dd172e8a3e9aac34c14e2cba80c8061e7b08395a0293b21809dd95",
+      "previous": null,
+      "turn": 1,
+      "version": "coding-v4"
+    }
+  ],
+  "source": "offline-fixture",
+  "ts": [
+    {
+      "candidate": "ad71f84d910a8bb54e3b63b7412d338e1c8727fdb1f87874d87d7397070133db",
+      "changed": [
+        "src/map/reduce.ts"
+      ],
+      "checks": [
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "exact": false,
+      "feedback": "显式初值",
+      "hit": true,
+      "id": "t09",
+      "passed": false,
+      "policy": "9694c0503af3e608ecb5a587b492a71247b66c000aab82b2f7f09ca4a7b28e78",
+      "previous": null,
+      "turn": 1,
+      "version": "coding-v4"
+    },
+    {
+      "candidate": "75e229bc99ec90909a55691f94e5762781954a871c4b99fff33f1d02a700295b",
+      "changed": [
+        "src/map/reduce.ts",
+        "src/set/reduce.ts"
+      ],
+      "checks": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "exact": true,
+      "feedback": "跟踪回调实际执行次数，不要用初值内容判断是否提供参数。",
+      "hit": true,
+      "id": "t09",
+      "passed": false,
+      "policy": "9694c0503af3e608ecb5a587b492a71247b66c000aab82b2f7f09ca4a7b28e78",
+      "previous": "e7fdf0122243af1bb857985dd1735d5d2517a4ef8516de3a292a7aadb16b2447",
+      "turn": 2,
+      "version": "coding-v4"
+    },
+    {
+      "candidate": "6c016cf0d8fd4e9df83736a8d06335f37098492022355e9941bd357616ed15f8",
+      "changed": [
+        "src/map/reduce.ts",
+        "src/set/reduce.ts"
+      ],
+      "checks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "exact": true,
+      "feedback": null,
+      "hit": true,
+      "id": "t09",
+      "passed": true,
+      "policy": "9694c0503af3e608ecb5a587b492a71247b66c000aab82b2f7f09ca4a7b28e78",
+      "previous": "2406e9c32e03c9d129cc7df376e3d0b7df4edf2453558840f90e530b524b5a81",
+      "turn": 3,
+      "version": "coding-v4"
+    }
+  ],
+  "version": "coding-v4"
+}

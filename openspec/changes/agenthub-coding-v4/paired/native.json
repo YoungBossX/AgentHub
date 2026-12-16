@@ -1,0 +1,3981 @@
+{
+  "cells": [
+    [
+      "p01",
+      "codex"
+    ],
+    [
+      "p01",
+      "claude_code"
+    ],
+    [
+      "p02",
+      "claude_code"
+    ],
+    [
+      "p02",
+      "codex"
+    ],
+    [
+      "p03",
+      "codex"
+    ],
+    [
+      "p03",
+      "claude_code"
+    ],
+    [
+      "p04",
+      "claude_code"
+    ],
+    [
+      "p04",
+      "codex"
+    ],
+    [
+      "p05",
+      "codex"
+    ],
+    [
+      "p05",
+      "claude_code"
+    ],
+    [
+      "p06",
+      "claude_code"
+    ],
+    [
+      "p06",
+      "codex"
+    ],
+    [
+      "p07",
+      "codex"
+    ],
+    [
+      "p07",
+      "claude_code"
+    ],
+    [
+      "p08",
+      "claude_code"
+    ],
+    [
+      "p08",
+      "codex"
+    ],
+    [
+      "p09",
+      "codex"
+    ],
+    [
+      "p09",
+      "claude_code"
+    ],
+    [
+      "p10",
+      "claude_code"
+    ],
+    [
+      "p10",
+      "codex"
+    ],
+    [
+      "t01",
+      "codex"
+    ],
+    [
+      "t01",
+      "claude_code"
+    ],
+    [
+      "t02",
+      "claude_code"
+    ],
+    [
+      "t02",
+      "codex"
+    ],
+    [
+      "t03",
+      "codex"
+    ],
+    [
+      "t03",
+      "claude_code"
+    ],
+    [
+      "t04",
+      "claude_code"
+    ],
+    [
+      "t04",
+      "codex"
+    ],
+    [
+      "t05",
+      "codex"
+    ],
+    [
+      "t05",
+      "claude_code"
+    ],
+    [
+      "t06",
+      "claude_code"
+    ],
+    [
+      "t06",
+      "codex"
+    ],
+    [
+      "t07",
+      "codex"
+    ],
+    [
+      "t07",
+      "claude_code"
+    ],
+    [
+      "t08",
+      "claude_code"
+    ],
+    [
+      "t08",
+      "codex"
+    ],
+    [
+      "t09",
+      "codex"
+    ],
+    [
+      "t09",
+      "claude_code"
+    ],
+    [
+      "t10",
+      "claude_code"
+    ],
+    [
+      "t10",
+      "codex"
+    ],
+    [
+      "j01",
+      "codex"
+    ],
+    [
+      "j01",
+      "claude_code"
+    ],
+    [
+      "j02",
+      "claude_code"
+    ],
+    [
+      "j02",
+      "codex"
+    ],
+    [
+      "j03",
+      "codex"
+    ],
+    [
+      "j03",
+      "claude_code"
+    ],
+    [
+      "j04",
+      "claude_code"
+    ],
+    [
+      "j04",
+      "codex"
+    ],
+    [
+      "j05",
+      "codex"
+    ],
+    [
+      "j05",
+      "claude_code"
+    ],
+    [
+      "j06",
+      "claude_code"
+    ],
+    [
+      "j06",
+      "codex"
+    ],
+    [
+      "j07",
+      "codex"
+    ],
+    [
+      "j07",
+      "claude_code"
+    ],
+    [
+      "j08",
+      "claude_code"
+    ],
+    [
+      "j08",
+      "codex"
+    ],
+    [
+      "j09",
+      "codex"
+    ],
+    [
+      "j09",
+      "claude_code"
+    ],
+    [
+      "j10",
+      "claude_code"
+    ],
+    [
+      "j10",
+      "codex"
+    ]
+  ],
+  "controls": "0e6d9480276debbed99b7a893f042b79f6887e5a5b2360d31ab0eaffdfde33c1",
+  "image": "sha256:17af7c6832c0d4bd0c2519ab0edad0599ea2c2498090ba6cd42dd3d158315ed0",
+  "policy": "733a427499c6ca7aa9790af68e92e5bad23ee29bb6ba8b05276c3ba8de39c501",
+  "qualification": "6a431640bb7f2d19622dd48d2d0c529705529206da2590bd78c36f1dca5fd570",
+  "rows": [
+    {
+      "attempts": [
+        {
+          "candidate": "d4aec20658cc03de13d83558da34a88311f7c19b0ad531dc0aba2fe6929d1589",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 32610,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "34e4c67553eee074920c96957411ca007e0a865c65c1e0e413ed1dcfbc83b5a5",
+              "pre": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 122275,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 109070,
+                "inputTokens": 121872,
+                "outputTokens": 403,
+                "status": "reported",
+                "tokenTotal": 122275
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 500
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p01",
+      "prompt": "02893f03a1439726f620b98122aed5f7dcaa1f5b37e1701bf181fff0aa4888f9",
+      "provider": "codex",
+      "source": "native",
+      "starter": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+      "tree": "4e25d1599d88cdf9de2c2a12d064c295ef6eb5f5"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d4aec20658cc03de13d83558da34a88311f7c19b0ad531dc0aba2fe6929d1589",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 45344,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "34e4c67553eee074920c96957411ca007e0a865c65c1e0e413ed1dcfbc83b5a5",
+              "pre": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 299542,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 233600,
+                "inputTokens": 56025,
+                "outputTokens": 9917,
+                "status": "reported",
+                "tokenTotal": 299542
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 359
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p01",
+      "prompt": "02893f03a1439726f620b98122aed5f7dcaa1f5b37e1701bf181fff0aa4888f9",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "17c14ff97a4fb02b4994fb3ee99f9276fbd130133e87759bbad7eff5a5ec5f48",
+      "tree": "4e25d1599d88cdf9de2c2a12d064c295ef6eb5f5"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "c088be466cd91f86679c36313de5832b7c78ed23bc71435a8cdf65d555cece0d",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 38297,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "9135a3c7415bd44b35057000e0d8f4c215d0eb3441f1c6e5a0c210e7fff27506",
+              "pre": "6c9f68d621250d42d89fb7c1118be23e72744629e737fad0ed641c4777225908",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 578471,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 487808,
+                "inputTokens": 84340,
+                "outputTokens": 6323,
+                "status": "reported",
+                "tokenTotal": 578471
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p02",
+      "prompt": "1db605b6a53885d4b4f0157196d38659bf26c300cf7a5f4280efda9fad8ed5bf",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "6c9f68d621250d42d89fb7c1118be23e72744629e737fad0ed641c4777225908",
+      "tree": "2297fe0b4484dcd45f71603950b085bad9b946e5"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "c088be466cd91f86679c36313de5832b7c78ed23bc71435a8cdf65d555cece0d",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 36547,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "9135a3c7415bd44b35057000e0d8f4c215d0eb3441f1c6e5a0c210e7fff27506",
+              "pre": "6c9f68d621250d42d89fb7c1118be23e72744629e737fad0ed641c4777225908",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 144655,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 115025,
+                "inputTokens": 144234,
+                "outputTokens": 421,
+                "status": "reported",
+                "tokenTotal": 144655
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 407
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p02",
+      "prompt": "1db605b6a53885d4b4f0157196d38659bf26c300cf7a5f4280efda9fad8ed5bf",
+      "provider": "codex",
+      "source": "native",
+      "starter": "6c9f68d621250d42d89fb7c1118be23e72744629e737fad0ed641c4777225908",
+      "tree": "2297fe0b4484dcd45f71603950b085bad9b946e5"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "3578e674b26ac08a18b591ecd77b83dbf2c5d27d43c041c48dbdda2f579b2295",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 37672,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "6b0a3eee75d2fa086033c0c4e484fccfda92cd1bb6c4bb417a64b14b3b059d80",
+              "pre": "55ae1d4a8dc52ab5f8e572875cb7a0ad4fefa18dafe038d60df2de8fdbac80fa",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 121815,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 108854,
+                "inputTokens": 121370,
+                "outputTokens": 445,
+                "status": "reported",
+                "tokenTotal": 121815
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 390
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p03",
+      "prompt": "7ac621bd4b5dbc382e81bfc630a5131eacc4ac1bc4043b0810660b660af53e3c",
+      "provider": "codex",
+      "source": "native",
+      "starter": "55ae1d4a8dc52ab5f8e572875cb7a0ad4fefa18dafe038d60df2de8fdbac80fa",
+      "tree": "0f544e79a96d2c3eb65a01b639f1673a49c70404"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "6d0c0df0b84413d78b53d5de7e46191cd5c19ec7a72e78618c1eac966206b7a3",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 31610,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "5ea673bb5d44f610b3919844967c922ccee516ee460e849a6601bfec45025cc5",
+              "pre": "55ae1d4a8dc52ab5f8e572875cb7a0ad4fefa18dafe038d60df2de8fdbac80fa",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 233335,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 144512,
+                "inputTokens": 82686,
+                "outputTokens": 6137,
+                "status": "reported",
+                "tokenTotal": 233335
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p03",
+      "prompt": "7ac621bd4b5dbc382e81bfc630a5131eacc4ac1bc4043b0810660b660af53e3c",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "55ae1d4a8dc52ab5f8e572875cb7a0ad4fefa18dafe038d60df2de8fdbac80fa",
+      "tree": "0f544e79a96d2c3eb65a01b639f1673a49c70404"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": null,
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [],
+          "dispatchMs": 80844,
+          "eligible": false,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": false,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": false,
+              "error": "CLAUDE_CODE_EXIT_ERROR",
+              "number": 1,
+              "post": "43943d489ef34cdf5589ac3c27ba6b9e0aaf5b52332e71a978837ce543a6de43",
+              "pre": "f436e7baae00e0f46158e5f330d54c72ba5bdec5f6db27d0c970aad09496ea27",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "failed",
+              "tokens": 332106,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 267136,
+                "inputTokens": 54990,
+                "outputTokens": 9980,
+                "status": "reported",
+                "tokenTotal": 332106
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 47
+        }
+      ],
+      "final": false,
+      "first": false,
+      "id": "p04",
+      "prompt": "c20c5f39601dbab9bd2e791b7eba8f435541f6b334abc34564ffb0b71f5b6ae3",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "f436e7baae00e0f46158e5f330d54c72ba5bdec5f6db27d0c970aad09496ea27",
+      "tree": "7f7606287304b07e17469890386826cd8c51fb08"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "dabe36815838a4d8297a7a3699331b54908b1b622763a6fe22355e9cd4d4e82f",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 45532,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "8013a559314475e91b3e77fe7d58c9012d12e22948ee00b94a548a778819e0fc",
+              "pre": "f436e7baae00e0f46158e5f330d54c72ba5bdec5f6db27d0c970aad09496ea27",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 148054,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 133953,
+                "inputTokens": 147409,
+                "outputTokens": 645,
+                "status": "reported",
+                "tokenTotal": 148054
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p04",
+      "prompt": "c20c5f39601dbab9bd2e791b7eba8f435541f6b334abc34564ffb0b71f5b6ae3",
+      "provider": "codex",
+      "source": "native",
+      "starter": "f436e7baae00e0f46158e5f330d54c72ba5bdec5f6db27d0c970aad09496ea27",
+      "tree": "7f7606287304b07e17469890386826cd8c51fb08"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "1aadf3c3b6c1d11685e81c49b5779df23f30ce620403e7776b89c9b2d825f29d",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 36422,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "40f26c717771deb968f28c015ad0c4a2cb7ef06f31bb2bc3362806ebb8964a49",
+              "pre": "0f7181ffad33d16c7f143d6f40c3917a0626a7cf66de86d093cfddb494ad90fd",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 120417,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 107839,
+                "inputTokens": 120044,
+                "outputTokens": 373,
+                "status": "reported",
+                "tokenTotal": 120417
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 437
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p05",
+      "prompt": "39943b48b2c2f984bac2a064237e1f009dfcca9046b17037a9d468126303c6ea",
+      "provider": "codex",
+      "source": "native",
+      "starter": "0f7181ffad33d16c7f143d6f40c3917a0626a7cf66de86d093cfddb494ad90fd",
+      "tree": "4c41fa8f47c9b716cd7c8c49b3f9937f34385540"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "b8ce8cb7a1f84b7213bc5cb4ba416a73db39e793c8598f5e7b3d9725870c3fb6",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 39031,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "f4807ca71427327916ea7209d0b77a77ac9b3801a9827144a3f27bc63f4124b6",
+              "pre": "0f7181ffad33d16c7f143d6f40c3917a0626a7cf66de86d093cfddb494ad90fd",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 80000,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 53888,
+                "inputTokens": 17162,
+                "outputTokens": 8950,
+                "status": "reported",
+                "tokenTotal": 80000
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p05",
+      "prompt": "39943b48b2c2f984bac2a064237e1f009dfcca9046b17037a9d468126303c6ea",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "0f7181ffad33d16c7f143d6f40c3917a0626a7cf66de86d093cfddb494ad90fd",
+      "tree": "4c41fa8f47c9b716cd7c8c49b3f9937f34385540"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d5371b6357922868bb9cf18183742e960fd06ee13a67a942a0e35f5d483c3bdf",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 90750,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "4ea8b76cde424fa924deca441eb5f9413e5a8bac70b82a55deb89bcb7dfd07a8",
+              "pre": "e12967f91eff5e6c8e9a501dbbcc5668f21cc4cf6cb6540030a1811127ac890d",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 245941,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 178816,
+                "inputTokens": 43434,
+                "outputTokens": 23691,
+                "status": "reported",
+                "tokenTotal": 245941
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p06",
+      "prompt": "95c92de33f126531047739694d8c8b5e2277e0078b8223925d1c8a7f0848f403",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "e12967f91eff5e6c8e9a501dbbcc5668f21cc4cf6cb6540030a1811127ac890d",
+      "tree": "35ae288c072991ce840467ef8ff0fec27c8a7d9f"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "cf46487e18b4dcd07824a0f6cbd72a310c632cfa2b7d3965748ffa13d379e6dd",
+          "changed": [
+            "apps/demo/src/library/more_itertools/more.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 38203,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/more_itertools/more.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "eb0728ea6c48dc7df8c76abd1179809d2e8c01fc66c5fb4eeeea81221cbabab3",
+              "pre": "e12967f91eff5e6c8e9a501dbbcc5668f21cc4cf6cb6540030a1811127ac890d",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 122792,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 109391,
+                "inputTokens": 122333,
+                "outputTokens": 459,
+                "status": "reported",
+                "tokenTotal": 122792
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 438
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p06",
+      "prompt": "95c92de33f126531047739694d8c8b5e2277e0078b8223925d1c8a7f0848f403",
+      "provider": "codex",
+      "source": "native",
+      "starter": "e12967f91eff5e6c8e9a501dbbcc5668f21cc4cf6cb6540030a1811127ac890d",
+      "tree": "35ae288c072991ce840467ef8ff0fec27c8a7d9f"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "2850038b0e2760fcdb415eda5256b7bd58ee25aed59286117c0c0d6714840c54",
+          "changed": [
+            "apps/demo/src/library/boltons/strutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 37406,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/boltons/strutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "2090ecd42ed6bcdbc8e1316119c352f7be21c853064c8e88ef017dd3c8034b3b",
+              "pre": "1917737fbe6e2b013a30bf514a2113764777772c1379b7461dc7bdfb46815395",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 120595,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 107879,
+                "inputTokens": 120141,
+                "outputTokens": 454,
+                "status": "reported",
+                "tokenTotal": 120595
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 359
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p07",
+      "prompt": "e9fd1f0bb05b32bbb700737ec7baaa48aecfaedf8946e895b5a0e3bd467172c2",
+      "provider": "codex",
+      "source": "native",
+      "starter": "1917737fbe6e2b013a30bf514a2113764777772c1379b7461dc7bdfb46815395",
+      "tree": "4a14dfe92c5c3cd584fa5c7676c5fc0ec47ce25a"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "126fc68920fd85e23c6275fcdc2fbc0a4cda7d22bc9e79023bb613ebd7930cc1",
+          "changed": [
+            "apps/demo/src/library/boltons/strutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 19265,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/boltons/strutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "60de64dd715d87e7caa1f72b2eb8c1362ff4c7c38eb9a4dbab4870b235299483",
+              "pre": "1917737fbe6e2b013a30bf514a2113764777772c1379b7461dc7bdfb46815395",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 84374,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 59520,
+                "inputTokens": 22069,
+                "outputTokens": 2785,
+                "status": "reported",
+                "tokenTotal": 84374
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p07",
+      "prompt": "e9fd1f0bb05b32bbb700737ec7baaa48aecfaedf8946e895b5a0e3bd467172c2",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "1917737fbe6e2b013a30bf514a2113764777772c1379b7461dc7bdfb46815395",
+      "tree": "4a14dfe92c5c3cd584fa5c7676c5fc0ec47ce25a"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "89fa1763c5d6c9fe5c554b2ae0a331006bf2087ea7ef7263a2c97963e28e6e56",
+          "changed": [
+            "apps/demo/src/library/boltons/iterutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 16437,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/boltons/iterutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "53f4c78b74b49352b6afbc90a36706b8ab3256038290e91899629ab545ca4036",
+              "pre": "6a5c162eda811c74ce702ef8c1fa8a41fcb65e641716ded5c54d4e5f59a13cc2",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 41642,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 27136,
+                "inputTokens": 12348,
+                "outputTokens": 2158,
+                "status": "reported",
+                "tokenTotal": 41642
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 407
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p08",
+      "prompt": "e55044da88cb5a20075baa817e4b32e897ba11923e6c362e82a8a813c015e99d",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "6a5c162eda811c74ce702ef8c1fa8a41fcb65e641716ded5c54d4e5f59a13cc2",
+      "tree": "36c43320cf1c6dd27ded58f686b29300325d5dca"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "89fa1763c5d6c9fe5c554b2ae0a331006bf2087ea7ef7263a2c97963e28e6e56",
+          "changed": [
+            "apps/demo/src/library/boltons/iterutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 30844,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/boltons/iterutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "53f4c78b74b49352b6afbc90a36706b8ab3256038290e91899629ab545ca4036",
+              "pre": "6a5c162eda811c74ce702ef8c1fa8a41fcb65e641716ded5c54d4e5f59a13cc2",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 120871,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 108270,
+                "inputTokens": 120514,
+                "outputTokens": 357,
+                "status": "reported",
+                "tokenTotal": 120871
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 343
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p08",
+      "prompt": "e55044da88cb5a20075baa817e4b32e897ba11923e6c362e82a8a813c015e99d",
+      "provider": "codex",
+      "source": "native",
+      "starter": "6a5c162eda811c74ce702ef8c1fa8a41fcb65e641716ded5c54d4e5f59a13cc2",
+      "tree": "36c43320cf1c6dd27ded58f686b29300325d5dca"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "a624de337fb703cdf0a0e7452f21df50a63d07c456ab6bc14280836bc256fb22",
+          "changed": [
+            "apps/demo/src/library/boltons/strutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34969,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/boltons/strutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "ad906c7df6518058fe685518ccc372f28df5e2700a7fa4a48b4e8de72e8a078b",
+              "pre": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 119629,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 107359,
+                "inputTokens": 119249,
+                "outputTokens": 380,
+                "status": "reported",
+                "tokenTotal": 119629
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 360
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p09",
+      "prompt": "22f08a100f0919006386862214843c09cd7b9a7e2806100b0b32e2d0d6b24c9f",
+      "provider": "codex",
+      "source": "native",
+      "starter": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+      "tree": "ad0ac7cb402abba56e23a1b29ed86b9547a5a9da"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "c88d314a1a0dd90f77dca43b05099ca3a355414239954edd33fe516728d481b4",
+          "changed": [
+            "apps/demo/src/library/boltons/strutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 20359,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/boltons/strutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "54094240601190f2d8a287be11f0b54510945be558d24304b178871713b2df1a",
+              "pre": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 74687,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 54912,
+                "inputTokens": 16286,
+                "outputTokens": 3489,
+                "status": "reported",
+                "tokenTotal": 74687
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p09",
+      "prompt": "22f08a100f0919006386862214843c09cd7b9a7e2806100b0b32e2d0d6b24c9f",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "7f398d7d2b73e23d868ba0e28f348e5a5d4f096265d811de98373fb5d5e312fe",
+      "tree": "ad0ac7cb402abba56e23a1b29ed86b9547a5a9da"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "a2daea5eff27e10fc45db995270baef9a445349b692a90f240c10d78c23f9b01",
+          "changed": [
+            "apps/demo/src/library/boltons/mathutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 13047,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/boltons/mathutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3825b92ff40f9bb2a0b2fded30aa120b21356d4226166a4b5e042052b7f7141f",
+              "pre": "2d093a65140ad51a665cbed405a7d84ac67b7dcde20e031a2f989cac10bd995a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 25554,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 15744,
+                "inputTokens": 8601,
+                "outputTokens": 1209,
+                "status": "reported",
+                "tokenTotal": 25554
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 391
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p10",
+      "prompt": "cd4abbe0e274e5d162ff6572aaf95dd2e4bb9392277cc6586ee4d0195341e81d",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "2d093a65140ad51a665cbed405a7d84ac67b7dcde20e031a2f989cac10bd995a",
+      "tree": "9ec5e4eae130e1688f65eeb406eb9199565e5793"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "a2daea5eff27e10fc45db995270baef9a445349b692a90f240c10d78c23f9b01",
+          "changed": [
+            "apps/demo/src/library/boltons/mathutils.py"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 30062,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/boltons/mathutils.py"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3825b92ff40f9bb2a0b2fded30aa120b21356d4226166a4b5e042052b7f7141f",
+              "pre": "2d093a65140ad51a665cbed405a7d84ac67b7dcde20e031a2f989cac10bd995a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 95382,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 82925,
+                "inputTokens": 95020,
+                "outputTokens": 362,
+                "status": "reported",
+                "tokenTotal": 95382
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 312
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "p10",
+      "prompt": "cd4abbe0e274e5d162ff6572aaf95dd2e4bb9392277cc6586ee4d0195341e81d",
+      "provider": "codex",
+      "source": "native",
+      "starter": "2d093a65140ad51a665cbed405a7d84ac67b7dcde20e031a2f989cac10bd995a",
+      "tree": "9ec5e4eae130e1688f65eeb406eb9199565e5793"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d4ad6a8e1ca49e39d047294df535fcb934ed5846de10b212165714b3617517ca",
+          "changed": [
+            "apps/demo/src/library/src/compat/predicate/conformsTo.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 26922,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/compat/predicate/conformsTo.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3242a6f354f554cd756888792ddec21f3164ec4bf20fe1e978a2a625507ce3a9",
+              "pre": "146c782c7691bd214e74778235df78c520294cf5707a21957b16d8b79ebde49a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 70793,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 59001,
+                "inputTokens": 70485,
+                "outputTokens": 308,
+                "status": "reported",
+                "tokenTotal": 70793
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7500
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t01",
+      "prompt": "c826eed18ef9b72a093f4ce076bd7a6216c63c58b546c18c17bcec58994b64a0",
+      "provider": "codex",
+      "source": "native",
+      "starter": "146c782c7691bd214e74778235df78c520294cf5707a21957b16d8b79ebde49a",
+      "tree": "cf6c94e2431f4397b37eec0b1e98045b5710d666"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d4ad6a8e1ca49e39d047294df535fcb934ed5846de10b212165714b3617517ca",
+          "changed": [
+            "apps/demo/src/library/src/compat/predicate/conformsTo.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 19828,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/compat/predicate/conformsTo.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3242a6f354f554cd756888792ddec21f3164ec4bf20fe1e978a2a625507ce3a9",
+              "pre": "146c782c7691bd214e74778235df78c520294cf5707a21957b16d8b79ebde49a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 46065,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 34560,
+                "inputTokens": 7710,
+                "outputTokens": 3795,
+                "status": "reported",
+                "tokenTotal": 46065
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7484
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t01",
+      "prompt": "c826eed18ef9b72a093f4ce076bd7a6216c63c58b546c18c17bcec58994b64a0",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "146c782c7691bd214e74778235df78c520294cf5707a21957b16d8b79ebde49a",
+      "tree": "cf6c94e2431f4397b37eec0b1e98045b5710d666"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "e6c0a70f895342d7c5dc3122502e4aedc43718e8367fc426afc0f87a347560e1",
+          "changed": [
+            "apps/demo/src/library/src/function/curry.ts",
+            "apps/demo/src/library/src/function/curryRight.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 13141,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/function/curry.ts",
+                "apps/demo/src/library/src/function/curryRight.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c9e940a59df6a2e28795fed56ad7b549a6a07174119257522c75ba090a0f388c",
+              "pre": "6ac7f0ceec8915b48a079c0ccefda128caa9c527f62de224e0c67287d3b905fe",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 32351,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 18688,
+                "inputTokens": 11637,
+                "outputTokens": 2026,
+                "status": "reported",
+                "tokenTotal": 32351
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7516
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t02",
+      "prompt": "31c42bf9c0c45dafd53b717c870ca04a114ccb2c1d891adbee2e6081fd688d8c",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "6ac7f0ceec8915b48a079c0ccefda128caa9c527f62de224e0c67287d3b905fe",
+      "tree": "9ac094b3871bb1d9d7f424212db534525d411a65"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "7e0e436b754c2335bdbb187b7e6c0ee5c862e98a14e826e3c91ea0b0e2359932",
+          "changed": [
+            "apps/demo/src/library/src/function/curry.ts",
+            "apps/demo/src/library/src/function/curryRight.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34734,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/function/curry.ts",
+                "apps/demo/src/library/src/function/curryRight.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "b24dedb7555eba06cad8eadec61268a1bf842a1db92a184b2a1bb4701719c143",
+              "pre": "6ac7f0ceec8915b48a079c0ccefda128caa9c527f62de224e0c67287d3b905fe",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 98740,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 85137,
+                "inputTokens": 98097,
+                "outputTokens": 643,
+                "status": "reported",
+                "tokenTotal": 98740
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7438
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t02",
+      "prompt": "31c42bf9c0c45dafd53b717c870ca04a114ccb2c1d891adbee2e6081fd688d8c",
+      "provider": "codex",
+      "source": "native",
+      "starter": "6ac7f0ceec8915b48a079c0ccefda128caa9c527f62de224e0c67287d3b905fe",
+      "tree": "9ac094b3871bb1d9d7f424212db534525d411a65"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "5f74dc42543c6e8f5aa828272f426f443b842888158a836e32b1ac94f40f5065",
+          "changed": [
+            "apps/demo/src/library/src/compat/string/truncate.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34687,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/compat/string/truncate.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "a686eed61a16de13267a7b8873257360944d5d5c805d82d0a20764d3413cdd87",
+              "pre": "ee9fdcbb7c74b6935cc03c7a88480b13b517efe05a664b963f3c0ec240420465",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 122611,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 109215,
+                "inputTokens": 122181,
+                "outputTokens": 430,
+                "status": "reported",
+                "tokenTotal": 122611
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t03",
+      "prompt": "b0daf141fa862310515e7cb7b1aa0f7aa9702e3b6f35fd428860c816538750e3",
+      "provider": "codex",
+      "source": "native",
+      "starter": "ee9fdcbb7c74b6935cc03c7a88480b13b517efe05a664b963f3c0ec240420465",
+      "tree": "305a6e98826cf65c85a956614256d12645af3744"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "09ca9826089d6d37c68251408ee21d81625c34121d67354af0870bc0e5ae5788",
+          "changed": [
+            "apps/demo/src/library/src/compat/string/truncate.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 12282,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/compat/string/truncate.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "8d56bc1ee6398f9647fa1b8758a86042fd8159766033f9c2d6e7a5ef410c2a38",
+              "pre": "ee9fdcbb7c74b6935cc03c7a88480b13b517efe05a664b963f3c0ec240420465",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 26405,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 16000,
+                "inputTokens": 8662,
+                "outputTokens": 1743,
+                "status": "reported",
+                "tokenTotal": 26405
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7453
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t03",
+      "prompt": "b0daf141fa862310515e7cb7b1aa0f7aa9702e3b6f35fd428860c816538750e3",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "ee9fdcbb7c74b6935cc03c7a88480b13b517efe05a664b963f3c0ec240420465",
+      "tree": "305a6e98826cf65c85a956614256d12645af3744"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "804a806bcfcd5694acff4e0962b125123c4f17183b0730f22851c3ca27ef2ce8",
+          "changed": [
+            "apps/demo/src/library/src/function/negate.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 9641,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/function/negate.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "37f22196c1b9cc3f22c0226306fba7830327e5430ca141cbd44fc8bb8ad14b36",
+              "pre": "7c749ab59c8f83353b78ea0995eb245f0b88815c6b95c97ffdeb33feea225595",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 21512,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 13568,
+                "inputTokens": 7028,
+                "outputTokens": 916,
+                "status": "reported",
+                "tokenTotal": 21512
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7469
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t04",
+      "prompt": "02c78283d4203ad27568a51c82547dc749d0dff52264fb2a52ea12e558bd1cc3",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "7c749ab59c8f83353b78ea0995eb245f0b88815c6b95c97ffdeb33feea225595",
+      "tree": "530d21ec68ae9054e4e2292936bb4b0bd7b35920"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "c4cfb16d16d09aa0001cbf47dba01f746c024271793581b01218f6c9530c5cba",
+          "changed": [
+            "apps/demo/src/library/src/function/negate.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 31516,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/function/negate.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "37c80b0694e80ff816323715f4ad9358ac13974c91eb68b27dc628ddb2082858",
+              "pre": "7c749ab59c8f83353b78ea0995eb245f0b88815c6b95c97ffdeb33feea225595",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 94637,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 82939,
+                "inputTokens": 94332,
+                "outputTokens": 305,
+                "status": "reported",
+                "tokenTotal": 94637
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7484
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t04",
+      "prompt": "02c78283d4203ad27568a51c82547dc749d0dff52264fb2a52ea12e558bd1cc3",
+      "provider": "codex",
+      "source": "native",
+      "starter": "7c749ab59c8f83353b78ea0995eb245f0b88815c6b95c97ffdeb33feea225595",
+      "tree": "530d21ec68ae9054e4e2292936bb4b0bd7b35920"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "c694fc1960b9a23902c27a54d398d9c37a89e3191acac0bf1901bde466c64eee",
+          "changed": [
+            "apps/demo/src/library/src/compat/string/capitalize.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 32671,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/compat/string/capitalize.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "63daaf54e9fb04f70448d424a5c9120a87484b8482eae2c1d9bb590652d55612",
+              "pre": "5052c2b5b86bc6ab35cbffe0696967f39daded3bc6f7d64828af37f2583bddfb",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 96053,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 83739,
+                "inputTokens": 95671,
+                "outputTokens": 382,
+                "status": "reported",
+                "tokenTotal": 96053
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7594
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t05",
+      "prompt": "961cef8f764ceabed7513ee76c06301532cf7f3148e39e57425d3be23817383a",
+      "provider": "codex",
+      "source": "native",
+      "starter": "5052c2b5b86bc6ab35cbffe0696967f39daded3bc6f7d64828af37f2583bddfb",
+      "tree": "e2d7b78d9b28424c9a79d4e06ed75bb2b7e576cd"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d372f8c7bed974d7ab71f09d505daf6ef05a71c264697d2ac40ec0d2926d33fc",
+          "changed": [
+            "apps/demo/src/library/src/string/capitalize.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34203,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/string/capitalize.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "5f37ac8135840003cab62508c032169ab13620aec114dfb80aa28583ffad219a",
+              "pre": "5052c2b5b86bc6ab35cbffe0696967f39daded3bc6f7d64828af37f2583bddfb",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 35011,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 19840,
+                "inputTokens": 8169,
+                "outputTokens": 7002,
+                "status": "reported",
+                "tokenTotal": 35011
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7515
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t05",
+      "prompt": "961cef8f764ceabed7513ee76c06301532cf7f3148e39e57425d3be23817383a",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "5052c2b5b86bc6ab35cbffe0696967f39daded3bc6f7d64828af37f2583bddfb",
+      "tree": "e2d7b78d9b28424c9a79d4e06ed75bb2b7e576cd"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "cfa23345f2d45ca756e1e0f33077555295b2e221a9d16c31dc32118650cfdf0d",
+          "changed": [
+            "apps/demo/src/library/src/math/round.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 30938,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/math/round.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "d429707a4706a6f964fccdb035a0bad269e1336d9a3c05c9a2504944f4b64361",
+              "pre": "329e1058c73ac66c6033c92cd0bb223be8dbc4c4cffe9ed8405826dae095e78f",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 33206,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 19456,
+                "inputTokens": 7057,
+                "outputTokens": 6693,
+                "status": "reported",
+                "tokenTotal": 33206
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7562
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t06",
+      "prompt": "55e298aa5aaa601a6e5e3ac1f6b17c18138d34b43e771d0023efa9562222bd75",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "329e1058c73ac66c6033c92cd0bb223be8dbc4c4cffe9ed8405826dae095e78f",
+      "tree": "7b52fdd54e554fb7d61cdf80477804f32c886cc7"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "79db58af15f3e08ea2fbca76b89b63712efb7a0d45b6197af4392276ec2de3b1",
+          "changed": [
+            "apps/demo/src/library/src/math/round.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34844,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/math/round.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "fe38ddf45880cc7eb645eef55e196466f1755006bc952cc42fef9ce4b29611cc",
+              "pre": "329e1058c73ac66c6033c92cd0bb223be8dbc4c4cffe9ed8405826dae095e78f",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 96555,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 83777,
+                "inputTokens": 95941,
+                "outputTokens": 614,
+                "status": "reported",
+                "tokenTotal": 96555
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7531
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t06",
+      "prompt": "55e298aa5aaa601a6e5e3ac1f6b17c18138d34b43e771d0023efa9562222bd75",
+      "provider": "codex",
+      "source": "native",
+      "starter": "329e1058c73ac66c6033c92cd0bb223be8dbc4c4cffe9ed8405826dae095e78f",
+      "tree": "7b52fdd54e554fb7d61cdf80477804f32c886cc7"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "31b30643867c0fe05e44d72572798db65dcc41f1e8a3beb4a436f2480be2ad70",
+          "changed": [
+            "apps/demo/src/library/src/function/after.ts",
+            "apps/demo/src/library/src/function/before.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 32641,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/function/after.ts",
+                "apps/demo/src/library/src/function/before.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "e42acc01dc306f20fb97fb9536eb6d9a3439fbf463cb77339a0b5b152c5b5011",
+              "pre": "4b52f812c8bdd016c28a35bfaf2cde8b60b29dd7ac3d92a7ff89655272df1081",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 115088,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 88805,
+                "inputTokens": 114673,
+                "outputTokens": 415,
+                "status": "reported",
+                "tokenTotal": 115088
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t07",
+      "prompt": "bc076b40a0e667baaf098bd77024b636bbbd9f4b84a16cdba531b6ef62ec95ef",
+      "provider": "codex",
+      "source": "native",
+      "starter": "4b52f812c8bdd016c28a35bfaf2cde8b60b29dd7ac3d92a7ff89655272df1081",
+      "tree": "ad448f2c0a6615e61089e1b051db73b4113efef3"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "b9b991b99abe88cfbcdcc09f990ad1d844bb8fc95d18e73e7836c13788abdade",
+          "changed": [
+            "apps/demo/src/library/src/function/after.ts",
+            "apps/demo/src/library/src/function/before.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 15907,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/function/after.ts",
+                "apps/demo/src/library/src/function/before.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "0e048dbe6358b456a925c417e52e116a932b3b060ddfac356a8df991c6db3916",
+              "pre": "4b52f812c8bdd016c28a35bfaf2cde8b60b29dd7ac3d92a7ff89655272df1081",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 51400,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 39808,
+                "inputTokens": 8904,
+                "outputTokens": 2688,
+                "status": "reported",
+                "tokenTotal": 51400
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7453
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t07",
+      "prompt": "bc076b40a0e667baaf098bd77024b636bbbd9f4b84a16cdba531b6ef62ec95ef",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "4b52f812c8bdd016c28a35bfaf2cde8b60b29dd7ac3d92a7ff89655272df1081",
+      "tree": "ad448f2c0a6615e61089e1b051db73b4113efef3"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "b787c170cb1256acf777362cf42633754a294cb797a05d0c92775b5e4addd2fb",
+          "changed": [
+            "apps/demo/src/library/src/predicate/isJSONValue.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 9438,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/predicate/isJSONValue.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "55677fca96626734af9079f944d42aeb38a5fc23e383dad53dcd439c64bd8561",
+              "pre": "1c21cac19c9581b4df68018c5d7adbb917540df00d1e4d24f99c92739936946b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 24410,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 15104,
+                "inputTokens": 8404,
+                "outputTokens": 902,
+                "status": "reported",
+                "tokenTotal": 24410
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7516
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t08",
+      "prompt": "406c6bf43446283a83660808926164ba25f4968297915b9b784aeecb88ee4a4c",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "1c21cac19c9581b4df68018c5d7adbb917540df00d1e4d24f99c92739936946b",
+      "tree": "b5a15fd5c7f8bd5936b10c1c239a30676de80e91"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "5f2c75babd388ce2467fe4fee7422dac9ae1ca6826555cbde40e8342e53ef7e6",
+          "changed": [
+            "apps/demo/src/library/src/predicate/isJSONValue.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 27500,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/predicate/isJSONValue.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "462f03d5cd8daf39920e08234fae4602701b3dbca6011f1c5848be9b0b201b54",
+              "pre": "1c21cac19c9581b4df68018c5d7adbb917540df00d1e4d24f99c92739936946b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 95205,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 83176,
+                "inputTokens": 94896,
+                "outputTokens": 309,
+                "status": "reported",
+                "tokenTotal": 95205
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7453
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t08",
+      "prompt": "406c6bf43446283a83660808926164ba25f4968297915b9b784aeecb88ee4a4c",
+      "provider": "codex",
+      "source": "native",
+      "starter": "1c21cac19c9581b4df68018c5d7adbb917540df00d1e4d24f99c92739936946b",
+      "tree": "b5a15fd5c7f8bd5936b10c1c239a30676de80e91"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "789ad9998a53bcdd3e53ea975f0c8c8f553a22b26fc084a9dcc5a689d88262b5",
+          "changed": [
+            "apps/demo/src/library/src/map/reduce.ts",
+            "apps/demo/src/library/src/set/reduce.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 32734,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/map/reduce.ts",
+                "apps/demo/src/library/src/set/reduce.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c26526fe4f14bd442fb07ddc1c7157ea794aa4ef0da9f595740c286a2989fc38",
+              "pre": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 97312,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 84526,
+                "inputTokens": 96915,
+                "outputTokens": 397,
+                "status": "reported",
+                "tokenTotal": 97312
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t09",
+      "prompt": "cb0d05bf6b82d4e8829d4535d988c3a9149e6f71d9cc79f37520c5698205a5a2",
+      "provider": "codex",
+      "source": "native",
+      "starter": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+      "tree": "2cf51122579793eed62c950f323e0ce48e0091d7"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "e2817b05dfc7c7f660871362d48cd95ba8b8ffe5776021239b78b2e20319dc10",
+          "changed": [
+            "apps/demo/src/library/src/map/reduce.ts",
+            "apps/demo/src/library/src/set/reduce.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 11578,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/map/reduce.ts",
+                "apps/demo/src/library/src/set/reduce.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c78d27aaef6895217c73e3173b687c1a6793b69994c1db1d2d654da765a4b61b",
+              "pre": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 24684,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 15232,
+                "inputTokens": 7914,
+                "outputTokens": 1538,
+                "status": "reported",
+                "tokenTotal": 24684
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7485
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t09",
+      "prompt": "cb0d05bf6b82d4e8829d4535d988c3a9149e6f71d9cc79f37520c5698205a5a2",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "50d7d82cf93a2c15858fe44691c58eadca1a30d446a2b4c967dfa04a3b48897b",
+      "tree": "2cf51122579793eed62c950f323e0ce48e0091d7"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "49006f60d72dddb3a01a1d28e9121a807aa812c17a0786641e4a0c934a19638e",
+          "changed": [
+            "apps/demo/src/library/src/object/clone.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 14468,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/object/clone.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "555969f71276beec4b867afad8153e437ecd3d22d0b8d141a0868f2cbdb31f23",
+              "pre": "cc3683ad52a3473e25f637d031ed5f1877b34ea0f552778e04dbada721847a0a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 34127,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 24192,
+                "inputTokens": 7761,
+                "outputTokens": 2174,
+                "status": "reported",
+                "tokenTotal": 34127
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7437
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t10",
+      "prompt": "7b189d53a702b722b8eb9abb820b0a32a1476f861b820f8efc037655c51d26e9",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "cc3683ad52a3473e25f637d031ed5f1877b34ea0f552778e04dbada721847a0a",
+      "tree": "92614bc021e9f900b73ab50c0a1ab42f485683aa"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "49006f60d72dddb3a01a1d28e9121a807aa812c17a0786641e4a0c934a19638e",
+          "changed": [
+            "apps/demo/src/library/src/object/clone.ts"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 27500,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/object/clone.ts"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "555969f71276beec4b867afad8153e437ecd3d22d0b8d141a0868f2cbdb31f23",
+              "pre": "cc3683ad52a3473e25f637d031ed5f1877b34ea0f552778e04dbada721847a0a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 95150,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 83077,
+                "inputTokens": 94802,
+                "outputTokens": 348,
+                "status": "reported",
+                "tokenTotal": 95150
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "t10",
+      "prompt": "7b189d53a702b722b8eb9abb820b0a32a1476f861b820f8efc037655c51d26e9",
+      "provider": "codex",
+      "source": "native",
+      "starter": "cc3683ad52a3473e25f637d031ed5f1877b34ea0f552778e04dbada721847a0a",
+      "tree": "92614bc021e9f900b73ab50c0a1ab42f485683aa"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "6cf73e58950f47b0a8c7dc880639514101540d4ae2d0887aa1121dee7e61d9a0",
+          "changed": [
+            "apps/demo/src/library/src/nice.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 33938,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/nice.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "b87c5713cac4aabcd64975718500422b657cb9863080247a4e9e28a5182a9cb2",
+              "pre": "d899bb3ac8dfdae3db216e1293ee2d8f6e22ece4104a6dc801779bbe15908872",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 98259,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 85142,
+                "inputTokens": 97834,
+                "outputTokens": 425,
+                "status": "reported",
+                "tokenTotal": 98259
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7390
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j01",
+      "prompt": "d98a7b9b5dc711eaa7c15288a09436aa0f4887b8a4e4574726395aa6e663eb47",
+      "provider": "codex",
+      "source": "native",
+      "starter": "d899bb3ac8dfdae3db216e1293ee2d8f6e22ece4104a6dc801779bbe15908872",
+      "tree": "bf2ecd4ae3afaeca67e6ad539046eae086e855f2"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "557471b5fdfab89dcf90c89a36b753c4a4eb304e97fd853dd1eab1af476b37e8",
+          "changed": [
+            "apps/demo/src/library/src/nice.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 79187,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/nice.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "25cd065c9c053f09c4459921959c1c0664218adc62484e21615bb2f550b47907",
+              "pre": "d899bb3ac8dfdae3db216e1293ee2d8f6e22ece4104a6dc801779bbe15908872",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 64871,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 23296,
+                "inputTokens": 20550,
+                "outputTokens": 21025,
+                "status": "reported",
+                "tokenTotal": 64871
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7359
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j01",
+      "prompt": "d98a7b9b5dc711eaa7c15288a09436aa0f4887b8a4e4574726395aa6e663eb47",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "d899bb3ac8dfdae3db216e1293ee2d8f6e22ece4104a6dc801779bbe15908872",
+      "tree": "bf2ecd4ae3afaeca67e6ad539046eae086e855f2"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "f49c6e66fddcdcc864e978758554484c650918380d2125c8d3b0e256ac351e72",
+          "changed": [
+            "apps/demo/src/library/src/quantile.js",
+            "apps/demo/src/library/src/quickselect.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 41062,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/quantile.js",
+                "apps/demo/src/library/src/quickselect.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3a65dfa5bf17c5d9bfffc7ef2fa95328ad875ab6fd71020ca3da9f9dacfa36c9",
+              "pre": "8a6896871a7979ce938aab1cb54c71ac2ec1e8a2c4244a990af5be9616294822",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 127192,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 101632,
+                "inputTokens": 14806,
+                "outputTokens": 10754,
+                "status": "reported",
+                "tokenTotal": 127192
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7454
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j02",
+      "prompt": "04c748dc6d59b0f4c69633e44f2609c60ced3c085a32798e0ccbafbe7e608356",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "8a6896871a7979ce938aab1cb54c71ac2ec1e8a2c4244a990af5be9616294822",
+      "tree": "88e6edc2066b7b770d1b327721dbbec8f3601040"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "e79c6af340db14a4d44871726c3d6778098a010a2f3413f2b263903dbadcdb81",
+          "changed": [
+            "apps/demo/src/library/src/quantile.js",
+            "apps/demo/src/library/src/quickselect.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 41672,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/quantile.js",
+                "apps/demo/src/library/src/quickselect.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "9340e87d0e42c9f8238ee93ab2b97d8b479aff070e97a8ad12ecdbb2651b89bc",
+              "pre": "8a6896871a7979ce938aab1cb54c71ac2ec1e8a2c4244a990af5be9616294822",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 99603,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 85510,
+                "inputTokens": 98906,
+                "outputTokens": 697,
+                "status": "reported",
+                "tokenTotal": 99603
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7484
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j02",
+      "prompt": "04c748dc6d59b0f4c69633e44f2609c60ced3c085a32798e0ccbafbe7e608356",
+      "provider": "codex",
+      "source": "native",
+      "starter": "8a6896871a7979ce938aab1cb54c71ac2ec1e8a2c4244a990af5be9616294822",
+      "tree": "88e6edc2066b7b770d1b327721dbbec8f3601040"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d7f6e890c55b665ad300788c4bb95729bc1a146f31021b5611df6519c73cf01b",
+          "changed": [
+            "apps/demo/src/library/src/bisector.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 33187,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/bisector.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "3b37965b76ac17a0e17bef1a31656c6424cb974c939482c23676cb4a26ba350e",
+              "pre": "25b2089316247b201cdb38ab88607f76594f5d77870372e841cd6fac9357216c",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 96596,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 83901,
+                "inputTokens": 96161,
+                "outputTokens": 435,
+                "status": "reported",
+                "tokenTotal": 96596
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7531
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j03",
+      "prompt": "33a9e37e7c45b7d6b7ca919593b41aab8592cdc6c9cd955ee1222e32856a445a",
+      "provider": "codex",
+      "source": "native",
+      "starter": "25b2089316247b201cdb38ab88607f76594f5d77870372e841cd6fac9357216c",
+      "tree": "d6238804fabb9535cdf1832d8e6eea4b270aecc3"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d83ae41379ed9183cbb83039e11963c98aadeac78ecf77ce6cdcb4de45db14cd",
+          "changed": [
+            "apps/demo/src/library/src/bisector.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 27562,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/bisector.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "1d0f27bee6590fe9ae15e447cb5951f8b78c4693ca0bf4bc5a55e9a2dda304a3",
+              "pre": "25b2089316247b201cdb38ab88607f76594f5d77870372e841cd6fac9357216c",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 76752,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 61952,
+                "inputTokens": 9994,
+                "outputTokens": 4806,
+                "status": "reported",
+                "tokenTotal": 76752
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7437
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j03",
+      "prompt": "33a9e37e7c45b7d6b7ca919593b41aab8592cdc6c9cd955ee1222e32856a445a",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "25b2089316247b201cdb38ab88607f76594f5d77870372e841cd6fac9357216c",
+      "tree": "d6238804fabb9535cdf1832d8e6eea4b270aecc3"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "2debad3019cd6d68c65253488ae44420032dab9adfe848fdf56eccc91dfa607a",
+          "changed": [
+            "apps/demo/src/library/src/bin.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 32344,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "cd0519e750c5d99b9e097d79f8572abce2a93bb141a214393666d09518973f72",
+              "pre": "13adb037b5edbfdb66b30210e28d4d21f97bc722d38b7ad77c18097c7ee7977a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 52622,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 34816,
+                "inputTokens": 10186,
+                "outputTokens": 7620,
+                "status": "reported",
+                "tokenTotal": 52622
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7484
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j04",
+      "prompt": "62b13f5273a47e5a5cf2997a8f5b64c498e4ef26a652de65a966cdbf28a44018",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "13adb037b5edbfdb66b30210e28d4d21f97bc722d38b7ad77c18097c7ee7977a",
+      "tree": "7e4aef083c21d27413c60d8ac387b70168ab0571"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "2debad3019cd6d68c65253488ae44420032dab9adfe848fdf56eccc91dfa607a",
+          "changed": [
+            "apps/demo/src/library/src/bin.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 36110,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "cd0519e750c5d99b9e097d79f8572abce2a93bb141a214393666d09518973f72",
+              "pre": "13adb037b5edbfdb66b30210e28d4d21f97bc722d38b7ad77c18097c7ee7977a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 122827,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 109556,
+                "inputTokens": 122409,
+                "outputTokens": 418,
+                "status": "reported",
+                "tokenTotal": 122827
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j04",
+      "prompt": "62b13f5273a47e5a5cf2997a8f5b64c498e4ef26a652de65a966cdbf28a44018",
+      "provider": "codex",
+      "source": "native",
+      "starter": "13adb037b5edbfdb66b30210e28d4d21f97bc722d38b7ad77c18097c7ee7977a",
+      "tree": "7e4aef083c21d27413c60d8ac387b70168ab0571"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "f46f4a5fc6d2e9e488da8a675e026f6548808e4e04f73a08446b3b0760ae3856",
+          "changed": [
+            "apps/demo/src/library/src/bin.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 33985,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "47614f390ec97f343490ae30cb212bb3147b708527ae26efb9688bfc4c63501f",
+              "pre": "e22d953b9a5a83567ddcc9a1f4b49e2afd6277ecb669e9f435c63be21856f1b0",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 97616,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 84771,
+                "inputTokens": 97293,
+                "outputTokens": 323,
+                "status": "reported",
+                "tokenTotal": 97616
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7390
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j05",
+      "prompt": "feeea663d6b6a60f5551231c4f5f3af575beace49d63474f8d2b9e2f7cf9f8ba",
+      "provider": "codex",
+      "source": "native",
+      "starter": "e22d953b9a5a83567ddcc9a1f4b49e2afd6277ecb669e9f435c63be21856f1b0",
+      "tree": "a09cfad0e4789cffed94cfd61ac184761ed5acf1"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "f46f4a5fc6d2e9e488da8a675e026f6548808e4e04f73a08446b3b0760ae3856",
+          "changed": [
+            "apps/demo/src/library/src/bin.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 21984,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/bin.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "47614f390ec97f343490ae30cb212bb3147b708527ae26efb9688bfc4c63501f",
+              "pre": "e22d953b9a5a83567ddcc9a1f4b49e2afd6277ecb669e9f435c63be21856f1b0",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 68662,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 54784,
+                "inputTokens": 10426,
+                "outputTokens": 3452,
+                "status": "reported",
+                "tokenTotal": 68662
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j05",
+      "prompt": "feeea663d6b6a60f5551231c4f5f3af575beace49d63474f8d2b9e2f7cf9f8ba",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "e22d953b9a5a83567ddcc9a1f4b49e2afd6277ecb669e9f435c63be21856f1b0",
+      "tree": "a09cfad0e4789cffed94cfd61ac184761ed5acf1"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "321415e9b224ccffba0af8a18adc43258c4be1d945f2b80568692c76ac89454c",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 43125,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c178208d331d5ff7e00b0de66d8699cdd395ffe2a4f38c89e486d7a92d6563a5",
+              "pre": "b2c2c6b91cfb688327ef979906e3b3f9e094d89bc4e194ecf14e437caaf8c24a",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 58715,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 37248,
+                "inputTokens": 11788,
+                "outputTokens": 9679,
+                "status": "reported",
+                "tokenTotal": 58715
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j06",
+      "prompt": "2028aa952c2fd2a7d82d95cdb6511e132f5537efdbe89ff0c4d3c367b204040b",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "b2c2c6b91cfb688327ef979906e3b3f9e094d89bc4e194ecf14e437caaf8c24a",
+      "tree": "4871af83b35196dc61a4e78fef32bd870dc82c7c"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "8381c76eaeabce815c063cc1980c5f328427a3ab0c2068e9e7b9ea8d5c870e75",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 38140,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "0dde922e46b56a9fdae373e804142d6e7acd647b96809d03fb280da98fe7d757",
+              "pre": "b2c2c6b91cfb688327ef979906e3b3f9e094d89bc4e194ecf14e437caaf8c24a",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 126418,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 111647,
+                "inputTokens": 125713,
+                "outputTokens": 705,
+                "status": "reported",
+                "tokenTotal": 126418
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7360
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j06",
+      "prompt": "2028aa952c2fd2a7d82d95cdb6511e132f5537efdbe89ff0c4d3c367b204040b",
+      "provider": "codex",
+      "source": "native",
+      "starter": "b2c2c6b91cfb688327ef979906e3b3f9e094d89bc4e194ecf14e437caaf8c24a",
+      "tree": "4871af83b35196dc61a4e78fef32bd870dc82c7c"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "b18a8eb5c7a173016927f06bac70921e3a68c3be1a895a2e8f3a05e55d30a75b",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 34750,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c0bd5872785e52c98cc1b7e56f31a7faa2a28fbe1ecc446cbb5de9f8e8e1a5cd",
+              "pre": "02b839e9933c4e663358e2bf13a2e48bc77e426666adadfb34e0272524edfb1b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 98165,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 72659,
+                "inputTokens": 97776,
+                "outputTokens": 389,
+                "status": "reported",
+                "tokenTotal": 98165
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j07",
+      "prompt": "3e275dad2d665f2d7efcadb87517229e4faec5960d8495712cffc65c475434b2",
+      "provider": "codex",
+      "source": "native",
+      "starter": "02b839e9933c4e663358e2bf13a2e48bc77e426666adadfb34e0272524edfb1b",
+      "tree": "64e325f44060be24530489392702e3908b1746f6"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "88b388856b256c0021f6e9058ff1a171d48d9bf865532e60136d77e3051fb387",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 41062,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "c3e41f14cbd14b92a0d9d1f8904a66dcfe93232338e0975d9ac9b83dd8b2c6b4",
+              "pre": "02b839e9933c4e663358e2bf13a2e48bc77e426666adadfb34e0272524edfb1b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 60701,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 41728,
+                "inputTokens": 10388,
+                "outputTokens": 8585,
+                "status": "reported",
+                "tokenTotal": 60701
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7375
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j07",
+      "prompt": "3e275dad2d665f2d7efcadb87517229e4faec5960d8495712cffc65c475434b2",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "02b839e9933c4e663358e2bf13a2e48bc77e426666adadfb34e0272524edfb1b",
+      "tree": "64e325f44060be24530489392702e3908b1746f6"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "e1288f2ddaa445df2b3b6e66f22dc0d85b2fe826667545a06d5f4b90b694a66b",
+          "changed": [
+            "apps/demo/src/library/src/formatTrim.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 19765,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/formatTrim.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "efc199fa761e8f9d5deb3adde282e2b357e2fb69d437a1747b31704258ee4500",
+              "pre": "5ed69561495645aa5026c6a2d5cb5857e52bcd2f2a2de9a6039fb0540a035951",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 40483,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 27008,
+                "inputTokens": 10028,
+                "outputTokens": 3447,
+                "status": "reported",
+                "tokenTotal": 40483
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7359
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j08",
+      "prompt": "dc1ce32d74215eda1d8caeec8318e81a06f649ddb0387cb08d9671e3b7b5bb2c",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "5ed69561495645aa5026c6a2d5cb5857e52bcd2f2a2de9a6039fb0540a035951",
+      "tree": "d0bd22dce53dec4cc7957850b9fc0143f57b105b"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "1c3788021e23cd9a9efddbe2a044cc779b0a2941d471e008818a1b666e912302",
+          "changed": [
+            "apps/demo/src/library/src/formatTrim.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 28921,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/formatTrim.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "02b839e9933c4e663358e2bf13a2e48bc77e426666adadfb34e0272524edfb1b",
+              "pre": "5ed69561495645aa5026c6a2d5cb5857e52bcd2f2a2de9a6039fb0540a035951",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 114468,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 88467,
+                "inputTokens": 114140,
+                "outputTokens": 328,
+                "status": "reported",
+                "tokenTotal": 114468
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7406
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j08",
+      "prompt": "dc1ce32d74215eda1d8caeec8318e81a06f649ddb0387cb08d9671e3b7b5bb2c",
+      "provider": "codex",
+      "source": "native",
+      "starter": "5ed69561495645aa5026c6a2d5cb5857e52bcd2f2a2de9a6039fb0540a035951",
+      "tree": "d0bd22dce53dec4cc7957850b9fc0143f57b105b"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "44c2f7019fabd84b58e6a952a064c5f323a5232fb14f9cd95f60e94c15d73594",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 36875,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "b1c42d4105ded762c7211860e271696ba7641970565efad182852611d58bed2b",
+              "pre": "b40e4a81ff7649c401921961b83b34fb1088e031e55b7448314d818c736e3985",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 126132,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 111487,
+                "inputTokens": 125563,
+                "outputTokens": 569,
+                "status": "reported",
+                "tokenTotal": 126132
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7422
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j09",
+      "prompt": "4303c226563eed99e9419ec17ecd4043945d173f2bed8a86ea0c07c16b4885f0",
+      "provider": "codex",
+      "source": "native",
+      "starter": "b40e4a81ff7649c401921961b83b34fb1088e031e55b7448314d818c736e3985",
+      "tree": "557bcb3f46519b56156d669af95e348df4e9f203"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "583e1d1cade52c51d9a599ab46c8a271e59d1ed96188358af47bd9346e6e6374",
+          "changed": [
+            "apps/demo/src/library/src/locale.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 37844,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/locale.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "aee596f96d6ca6f0528e838fa6558256bde9008732e76bdd53b3565548b329f7",
+              "pre": "b40e4a81ff7649c401921961b83b34fb1088e031e55b7448314d818c736e3985",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 52789,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 33920,
+                "inputTokens": 10064,
+                "outputTokens": 8805,
+                "status": "reported",
+                "tokenTotal": 52789
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7437
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j09",
+      "prompt": "4303c226563eed99e9419ec17ecd4043945d173f2bed8a86ea0c07c16b4885f0",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "b40e4a81ff7649c401921961b83b34fb1088e031e55b7448314d818c736e3985",
+      "tree": "557bcb3f46519b56156d669af95e348df4e9f203"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "d72a6536ca69e18b0934c6fffa98c76284c6c8e311c49ec6548366aab3189fe6",
+          "changed": [
+            "apps/demo/src/library/src/color.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 29828,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "claude_code",
+              "changes": [
+                "apps/demo/src/library/src/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "e1626561e34ebe16cd7b57d5de8ba85f53ed8a2a847803bf506f0923067137e2",
+              "pre": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+              "provider": "claude_code",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 91190,
+              "usage": {
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 70528,
+                "inputTokens": 14663,
+                "outputTokens": 5999,
+                "status": "reported",
+                "tokenTotal": 91190
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7407
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j10",
+      "prompt": "64906b78e8e1875304df2dae7c7cfdf899a9b8e8629750c034cc2ce2ace39f13",
+      "provider": "claude_code",
+      "source": "native",
+      "starter": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+      "tree": "cf97526d3a94f326de8b8476415bb398ed2933e9"
+    },
+    {
+      "attempts": [
+        {
+          "candidate": "e4a7c93b6fbdd553b3f9ad36ba657db75b6d888dda5ee9413a480cf0eff7fcea",
+          "changed": [
+            "apps/demo/src/library/src/color.js"
+          ],
+          "checks": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "dispatchMs": 47953,
+          "eligible": true,
+          "feedback": "",
+          "groupComplete": true,
+          "interventions": 0,
+          "passed": true,
+          "records": [
+            {
+              "adapter": "codex",
+              "changes": [
+                "apps/demo/src/library/src/color.js"
+              ],
+              "diff": true,
+              "error": null,
+              "number": 1,
+              "post": "a31a473f8b8f7f4adde537f7b592db5d52cb505dd4004b4e822c29124aa502b2",
+              "pre": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+              "provider": "codex",
+              "role": "frontend",
+              "round": 1,
+              "source": "native",
+              "state": "completed",
+              "tokens": 125742,
+              "usage": {
+                "cacheCreationInputTokens": null,
+                "cacheReadInputTokens": 110548,
+                "inputTokens": 124651,
+                "outputTokens": 1091,
+                "status": "reported",
+                "tokenTotal": 125742
+              }
+            }
+          ],
+          "round": 1,
+          "scope": true,
+          "validationMs": 7360
+        }
+      ],
+      "final": true,
+      "first": true,
+      "id": "j10",
+      "prompt": "64906b78e8e1875304df2dae7c7cfdf899a9b8e8629750c034cc2ce2ace39f13",
+      "provider": "codex",
+      "source": "native",
+      "starter": "f45d0e44b49a26d5bccff7dc640e96d820572d78861d96eaec3cd0684c2b443b",
+      "tree": "cf97526d3a94f326de8b8476415bb398ed2933e9"
+    }
+  ],
+  "source": "native",
+  "version": "coding-v4"
+}

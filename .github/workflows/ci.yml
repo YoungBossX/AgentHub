@@ -61,6 +61,10 @@ jobs:
           bash scripts/coding-eval.sh audit
           bash scripts/repo-eval.sh audit
           bash scripts/history-eval.sh audit
+          bash scripts/multilingual-eval.sh audit
+          bash scripts/compound-eval.sh audit
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_compound audit)
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_multilingual audit)
 
       - name: Check programming tasks and reference solutions offline
         run: bash scripts/coding-eval.sh qualify

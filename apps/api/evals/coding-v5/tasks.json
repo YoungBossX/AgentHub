@@ -1,0 +1,254 @@
+[
+  {
+    "id": "r01",
+    "repo": "array",
+    "title": "并列排名与缺值排序",
+    "symptom": "报表换用自定义比较器后缺测项挤到前面，重复成绩的名次也出现跳号错误。恢复并列项共享最早位置、不可比较项置后且不参与排名的约定。",
+    "hint": "检查比较器无法比较时的回退规则，以及排名更新使用的是严格还是非严格顺序。",
+    "faults": [
+      {
+        "path": "src/sort.js",
+        "clean": "(compare(b, b) === 0) - (compare(a, a) === 0)",
+        "broken": "(compare(a, a) === 0) - (compare(b, b) === 0)",
+        "n": 1
+      },
+      {
+        "path": "src/rank.js",
+        "clean": "undefined || c > 0",
+        "broken": "undefined || c >= 0",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r02",
+    "repo": "array",
+    "title": "稀疏样本的汇总偏差",
+    "symptom": "使用字段提取器统计带空值的观测记录时，均值和样本波动与先提取数值再统计的结果不一致。需要兼容一次性迭代器、有效零值与缺失值。",
+    "hint": "检查投影后是否排除了合法零值，以及中心矩的分母是否符合样本统计约定。",
+    "faults": [
+      {
+        "path": "src/mean.js",
+        "clean": "values)) != null &&",
+        "broken": "values)) &&",
+        "n": 1
+      },
+      {
+        "path": "src/variance.js",
+        "clean": "sum / (count - 1)",
+        "broken": "sum / count",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r03",
+    "repo": "array",
+    "title": "极值来源追踪",
+    "symptom": "对带有重复极值和缺测记录的事件流做双向极值定位时，部分接口返回较晚的记录。修复按字段和自定义顺序两条路径，保留原始位置和空集语义。",
+    "hint": "核对提取器分支和比较器分支各自如何处理相等的候选值。",
+    "faults": [
+      {
+        "path": "src/minIndex.js",
+        "clean": "values)) != null\n          && (min > value ||",
+        "broken": "values)) != null\n          && (min >= value ||",
+        "n": 1
+      },
+      {
+        "path": "src/greatestIndex.js",
+        "clean": "compare(value, maxValue) > 0",
+        "broken": "compare(value, maxValue) >= 0",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r04",
+    "repo": "array",
+    "title": "反向坐标和小数桶边界",
+    "symptom": "小数范围倒序显示时末端刻度异常，同一批观测值在恰好位于分界点时还可能落入前一个桶。修复顺序和浮点边界，不改变显式分界与整数规则。",
+    "hint": "注意递减序列的起始位置，以及负步长编码下乘法舍入后如何判断右侧边界。",
+    "faults": [
+      {
+        "path": "src/ticks.js",
+        "clean": "(i2 - i) / -inc",
+        "broken": "(i2 - i - 1) / -inc",
+        "n": 1
+      },
+      {
+        "path": "src/bin.js",
+        "clean": "j + (tz[j] <= x)",
+        "broken": "j + (tz[j] < x)",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r05",
+    "repo": "format",
+    "title": "本地化分组与补位",
+    "symptom": "报表使用非均匀分组规则时重复段的位置不对，带货币后缀或小数的零填充输出也会超出原宽度。请恢复这两类格式，同时保持前后缀与负号顺序。",
+    "hint": "核对分组序列何时循环，以及分组可用宽度是否扣除了已生成的后缀。",
+    "faults": [
+      {
+        "path": "src/formatGroup.js",
+        "clean": "(j + 1) % grouping.length",
+        "broken": "Math.min(j + 1, grouping.length - 1)",
+        "n": 1
+      },
+      {
+        "path": "src/locale.js",
+        "clean": "width - valueSuffix.length",
+        "broken": "width",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r06",
+    "repo": "format",
+    "title": "动态单位与精度联动",
+    "symptom": "亚单位读数的建议精度有时偏大。复用同一格式器先显示带单位的非零值，再显示零值时，单位还会串到下一条记录。恢复跨量级与连续调用语义。",
+    "hint": "区别向零取整与向下取整，核对本轮没有十进制有效位时是否还有上轮的前缀状态。",
+    "faults": [
+      {
+        "path": "src/precisionPrefix.js",
+        "clean": "Math.floor(exponent(value) / 3)",
+        "broken": "Math.trunc(exponent(value) / 3)",
+        "n": 1
+      },
+      {
+        "path": "src/formatPrefixAuto.js",
+        "clean": "return prefixExponent = undefined, x.toPrecision(p)",
+        "broken": "return x.toPrecision(p)",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r07",
+    "repo": "format",
+    "title": "十进制边界的有效位",
+    "symptom": "在接近十的整数幂时，自动建议的有效位过多。小数转换成非科学计数法的有效位或百分比文本时，小数点的位置有时也不正确。要求与既有舍入和符号行为兼容。",
+    "hint": "留意上界是否包含最后一个步长，检查负指数对应的小数前导零数量。",
+    "faults": [
+      {
+        "path": "src/precisionRound.js",
+        "clean": "Math.abs(max) - step",
+        "broken": "Math.abs(max)",
+        "n": 1
+      },
+      {
+        "path": "src/formatRounded.js",
+        "clean": "new Array(-exponent)",
+        "broken": "new Array(1 - exponent)",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r08",
+    "repo": "format",
+    "title": "格式串序列化和复用",
+    "symptom": "将格式模板解析、保存后再恢复，显式零精度有时丢失。另一类使用通用数字别名的模板在非英语环境没有应用分组。恢复两条路径的语义。",
+    "hint": "区分缺省精度和数值零，并检查别名展开是否保留了隐含的分组选项。",
+    "faults": [
+      {
+        "path": "src/formatSpecifier.js",
+        "clean": "this.precision === undefined ? \"\"",
+        "broken": "!this.precision ? \"\"",
+        "n": 1
+      },
+      {
+        "path": "src/locale.js",
+        "clean": "comma = true, type = \"g\"",
+        "broken": "type = \"g\"",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r09",
+    "repo": "color",
+    "title": "透明度跨色彩空间传递",
+    "symptom": "带透明度的颜色在两种感知色彩空间之间转换或复制后出现不透明背景。恢复通道与透明度的独立传递，特别是显式零透明度和多次往返。",
+    "hint": "核对已有颜色对象的快速复制路径和从 RGB 构造另一种颜色对象的路径。",
+    "faults": [
+      {
+        "path": "src/lab.js",
+        "clean": "new Lab(o.l, o.a, o.b, o.opacity)",
+        "broken": "new Lab(o.l, o.a, o.b, o.opacity || 1)",
+        "n": 1
+      },
+      {
+        "path": "src/cubehelix.js",
+        "clean": "s, l, o.opacity);",
+        "broken": "s, l, 1);",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r10",
+    "repo": "color",
+    "title": "中性色和不可定义通道",
+    "symptom": "灰阶和亮度端点经不同色彩空间转换后，多出了可插值的色相或色度，影响渐变过渡。恢复未定义通道与数值零的区别，不改变普通彩色输入。",
+    "hint": "检查黑白两端是否与中间灰阶共用相同的色度规则，并核对无饱和度时色相应如何表示。",
+    "faults": [
+      {
+        "path": "src/lab.js",
+        "clean": "0 < o.l && o.l < 100 ? 0 : NaN",
+        "broken": "0",
+        "n": 1
+      },
+      {
+        "path": "src/color.js",
+        "clean": "else if (s <= 0) h = NaN",
+        "broken": "else if (s <= 0) h = 0",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r11",
+    "repo": "color",
+    "title": "负角度的环绕与反算",
+    "symptom": "调色板使用负角度和跨周期的角度时，同色相渲染结果不一致。从颜色反算的角度有时落在约定区间外。确保周期等价，并保留无色相的情况。",
+    "hint": "区分余数和正模，核对反向转换的负角度如何映射回完整圆周。",
+    "faults": [
+      {
+        "path": "src/color.js",
+        "clean": "this.h % 360 + (this.h < 0) * 360",
+        "broken": "this.h % 360",
+        "n": 1
+      },
+      {
+        "path": "src/cubehelix.js",
+        "clean": "h < 0 ? h + 360 : h",
+        "broken": "h",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "r12",
+    "repo": "color",
+    "title": "亮度调整和逆变换",
+    "symptom": "调色时显式零步长没有保持原样，另一条渐暗路径使用分数或多步操作后无法用对应增亮操作还原。请保持不同色彩空间各自的亮度规则和透明度。",
+    "hint": "区分缺省步数与零，注意加性亮度与乘性亮度调节的差异。",
+    "faults": [
+      {
+        "path": "src/lab.js",
+        "clean": "this.l + K * (k == null ? 1 : k)",
+        "broken": "this.l + K * (k || 1)",
+        "n": 2
+      },
+      {
+        "path": "src/cubehelix.js",
+        "clean": "Math.pow(darker, k)",
+        "broken": "darker * k",
+        "n": 1
+      }
+    ]
+  }
+]

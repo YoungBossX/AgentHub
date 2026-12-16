@@ -2,6 +2,21 @@
 
 `agent-v1` 管理 340 条用例。开发与 CI 使用 310 条离线回归，另外 30 条保留题只在主动选择时评分。真实模型交付单独核验，不计入两个集合。[本轮验收记录](../openspec/changes/agenthub-agent-eval/verification.md)
 
+## 仓库级复合故障评测
+
+[coding-v5](../openspec/changes/agenthub-coding-v5/protocol.md)使用 d3-array、d3-format 和 d3-color 的仓库快照，提供 [12 道双故障题](../openspec/changes/agenthub-coding-v5/catalog.md)。每题检查 16 项目标行为和 48 项相邻行为，最多进行三轮累计修复。故障为人工注入，受控演练单独记账。
+
+- `bash scripts/compound-eval.sh audit` 复算离线归档，`bash scripts/compound-eval.sh qualify` 重新运行浏览器对照。
+- `bash scripts/compound-eval.sh export r06 /external/case` 导出独立目录，修改实现后用 `bash scripts/compound-eval.sh score r06 /external/case` 判分。只把导出的题目目录交给受测者。
+- [验收记录](../openspec/changes/agenthub-coding-v5/verification.md)区分题目、检查、受控交付与真实模型调用。
+- [真实配对](../openspec/changes/agenthub-coding-v5/paired/results.md)分别统计首轮交付、新增回归、修复与未判分的任务。在 apps/api 用项目虚拟环境执行 `python -m benchmarks.verify_compound audit` 可复算[配对归档](../openspec/changes/agenthub-coding-v5/paired/summary.json)，原始数据重放方法见[协议](../openspec/changes/agenthub-coding-v5/paired-protocol.md)。
+
+## 多语言历史缺陷评测
+
+[coding-v4](../openspec/changes/agenthub-coding-v4/protocol.md) 新增 [30 道公开历史题](../openspec/changes/agenthub-coding-v4/catalog.md)，Python、TypeScript、JavaScript 各 10 题。每题有 6 项独立行为检查，包含 4 道跨文件修复。用 `bash scripts/multilingual-eval.sh audit` 验证冻结材料，用 `bash scripts/multilingual-eval.sh qualify` 重放父版本和上游修复。前者只读校验，后者会在本地执行经核对的版本。两者都不联系模型。上游校准、模拟修复与模型得分分别记录，见[题库校准](../openspec/changes/agenthub-coding-v4/verification.md)。
+
+coding-v4 的[双 CLI 评测](../openspec/changes/agenthub-coding-v4/paired-protocol.md)对 30 题分别派发一次 Codex 和 Claude Code。查看[逐题成绩](../openspec/changes/agenthub-coding-v4/paired/results.md)和[分组数据](../openspec/changes/agenthub-coding-v4/paired/summary.json)。在 apps/api 使用项目虚拟环境执行 `python -m benchmarks.verify_multilingual audit` 可复算归档分数。使用原始工作区重放每轮候选还需本机已有的 Python 镜像和浏览器。两种复核均不消耗模型额度。
+
 ## 开源历史缺陷评测
 
 [coding-v3](../openspec/changes/agenthub-coding-v3/protocol.md)从 3 个上游仓库提取 4 个历史缺陷的源码切片。只给现象和可修改目录，记录首轮定位、行为通过、两次受限修复及每轮用量。每题 12 项检查，先验证父版本可以复现、上游修复全部通过。文件命中只作诊断。
