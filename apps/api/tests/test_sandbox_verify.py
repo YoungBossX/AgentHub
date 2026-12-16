@@ -9,7 +9,8 @@ from app.validation_policy import platform_root
 
 def test_forced_qualification_without_environment_fails_instead_of_skipping(tmp_path):
     report = tmp_path / "forced-results.xml"
-    env = dict(os.environ)
+    summary = tmp_path / "outer-summary.md"
+    env = dict(os.environ, AGENTHUB_EVAL_CI="1", GITHUB_STEP_SUMMARY=str(summary))
     for name in ("FRONTEND_IMAGE_ID", "BACKEND_IMAGE_ID", "DOCKER_CONTEXT"):
         env.pop("AGENTHUB_VALIDATION_" + name, None)
     env["AGENTHUB_VALIDATION_DOCKER_CONTEXT"] = ""
@@ -17,6 +18,7 @@ def test_forced_qualification_without_environment_fails_instead_of_skipping(tmp_
                              "--junitxml", str(report)], cwd=platform_root(), env=env, capture_output=True, timeout=60,
                             shell=False)
     assert result.returncode != 0
+    assert not summary.exists()
     assert report.is_file(), result.stdout.decode(errors="replace") + result.stderr.decode(errors="replace")
     cases = ET.parse(report).findall(".//testcase")
     assert cases and not any(c.find("skipped") is not None for c in cases)
