@@ -20,7 +20,9 @@ AgentHub 是运行在本机的单用户编程工作台，支持 Web 和 Windows 
 | --- | --- |
 | [**38/38 项首轮通过**](https://youngbossx.github.io/AgentHub/#evidence) | 一道联系人保存联调题，Claude Code 和 Codex 分别实现后端与前端，联合验收覆盖接口、桌面和窄屏交互。 |
 | [**节省 16.88% 时间**](https://youngbossx.github.io/AgentHub/#engineering) | 六个双文件需求，按任务选择协作方式，相比固定双助手串行，合计 Token 用量也减少了 **16.96%**。 |
-| [**135/135 项最终通过**](https://youngbossx.github.io/AgentHub/#evaluation) | 两道数字格式化修复题，Claude Code 根据独立检查反馈连续改进，第三轮通过全部受测行为。 |
+| [**60/60 组累计通过**](https://youngbossx.github.io/AgentHub/#evaluation) | **多语言历史缺陷** · 6 个开源仓库、30 道题。Codex 和 Claude Code 分别作答，含复测，每组通过原有 6 项检查。 |
+| [**24/24 组累计通过**](https://youngbossx.github.io/AgentHub/#evaluation) | **仓库级双故障** · 3 个 D3 项目、12 道题。两个 CLI 分别作答，含复测，每组通过原有 64 项检查。 |
+| [**135/135 项最终通过**](https://youngbossx.github.io/AgentHub/#repair) | **三轮自动修复** · Claude Code 在两道数字格式化题上逐轮改进，第三轮通过全部 128 项原检查和 7 项追加边界检查。 |
 
 ## 执行链路
 
@@ -94,7 +96,13 @@ Next.js · TypeScript · FastAPI · SQLModel · SQLite · Git Worktree · SSE ·
 
 ## 评测与回归
 
-每一轮都在独立环境中运行相同的检查，既验证本轮改动，也核对原有行为。下面是 Claude Code 在两道精选修复题上的三轮实测。
+**累计通过如何统计？** 每道题与每个 CLI 的组合只计一次。首轮或后续复测中，只要有一份模型交付通过该题全部原检查，就计为通过。人工补丁不计入，追加的兼容性检查单独报告。
+
+[多语言题首轮记录](openspec/changes/agenthub-coding-v4/paired/results.md) · [双故障题首轮记录](openspec/changes/agenthub-coding-v5/paired/results.md) · [复测与兼容性检查](docs/evaluation-report.md#独立复测)
+
+### 两道修复题，第三轮通过全部 135 项检查
+
+Claude Code 在上轮补丁上继续修改。每轮用同一组独立检查验证本轮改动和原有行为，表中数字按检查项统计。
 
 | 任务 | 原题 | 加入问题类别 | 加入具体行为差异 |
 |---|---:|---:|---:|

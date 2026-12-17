@@ -108,8 +108,15 @@ h3{font-size:22px;line-height:1.5}
 .compare b{display:block;font-size:clamp(31px,3vw,48px);letter-spacing:-1px;color:var(--accent);line-height:1.4}
 .compare span{color:var(--sub);font-size:14px}
 .research{display:grid;grid-template-columns:repeat(3,1fr);gap:42px}
-.research article{border-top:2px solid var(--line);padding:22px 0 16px}
-.research strong{display:block;font-size:40px;letter-spacing:-1.2px;line-height:1.5;font-variant-numeric:tabular-nums}
+.research article{border-top:2px solid var(--line);padding:22px 0 16px;display:flex;flex-direction:column;align-items:flex-start}
+.research article .link{margin-top:auto;padding-top:12px}
+.research strong{display:block;font-size:40px;letter-spacing:-1.2px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--accent)}
+.research .score{border-color:var(--teal)}
+.score strong{color:var(--teal)}
+.study-note{color:var(--sub);font-size:14px;margin:6px 0 42px}
+#repair{font-size:clamp(24px,2.5vw,34px);letter-spacing:-.03em;text-wrap:balance}
+#repair+.lead{margin:10px 0 22px}
+#evaluation h2 span{display:inline-block}
 .research h3{font-size:18px;margin:5px 0 11px}
 .research p{font-size:15px;color:var(--sub)}
 .end{color:white;background:radial-gradient(ellipse at 8% 125%,#253e92,transparent 58%),var(--head)}
@@ -268,7 +275,7 @@ dialog button{font-size:21px;min-width:40px}
     <div class="highlights" aria-label="实测亮点">
       <a href="#evidence"><b>38<span>/38</span></b><span>前后端联调案例<em>首轮检查通过</em></span></a>
       <a href="#engineering"><b>−16.88%</b><span>六题总耗时<em>对比双助手串行</em></span></a>
-      <a href="#evaluation"><b>135<span>/135</span></b><span>两道修复题<em>第三轮检查通过</em></span></a>
+      <a href="#repair"><b>135<span>/135</span></b><span>两道修复题<em>第三轮检查通过</em></span></a>
     </div>
   </div>
 </section>
@@ -352,8 +359,31 @@ dialog button{font-size:21px;min-width:40px}
 <section class="content soft" id="evaluation">
   <div class="wrap">
     <div class="overline"><b>04</b> 编程评测与日常回归</div>
-    <h2>从 123 项到 135 项，逐轮验证修复效果</h2>
-    <p class="lead">选取两道数字格式化题，让 Claude Code 在上一轮补丁上继续改进。每轮每题调用一次，独立运行同一组检查。切换轮次，查看每轮修改与验收结果。</p>
+    <h2>42 道编程题，<span>两种 CLI 同题验证</span></h2>
+    <p class="lead">Codex 和 Claude Code 各自完成同一批题目。计入后续复测，84 组任务均有模型补丁通过了对应题目的全部原始检查。</p>
+    <div class="research" id="modules">
+      <article class="score">
+        <strong>60 / 60</strong>
+        <h3>多语言历史缺陷 · 累计通过</h3>
+        <p>6 个开源仓库，Python、TypeScript 和 JavaScript 各 10 题。每组验证 6 项行为。</p>
+        <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v4/paired/results.md">查看 30 题首轮记录 ↗</a>
+      </article>
+      <article class="score">
+        <strong>24 / 24</strong>
+        <h3>仓库级双故障 · 累计通过</h3>
+        <p>3 个 D3 项目共 12 题，每题注入两处故障。每组验证 16 项目标行为和 48 项相邻行为。</p>
+        <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">查看 12 题首轮记录 ↗</a>
+      </article>
+      <article>
+        <strong>310 + 30</strong>
+        <h3>离线回归与保留题</h3>
+        <p>310 条日常回归覆盖路由、写入、协作和恢复。另设 30 条保留题独立评分。</p>
+        <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">查看评测方法 ↗</a>
+      </article>
+    </div>
+    <p class="study-note">每道题与每个 CLI 的组合只计一次。人工补丁不计入，追加的兼容性检查单独报告。 <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md#独立复测">查看复测与兼容性结果 ↗</a></p>
+    <h3 id="repair">两道修复题，第三轮通过全部 135 项检查</h3>
+    <p class="lead">Claude Code 在上轮补丁上继续改进。每轮每题调用一次，独立验证 128 项原检查和 7 项精度边界检查。切换轮次，查看每轮修改与验收结果。</p>
     <div class="rounds">
       <div class="switch" role="group" aria-label="选择修复轮次">
         <button aria-pressed="false">第一轮 · 原题</button>
@@ -375,11 +405,6 @@ dialog button{font-size:21px;min-width:40px}
         </div>
       </div>
       <a href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md#claude-code-第三轮自动修复">查看三轮修复记录与评测方法 ↗</a>
-    </div>
-    <div class="research" id="modules">
-      <article><strong>59 / 60</strong><h3>多语言历史题首轮通过</h3><p>覆盖六个开源仓库。Python、TypeScript 和 JavaScript 各十题，两个 CLI 分别独立作答。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v4/paired/results.md">查看历史题结果 ↗</a></article>
-      <article><strong>21 / 24</strong><h3>仓库级双故障首轮通过</h3><p>三个 D3 项目共十二题，两个 CLI 同题对照。每份补丁检查 16 项目标行为和 48 项相邻行为。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">查看仓库级结果 ↗</a></article>
-      <article><strong>310 + 30</strong><h3>离线回归与保留题</h3><p>310 条日常回归覆盖路由、写入、协作和恢复。另设 30 条保留题独立评分。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">查看评测方法 ↗</a></article>
     </div>
     <div class="refs"><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md">阅读五版评测报告 ↗</a><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-workflow-evaluation/paired-results.md">查看四种协作模式对照 ↗</a></div>
   </div>
