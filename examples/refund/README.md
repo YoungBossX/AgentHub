@@ -32,11 +32,22 @@ macOS 或 Linux 使用 `.venv/bin/python examples/refund/serve.py`。打开 <htt
 
 - [接口测试](test_refund.py)让六个并发请求争用同一订单，检查只有一笔申请成功。再并发重放相同的审核请求，检查只扣一次。覆盖非法金额、越权、旧版本、驳回重提和全额退款。
 - [浏览器测试](smoke.mjs)操作桌面和窄屏页面，验证两端冲突、刷新和历史记录。[服务端](api.py)在同一把锁内校验请求编号、版本、待审状态和金额。相同编号且内容相同的请求返回最新订单，复用编号修改内容会被拒绝。
-- [AgentHub 分支恢复测试](../../apps/api/tests/test_parallel_bot_groups.py)将 [amount.ts](src/amount.ts) 和 [actions.ts](src/actions.ts) 作为预设补丁送入临时内置 Demo 工作树。CLI 输出由测试模拟。调度器和 Git 实际执行，首次缺少角色模块时不修改会话，重试后验证集成提交和两个文件的内容。另一个独立测试让两个分支修改同一行，验证冲突阻断合并。联合检查面向内置 Demo，退款行为由上面两组测试负责。
+- [回放页面测试](replay.mjs)在桌面和窄屏打开本机主页，检查两种场景的入口、键盘切换、步骤状态和测试记录。
 
-在已配置 AgentHub 测试环境中，可单独运行分支恢复和冲突测试。
+## 复现协作回放
+
+[分支恢复测试](../../apps/api/tests/test_parallel_bot_groups.py)把 [amount.ts](src/amount.ts) 和 [actions.ts](src/actions.ts) 作为预设补丁送入临时内置 Demo 工作树。两条分支并行启动，CLI 输出由测试模拟。下面两个场景独立运行，使用各自的临时仓库。
+
+| 场景 | 故障注入 | 验收条件 |
+| --- | --- | --- |
+| [合并冲突](https://youngbossx.github.io/AgentHub/#replay) | 角色分支也新增 `amount.ts`，将解析函数改名为 `parseRefundCents`。 | 两个任务均完成，Git 报告文件冲突。带过期冲突编号或重复提交的返工请求被拒绝，当前请求只让角色分支重新交付 `actions.ts`。 |
+| [缺少补丁](https://youngbossx.github.io/AgentHub/?case=retry#replay) | 角色分支首次退出时未修改任何文件。 | 该任务以 `TASK_RUN_NO_CHANGES` 失败，在新工作树重试一次。金额分支不重复执行。 |
+
+两种情况下，受阻前后的会话提交相同，工作树干净。恢复后，测试核对集成提交、联合检查和两个文件的完整内容。再用 Git 统计最终差异，与[主页](../../index.html)内的 `refund-facts` 对照。页面只列出可复现的字段，不发布临时路径、执行标识或原始日志。联合检查面向内置 Demo，退款业务行为由上面的接口和浏览器测试验证。
+
+从仓库根目录运行以下命令，单独复现这两条路径。
 
 ```powershell
 Set-Location apps/api
-..\..\.venv\Scripts\python.exe -m pytest -q tests/test_parallel_bot_groups.py -k "refund_module_recovery or blocked_join_never_promotes"
+..\..\.venv\Scripts\python.exe -m pytest -q tests/test_parallel_bot_groups.py -k refund_module_recovery
 ```

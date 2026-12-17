@@ -11,6 +11,20 @@
 <meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。看一次真实的前后端联合交付。">
 <meta property="og:image" content="https://youngbossx.github.io/AgentHub/assets/showcase/desk.png">
 <meta property="og:url" content="https://youngbossx.github.io/AgentHub/">
+<script type="application/json" id="refund-facts">
+{
+  "retry": {
+    "worktrees": 2, "initial": ["completed", "failed"], "error": "TASK_RUN_NO_CHANGES",
+    "conflicts": [], "unchanged": true, "attempts": [1, 2],
+    "checks": ["check", "build", "test"], "added": {"amount.ts": 9, "actions.ts": 6}
+  },
+  "conflict": {
+    "worktrees": 2, "initial": ["completed", "completed"], "error": null,
+    "conflicts": ["amount.ts"], "unchanged": true, "attempts": [1, 2],
+    "checks": ["check", "build", "test"], "added": {"amount.ts": 9, "actions.ts": 6}
+  }
+}
+</script>
 <script>
 try { document.documentElement.dataset.theme=localStorage.getItem("agenthub-theme") || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light") } catch {}
 </script>
@@ -227,16 +241,51 @@ dialog button{font-size:21px;min-width:40px}
 .refund-view h3{font-size:24px;margin-bottom:10px}
 .refund-view p,.replay p{color:var(--sub)}
 .refund-view .link{display:inline-block;margin-top:20px}
-.replay{display:grid;grid-template-columns:1fr 1.5fr;gap:5%;align-items:center;margin-top:36px;padding:28px;background:var(--bg);border:1px solid var(--line);border-radius:16px;font-size:15px}
-.replay h3{font-size:19px;margin-bottom:6px}
-.lanes{display:grid;grid-template-columns:1fr auto 1.15fr auto 1fr;align-items:center;text-align:center;gap:8px;font-size:14px}
-.lanes div{background:var(--faint);padding:12px 4px;border-radius:10px}
-.lanes small{display:block;color:var(--sub);font-size:13px}
-.lanes b{color:var(--teal)}
-.lanes i{color:var(--accent);font-style:normal;font-size:20px}
-.lanes .join{grid-row:1/3;grid-column:5;background:var(--wash);color:var(--accent);font-weight:650}
+#replay{margin-top:64px;scroll-margin-top:28px}
+#replay h3{font-size:clamp(24px,2.4vw,36px);line-height:1.35;letter-spacing:-.035em;text-wrap:balance}
+#replay .lead{margin:10px 0 24px;font-size:16px}
+.replay{background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 45px -34px #101e5340}
+.replay-head,.replay-body,.replay-foot,.node div,.progress{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.replay-head,.replay-foot{padding:16px 28px;flex-wrap:wrap}
+.replay-head{border-bottom:1px solid var(--line)}
+.replay-head .switch{padding:4px;background:var(--faint);border-radius:10px}
+.replay-head .switch button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.progress{gap:20px}
+.progress button{color:var(--sub);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;padding:6px 0}
+.progress b{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:25px;height:25px;font:600 13px var(--mono)}
+.progress button[aria-pressed=true]{color:var(--accent)}
+.progress button[aria-pressed=true] b{background:var(--wash);border-color:currentColor}
+.replay-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch;gap:0}
+.map{display:grid;grid-template-columns:55% 13% 32%;align-items:center;padding:36px 6%;background:radial-gradient(#a5b7ff24 1px,transparent 1px) 0 0/16px 16px,linear-gradient(125deg,#0e1731,#192855);color:#eff4ff}
+.branches{display:grid;gap:24px}
+.node{padding:16px 18px;border:1px solid #405585;border-radius:12px;background:#17264b;box-shadow:0 5px 10px #06102e33}
+.node b{font-size:16px}
+.node small,.node code{color:#bfcbeb;display:block;font-size:13px;margin-top:5px}
+.node code,.outcome code{font-family:var(--mono);overflow-wrap:anywhere}
+.node em{font-size:13px;font-weight:600;font-style:normal;color:#b6c8ff}
+.node[data-tone=ok] em{color:#73f0c9}
+.node[data-tone=stop]{border-color:#edb675}
+.node[data-tone=stop] em{color:#ffcb8c}
+.node.session{text-align:center;padding:16px 4px}
+.session em{display:block;margin-bottom:5px}
+.map svg{width:100%;height:50%;color:#829bdf;overflow:visible}
+.outcome{padding:30px;display:flex;flex-direction:column;justify-content:center}
+.outcome h4{font-size:21px;margin:8px 0;line-height:1.5}
+.outcome p{font-size:15px}
+.outcome code{font-size:13px;color:var(--accent)}
+.outcome .advance{align-self:flex-start;color:var(--accent);font-weight:600;margin-top:18px;padding:8px 16px;border-radius:8px;background:var(--wash)}
+.advance:hover,.progress button:hover{text-decoration:underline;text-underline-offset:4px}
+.replay-foot{border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+.replay-foot summary{cursor:pointer;color:var(--accent);font-weight:600}
+.replay-foot details[open]{width:100%}
+.replay-foot pre{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;background:var(--faint);border-radius:8px}
+.replay-foot a+a{margin-left:16px}
 @media(max-width:950px){
- .refund-view,.replay{grid-template-columns:1fr;gap:22px}
+ .refund-view{grid-template-columns:1fr;gap:22px}
+ .replay-body{grid-template-columns:1fr}
+ .replay-head,.replay-foot{padding:16px 20px}
+ .map{padding:24px 8%;grid-template-columns:52% 14% 34%}
+ .outcome{padding:22px}
  .refund-view figure{grid-row:2}
  .refund-view .switch{margin-bottom:12px}
  .refund-view .link{margin-top:10px}
@@ -245,10 +294,20 @@ dialog button{font-size:21px;min-width:40px}
 @media(max-width:600px){
  .refund-view .shot{max-width:350px}
  .refund-view h3{font-size:21px}
- .replay{padding:16px}
- .lanes{grid-template-columns:1fr auto 1fr;gap:5px}
- .lanes .join{grid-column:1/-1;grid-row:3}
- .lanes i:nth-child(4),.lanes i:last-child{display:none}
+ .replay-head,.replay-foot{padding:14px}
+ .replay-head .switch,.progress{width:100%;gap:4px}
+ .replay-head .switch button{flex:1;padding:8px 2px}
+ .progress button{font-size:13px;gap:4px}
+ .progress b{width:20px;height:20px;font-size:11px}
+ .map{padding:18px 12px;grid-template-columns:56% 9% 35%}
+ .branches{gap:14px}
+ .node{padding:10px}
+ .node div{flex-wrap:wrap;gap:0 4px}
+ .node b{font-size:14px}
+ .node code,.node em,.node small{font-size:12px}
+ .outcome{padding:18px}
+ .outcome h4{font-size:18px}
+ .replay-foot pre{padding:10px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -284,7 +343,7 @@ dialog button{font-size:21px;min-width:40px}
       <div class="tag"><i></i>本地多 Agent 编程工作台</div>
       <h1>分头写代码，<span>一起验收。</span></h1>
       <p>让 Codex 和 Claude Code 在独立工作树中开发。<br>失败的分支单独重试，合并前一起检查。</p>
-      <div class="actions"><a class="btn primary" href="#refund">看退款案例 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
+      <div class="actions"><a class="btn primary" href="#replay">看协作回放 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
     </div>
     <figure id="parallel" class="stage" data-gallery>
       <div class="tools">
@@ -337,18 +396,55 @@ dialog button{font-size:21px;min-width:40px}
         <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/refund">在本机操作这笔退款 ↗</a>
       </div>
     </div>
-    <div class="replay">
-      <div>
-        <h3>AgentHub 如何处理分支失败？</h3>
-        <p>离线测试把示例的两个前端模块交给独立工作树。模拟 CLI 首次漏交权限模块，调度器保留金额补丁，重试时只运行失败分支。</p>
+    <div id="replay">
+      <div class="overline">协作回放 · 退款前端模块</div>
+      <h3>两个助手都完成了，<wbr>为什么还不能合并？</h3>
+      <p class="lead">切换两种故障，逐步查看 AgentHub 如何保护会话里的代码。回放来自隔离测试，模拟 CLI 输出和补丁，实际执行调度、Git 合并和联合检查。</p>
+      <div class="replay">
+        <div class="replay-head">
+          <div class="switch" role="group" aria-label="选择回放场景">
+            <button aria-pressed="true" data-case="conflict">合并冲突</button>
+            <button aria-pressed="false" data-case="retry">缺少补丁</button>
+          </div>
+          <div class="progress" role="group" aria-label="选择协作步骤">
+            <button aria-pressed="false"><b>1</b>并行开发</button>
+            <button aria-pressed="true"><b>2</b>交付受阻</button>
+            <button aria-pressed="false"><b>3</b>恢复合并</button>
+          </div>
+        </div>
+        <div class="replay-body">
+          <div class="map" role="group" aria-label="两个工作树和会话的当前状态">
+            <div class="branches">
+              <div class="node" data-tone="ok"><div><b>金额解析</b><em>已完成</em></div><code>amount.ts</code><small>执行 1 次</small></div>
+              <div class="node" data-tone="ok"><div><b>角色操作</b><em>已完成</em></div><code>actions.ts + amount.ts</code><small>执行 1 次</small></div>
+            </div>
+            <svg viewBox="0 0 80 120" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0 H22 Q40 0 40 18 V102 Q40 120 22 120 H0 M40 60 H80" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <circle cx="40" cy="60" r="5" fill="#a3baff"/>
+            </svg>
+            <div class="node session" data-tone="stop"><em>合并拦截</em><b>会话未变</b><small>1 个文件冲突</small></div>
+          </div>
+          <div class="outcome">
+            <div aria-live="polite" aria-atomic="true">
+              <code>amount.ts</code>
+              <h4>同一个文件，两个版本</h4>
+              <p>两条分支都新增了金额解析文件，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让角色分支返工，保留它负责的 actions.ts。</p>
+            </div>
+            <button class="advance">看指定返工结果 →</button>
+          </div>
+        </div>
+        <div class="replay-foot">
+          <details>
+            <summary>查看完整测试记录</summary>
+            <pre></pre>
+            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/refund/src/amount.ts">金额源码 ↗</a>
+            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/refund/src/actions.ts">角色源码 ↗</a>
+          </details>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/refund#复现协作回放">复现两条路径 ↗</a>
+        </div>
       </div>
-      <div class="lanes" aria-label="退款模块离线测试路径">
-        <div>金额解析<small>amount.ts</small></div><i>→</i><div><b>保留补丁</b><small>执行 1 次</small></div><i>↘</i>
-        <div class="join">联合检查<small>通过后合入会话</small></div>
-        <div>角色操作<small>actions.ts</small></div><i>→</i><div><b>单独重试</b><small>执行 2 次</small></div><i>↗</i>
-      </div>
+      <p class="fine">联合检查针对内置 Demo 工作树。退款业务另有接口和浏览器测试。<a class="link" href="#evidence">查看真实 CLI 联调记录 ↓</a></p>
     </div>
-    <div class="refs"><span>实际运行调度、Git 合并和联合检查。退款业务另由接口和浏览器测试验证。</span><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/apps/api/tests/test_parallel_bot_groups.py">查看恢复与冲突测试 ↗</a></div>
   </div>
 </section>
 <section class="content" id="evidence">
@@ -566,6 +662,81 @@ document.querySelectorAll('[data-gallery]').forEach(box=>{
   const expand=box.querySelector('.expand')
   if(expand)expand.onclick=shot.onclick
 })
+const receipts=JSON.parse(find('#refund-facts').textContent)
+const replay=find('#replay')
+const scenarios=replay.querySelector('.switch')
+const phases=replay.querySelector('.progress')
+const advance=replay.querySelector('.advance')
+let scenario='conflict'
+let phase=1
+function renderReplay(){
+  const receipt=receipts[scenario]
+  const conflict=receipt.conflicts.length>0
+  const joined=phase===2
+  const blocked=phase===1
+  const attempts=joined?receipt.attempts:[1,1]
+  replay.querySelector('h3').textContent=conflict?'两个助手都完成了，为什么还不能合并？':'一个助手没交付，另一个也要重跑吗？'
+  replay.querySelectorAll('.branches .node').forEach((node,i)=>{
+    const failed=blocked && receipt.initial[i]==='failed'
+    node.dataset.tone=failed?'stop':phase===0?'active':'ok'
+    node.querySelector('em').textContent=phase===0?'执行中':failed?'无改动':!joined?'已完成':
+      i===0?'保留补丁':conflict?'返工完成':'重试完成'
+    if(i===1)node.querySelector('code').textContent=failed?'未交付文件':
+      blocked?'actions.ts + '+receipt.conflicts[0]:'actions.ts'
+    node.querySelector('small').textContent='执行 '+attempts[i]+' 次'
+  })
+  const session=replay.querySelector('.session')
+  session.dataset.tone=blocked?'stop':joined?'ok':'active'
+  session.querySelector('em').textContent=joined?'联合检查通过':!blocked?'等待交付':conflict?'合并拦截':'等待重试'
+  session.querySelector('b').textContent=joined?'已合入会话':'会话未变'
+  session.querySelector('small').textContent=joined?Object.keys(receipt.added).length+' 个文件':
+    !blocked?receipt.worktrees+' 个工作树':conflict?receipt.conflicts.length+' 个文件冲突':'缺少角色补丁'
+  let label,title,detail,next
+  if(phase===0){
+    label='amount.ts  +  actions.ts'
+    title='同一份代码，两个独立工作树'
+    detail='一条分支把用户输入的金额转换为分，另一条分支根据角色和退款状态决定可用操作。两条任务并行运行，改动留在各自的工作树里。'
+    next='看首轮结果 →'
+  }else if(blocked && conflict){
+    label=receipt.conflicts.join(', ')
+    title='同一个文件，两个版本'
+    detail='两条分支都新增了金额解析文件，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让角色分支返工，保留它负责的 actions.ts。'
+    next='看指定返工结果 →'
+  }else if(blocked){
+    label=receipt.error
+    title='角色分支没有交付代码'
+    detail='金额补丁已就绪，但角色分支没有产生文件变更。会话仍保留原版本。选中失败任务重试，金额分支无需重新执行。'
+    next='看局部重试结果 →'
+  }else{
+    label=receipt.checks.map(name=>'✓ '+name).join('  ')
+    title=conflict?'消除冲突，合入两个模块':'只重试一次，补齐角色模块'
+    detail='金额分支保留首轮补丁。角色分支在新工作树中'+(conflict?'按返工指令只提交':'补交')+' actions.ts。集成版本通过类型检查、构建和测试后，会话工作树才更新。'
+    next='从头回放 ↺'
+  }
+  replay.querySelector('.outcome code').textContent=label
+  replay.querySelector('h4').textContent=title
+  replay.querySelector('.outcome p').textContent=detail
+  advance.textContent=next
+  replay.querySelector('pre').textContent=[
+    '首轮状态    '+receipt.initial.join(' / '),
+    '受阻原因    '+(receipt.error||'文件冲突 · '+receipt.conflicts.join(', ')),
+    '受阻时会话  '+(receipt.unchanged?'提交未变，工作树干净':'已修改'),
+    '执行次数    金额 '+receipt.attempts[0]+' 次 · 角色 '+receipt.attempts[1]+' 次',
+    '联合检查    '+receipt.checks.join(' / '),
+    ...Object.entries(receipt.added).map(([file,count])=>'最终差异    +'+count+'  '+file)
+  ].join('\n')
+}
+setupGroup(phases,i=>{phase=i;renderReplay()})
+setupGroup(scenarios,i=>{
+  scenario=scenarios.querySelectorAll('button')[i].dataset.case
+  phases.querySelectorAll('button')[1].click()
+})
+advance.onclick=()=>phases.querySelectorAll('button')[(phase+1)%3].click()
+if(new URLSearchParams(location.search).get('case')==='retry'){
+  scenarios.querySelector('[data-case=retry]').click()
+}else{
+  renderReplay()
+}
 const rounds=find('.rounds')
 setupGroup(rounds,i=>rounds.querySelectorAll('.round').forEach((panel,j)=>panel.hidden=i!==j))
 const totals=[[124.889,184.014,221.392],[282244,486525,585912],[6,10,12]]

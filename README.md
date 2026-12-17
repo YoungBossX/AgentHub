@@ -6,7 +6,7 @@
 
 **让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
 
-[订单退款案例](https://youngbossx.github.io/AgentHub/#refund) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[协作回放](https://youngbossx.github.io/AgentHub/#replay) · [订单退款案例](#订单退款案例) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
@@ -18,7 +18,26 @@ AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。
 
 ## 订单退款案例
 
-**一笔 699 元的订单要退 129 元差价。如果客服重复提交，财务又在两个窗口里同时审核，会多退钱吗？**
+**两个助手都完成了，为什么还不能合并？** 退款页面需要把金额精确换算到分，也要根据角色决定谁能提交、谁能审核。我们把两个模块分给独立工作树，在离线测试里分别制造合并冲突和交付失败。
+
+<a href="https://youngbossx.github.io/AgentHub/#replay">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/showcase/refund-replay-mobile.png" />
+    <img src="assets/showcase/refund-replay.png" width="100%" alt="两个助手均完成，但都提交了 amount.ts。AgentHub 拦截合并，会话工作树保持原样。" />
+  </picture>
+</a>
+
+| 点击回放 | 首轮发生了什么 | 如何恢复 |
+| --- | --- | --- |
+| [合并冲突](https://youngbossx.github.io/AgentHub/#replay) | 两条分支都交付了代码，却各自新增了不同版本的 `amount.ts`。 | 指定角色分支返工，只交付 `actions.ts`。 |
+| [缺少补丁](https://youngbossx.github.io/AgentHub/?case=retry#replay) | 金额模块已就绪，角色分支没有产生文件改动。 | 保留金额补丁，只重试失败的角色分支。 |
+
+两次实验中，受阻时会话都保持原样。每次金额分支执行 **1 次**，角色分支执行 **2 次**。集成版本通过类型检查、构建和测试后才合入会话。
+
+回放使用预设补丁和模拟 CLI 输出，实际运行 AgentHub 调度、Git 合并和联合检查。[复现回放并核对测试记录](examples/refund/#复现协作回放) · [查看真实 CLI 联调案例](#执行链路)
+
+<details>
+<summary>体验退款业务 · 实付 699 元，退差价 129 元，重复提交会多退吗？</summary>
 
 <a href="https://youngbossx.github.io/AgentHub/#refund">
   <picture>
@@ -33,11 +52,11 @@ AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。
 | 两个窗口同时审核 | 一个窗口通过后，另一个窗口的驳回动作因版本过期被拒绝。刷新后，两边都显示已退 **129 元**，还可退 **570 元**。 |
 | 再次申请超过余额 | 金额按分计算。再申请 570.01 元时，输入框提示超限，直接调用接口也会被拒绝。 |
 
-**如果只有一个助手交付了补丁，另一个失败了呢？** 在 AgentHub 离线测试中，我们把这个示例的金额解析和角色操作模块分给两个隔离工作树，并让第二条分支首次不交付补丁。会话保持原样。只重试失败分支后，两份补丁通过联合检查并合入会话。金额模块执行 **1 次**，角色模块执行 **2 次**。
+示例使用虚构订单和模拟支付。退款业务由独立的接口与浏览器测试验证。
 
-示例使用虚构订单和模拟支付。协作测试模拟 CLI 输出，实际运行调度和 Git 合并。退款业务由独立的接口与浏览器测试验证。
+[切换申请、审核与结果截图](https://youngbossx.github.io/AgentHub/#refund) · [本地运行与测试](examples/refund/)
 
-[切换申请、审核与结果截图](https://youngbossx.github.io/AgentHub/#refund) · [本地运行与测试](examples/refund/) · [核对分支恢复测试](apps/api/tests/test_parallel_bot_groups.py)
+</details>
 
 ## 实测结果
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { join } from "node:path";
+import { checkReplay } from "./replay.mjs";
 
 const url = process.argv[2];
 assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -71,6 +72,7 @@ try {
   await mobile.getByText("订单已全额退款。").waitFor();
   assert.equal(await mobile.getByRole("textbox").count(), 0);
   assert.deepEqual(errors, []);
+  await checkReplay(browser);
 } finally {
   await browser.close();
 }

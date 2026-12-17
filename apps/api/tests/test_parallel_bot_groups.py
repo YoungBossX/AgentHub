@@ -2,6 +2,7 @@
 import asyncio
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -112,6 +113,22 @@ def run_group(db):
     return runs
 
 
+def request_rework(db, monkeypatch, task, run, conflict, instruction):
+    from fastapi.testclient import TestClient
+    from app.main import app, get_db
+
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, get_db, lambda: db)
+        patch.setattr("app.routes.task_runs.schedule_task_run_execution", lambda *_: None)
+        client = TestClient(app)
+        path = f"/tasks/{task.id}/integration/rework"
+        data = {"previousRunId": run.id, "conflictId": conflict.id, "text": instruction}
+        assert client.post(path, json={**data, "conflictId": "stale"}).status_code == 409
+        response = client.post(path, json=data)
+        assert response.status_code == 200, response.text
+        assert client.post(path, json=data).status_code == 409
+
+
 def test_same_target_parallel_group(runtime, monkeypatch):
     db, source = runtime
     root = prepare(source)
@@ -166,21 +183,7 @@ def test_blocked_join_never_promotes(runtime, monkeypatch, mode):
     assert evidence["outcome"] != "completed" and evidence["tasks"][-1]["errorCode"] == "INTEGRATION_BLOCKED"
     assert not asyncio.run(BoundedRunDispatcher().run_until_idle(db))
     if mode == "conflict":
-        from fastapi.testclient import TestClient
-        from app.main import app, get_db
-
-        app.dependency_overrides[get_db] = lambda: db
-        monkeypatch.setattr("app.routes.task_runs.schedule_task_run_execution", lambda *_: None)
-        try:
-            client = TestClient(app)
-            path = f"/tasks/{tasks[1].id}/integration/rework"
-            data = {"previousRunId": runs[1].id, "conflictId": conflicts[0].id, "text": "Only edit styles"}
-            assert client.post(path, json={**data, "conflictId": "stale"}).status_code == 409
-            response = client.post(path, json=data)
-            assert response.status_code == 200, response.text
-            assert client.post(path, json=data).status_code == 409
-        finally:
-            app.dependency_overrides.pop(get_db)
+        request_rework(db, monkeypatch, tasks[1], runs[1], conflicts[0], "Only edit styles")
         simulate(monkeypatch, "fail", expected=1)
         failed = run_group(db)[-1]
         assert failed.state == "failed" and failed.task_id == tasks[1].id
@@ -212,14 +215,17 @@ def test_retry_only_failed_branch(runtime, monkeypatch):
     assert capture_group_evidence(db, first.created_by_message_id)["outcome"] == "completed"
 
 
-def test_refund_module_recovery(runtime, monkeypatch):
+@pytest.mark.parametrize("scenario", ["retry", "conflict"])
+def test_refund_module_recovery(runtime, monkeypatch, scenario):
     """Replay real example files through the dispatcher with deterministic CLI streams."""
     db, source = runtime
     root = prepare(source)
     baseline = git(root, "rev-parse", "HEAD")
-    modules = Path(__file__).resolve().parents[3] / "examples/refund/src"
+    project = Path(__file__).resolve().parents[3]
+    modules = project / "examples/refund/src"
     pair(db)
-    first, second = group(db, request="add refund amount parsing and role actions to the demo app")
+    first, second = group(db, interactiveGroup=scenario == "conflict",
+                          request="add refund amount parsing and role actions to the demo app")
     attempts = []
 
     def write_patch(src, is_alpha):
@@ -227,16 +233,35 @@ def test_refund_module_recovery(runtime, monkeypatch):
         attempts.append(name)
         if is_alpha or attempts.count(name) > 1:
             shutil.copyfile(modules / name, src / name)
+        elif scenario == "conflict":
+            # Both branches create the same path with different content.
+            amount = (modules / "amount.ts").read_text(encoding="utf-8")
+            (src / "amount.ts").write_text(amount.replace("parseCents", "parseRefundCents"), encoding="utf-8")
+            shutil.copyfile(modules / name, src / name)
 
     starts = simulate(monkeypatch, write_patch=write_patch)
     runs = run_group(db)
-    assert len({cwd for _, cwd in starts}) == 2
-    assert {r.task_id: r.state for r in runs} == {first.id: "completed", second.id: "failed"}
-    assert git(root, "rev-parse", "HEAD") == baseline and not git(root, "status", "--porcelain")
-    failed = next(r for r in runs if r.task_id == second.id)
-    retry = retry_task_run(db, failed.id)
-    assert retry.worktree_path != failed.worktree_path
-    run_group(db)
+    worktrees = {cwd for _, cwd in starts}
+    assert len(worktrees) == 2
+    assert max(r.started_at for r in runs) < min(r.ended_at for r in runs)
+    previous = next(r for r in runs if r.task_id == second.id)
+    states = [next(r.state for r in runs if r.task_id == task.id) for task in (first, second)]
+    assert states == ["completed", "failed" if scenario == "retry" else "completed"]
+    unchanged = git(root, "rev-parse", "HEAD") == baseline and not git(root, "status", "--porcelain")
+    assert unchanged
+    conflicts = db.exec(select(Artifact).where(Artifact.artifact_type == "conflict")).all()
+    conflict_files = []
+    if scenario == "retry":
+        assert not conflicts
+        retry_task_run(db, previous.id)
+    else:
+        conflict, = conflicts
+        conflict_files = json.loads(conflict.meta_json)["conflictingFiles"]
+        assert conflict_files == ["apps/demo/src/amount.ts"]
+        request_rework(db, monkeypatch, second, previous, conflict, "Only edit actions.ts")
+    updated = run_group(db)
+    assert len(updated) == 3 and updated[-1].task_id == second.id
+    assert updated[-1].worktree_path != previous.worktree_path
     assert sorted(attempts) == ["actions.ts", "actions.ts", "amount.ts"]
     evidence = capture_group_evidence(db, first.created_by_message_id)
     assert evidence["outcome"] == "completed"
@@ -244,6 +269,22 @@ def test_refund_module_recovery(runtime, monkeypatch):
     assert evidence["integration"]["targets"] == [{"targetId": "demo-frontend", "checks": ["check", "build", "test"]}]
     for name in set(attempts):
         assert (source / name).read_text(encoding="utf-8") == (modules / name).read_text(encoding="utf-8")
+    diff = git(root, "diff", "--numstat", baseline, "HEAD")
+    changes = {}
+    for line in diff.splitlines():
+        added, removed, filename = line.split("\t")
+        assert removed == "0" and filename in ("apps/demo/src/amount.ts", "apps/demo/src/actions.ts")
+        changes[Path(filename).name] = int(added)
+    # Only stable, public fields. Never embed actual run IDs, prompts or host paths.
+    facts = {
+        "worktrees": len(worktrees), "initial": states, "error": previous.error_code,
+        "conflicts": [Path(path).name for path in conflict_files], "unchanged": unchanged,
+        "attempts": [row["attemptCount"] for row in evidence["tasks"][:2]],
+        "checks": evidence["integration"]["targets"][0]["checks"], "added": changes,
+    }
+    homepage = (project / "index.html").read_text(encoding="utf-8")
+    receipt, = re.findall(r'<script type="application/json" id="refund-facts">(.*?)</script>', homepage, re.S)
+    assert json.loads(receipt)[scenario] == facts
 
 
 def test_parallel_rejects_dirty_baseline_and_manual_execution(runtime):
