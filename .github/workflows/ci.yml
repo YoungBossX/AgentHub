@@ -47,6 +47,9 @@ jobs:
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r apps/api/requirements.txt
 
+      - name: Test local refund example and browser flow
+        run: .venv/bin/python -m pytest -q examples/refund
+
       - name: Run checks
         run: pnpm check
 

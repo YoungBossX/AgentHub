@@ -6,15 +6,40 @@
 
 **让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
 
-[体验交互演示](https://youngbossx.github.io/AgentHub/) · [快速开始](#快速开始) · [协作案例](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[订单退款案例](https://youngbossx.github.io/AgentHub/#refund) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
-<img src="assets/showcase/desk.png" alt="AgentHub 工作台，中央展示两个助手的执行记录，右侧展示 Git Diff。" width="100%" />
+AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。小改动可以直接交给一个助手。跨模块需求由主控拆分，你可以在会话里查看每个助手改了哪些文件、哪些检查通过了，以及失败后从哪里继续。
 
-*一次真实并行任务中，Codex 为清单添加进度条，Claude Code 为键盘操作添加焦点样式。[切换查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
+[![AgentHub 工作台，中央展示两个助手的执行记录，右侧展示 Git Diff](assets/showcase/desk.png)](https://youngbossx.github.io/AgentHub/#parallel)
 
-AgentHub 是运行在本机的单用户编程工作台，支持 Web 和 Windows 桌面端。小改动可以直接交给一个助手。跨模块需求由主控拆分，助手按依赖协作，你可以在同一个会话里查看代码差异、预览效果，核对每次修改对应的测试结果。
+*真实并行任务回看 · Codex 添加清单进度条，Claude Code 改进键盘焦点样式。[查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
+
+## 订单退款案例
+
+**一笔 699 元的订单要退 129 元差价。如果客服重复提交，财务又在两个窗口里同时审核，会多退钱吗？**
+
+<a href="https://youngbossx.github.io/AgentHub/#refund">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/showcase/refund-review-mobile.png" />
+    <img src="assets/showcase/refund-review.png" width="100%" alt="财务核对待审核的 129 元差价，累计已退金额为零" />
+  </picture>
+</a>
+
+| 业务风险 | 可以亲自验证的行为 |
+| --- | --- |
+| 客服重复提交 | 同一请求只建一笔申请。即使换了请求编号，待审核期间仍会拦截第二笔。 |
+| 两个窗口同时审核 | 一个窗口通过后，另一个窗口的驳回动作因版本过期被拒绝。刷新后，两边都显示已退 **129 元**，还可退 **570 元**。 |
+| 再次申请超过余额 | 金额按分计算。再申请 570.01 元时，输入框提示超限，直接调用接口也会被拒绝。 |
+
+**如果只有一个助手交付了补丁，另一个失败了呢？** 在 AgentHub 离线测试中，我们把这个示例的金额解析和角色操作模块分给两个隔离工作树，并让第二条分支首次不交付补丁。会话保持原样。只重试失败分支后，两份补丁通过联合检查并合入会话。金额模块执行 **1 次**，角色模块执行 **2 次**。
+
+示例使用虚构订单和模拟支付。协作测试模拟 CLI 输出，实际运行调度和 Git 合并。退款业务由独立的接口与浏览器测试验证。
+
+[切换申请、审核与结果截图](https://youngbossx.github.io/AgentHub/#refund) · [本地运行与测试](examples/refund/) · [核对分支恢复测试](apps/api/tests/test_parallel_bot_groups.py)
+
+## 实测结果
 
 | 实测亮点 | 场景与结果 |
 | --- | --- |
@@ -61,6 +86,10 @@ python3 -m venv .venv
 ```
 
 **准备并启动**
+
+只想体验退款流程时，安装上述依赖后运行 `.venv\Scripts\python.exe examples/refund/serve.py`（macOS / Linux 使用 `.venv/bin/python`），打开 <http://127.0.0.1:5186/>。无需配置模型或启动工作台。
+
+启动完整 AgentHub 工作台请运行以下命令。
 
 ```bash
 pnpm demo:setup

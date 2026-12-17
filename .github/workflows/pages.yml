@@ -36,6 +36,7 @@ jobs:
           mkdir "$site"
           for asset in index.html docs/images/showcase/brand-icon.png \
             assets/showcase/{desk,assistants,integrated,pair,stale,receipt}.png \
+            assets/showcase/refund-{apply,review,done}{,-mobile}.png \
             assets/showcase/{arch,seq,branches}.svg; do
             test -f "$asset" && test ! -L "$asset" || exit 1
             install -Dm644 "$asset" "$site/$asset"

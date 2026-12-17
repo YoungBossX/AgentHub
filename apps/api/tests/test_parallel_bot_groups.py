@@ -39,16 +39,16 @@ def prepare(source):
     return root
 
 
-def group(db, *, reviewer=False, **options):
+def group(db, *, reviewer=False, request="update the demo app heading and styles independently", **options):
     msg = Message(session_id=db.exec(select(Session)).one().id, sender_type="user",
-                  content_md="@alpha @bravo " + ("@qa " if reviewer else "") + "update the demo app heading and styles independently",
+                  content_md="@alpha @bravo " + ("@qa " if reviewer else "") + request,
                   context_json=json.dumps({"parallelGroup": True, "_botMode": "coordinated", **options}))
     db.add(msg)
     db.commit()
     return plan_for_message(db, msg, msg.content_md)
 
 
-def simulate(monkeypatch, mode="pass", expected=2):
+def simulate(monkeypatch, mode="pass", expected=2, *, write_patch=None):
     starts = []
     both = asyncio.Event()
 
@@ -80,7 +80,9 @@ def simulate(monkeypatch, mode="pass", expected=2):
                     (src / "extra.ts").write_text("export const title = 'extra'\n")
                 return Output(stdout=json.dumps({"type": "result", "subtype": "success",
                                                 "result": act("reply", "parent", "Ready")}) + "\n")
-            if self.codex or mode == "conflict":
+            if write_patch is not None:
+                write_patch(src, self.codex)
+            elif self.codex or mode == "conflict":
                 path = src / "App.tsx"
                 copy = "Alpha" if self.codex else "Bravo"
                 path.write_text(path.read_text(encoding="utf-8").replace("Launchpad", copy), encoding="utf-8")
@@ -208,6 +210,40 @@ def test_retry_only_failed_branch(runtime, monkeypatch):
     assert len(starts) == 3 and len([r for r in runs if r.task_id == first.id]) == 1
     assert runs[-1].state == "completed" and runs[-1].task_id == second.id
     assert capture_group_evidence(db, first.created_by_message_id)["outcome"] == "completed"
+
+
+def test_refund_module_recovery(runtime, monkeypatch):
+    """Replay real example files through the dispatcher with deterministic CLI streams."""
+    db, source = runtime
+    root = prepare(source)
+    baseline = git(root, "rev-parse", "HEAD")
+    modules = Path(__file__).resolve().parents[3] / "examples/refund/src"
+    pair(db)
+    first, second = group(db, request="add refund amount parsing and role actions to the demo app")
+    attempts = []
+
+    def write_patch(src, is_alpha):
+        name = "amount.ts" if is_alpha else "actions.ts"
+        attempts.append(name)
+        if is_alpha or attempts.count(name) > 1:
+            shutil.copyfile(modules / name, src / name)
+
+    starts = simulate(monkeypatch, write_patch=write_patch)
+    runs = run_group(db)
+    assert len({cwd for _, cwd in starts}) == 2
+    assert {r.task_id: r.state for r in runs} == {first.id: "completed", second.id: "failed"}
+    assert git(root, "rev-parse", "HEAD") == baseline and not git(root, "status", "--porcelain")
+    failed = next(r for r in runs if r.task_id == second.id)
+    retry = retry_task_run(db, failed.id)
+    assert retry.worktree_path != failed.worktree_path
+    run_group(db)
+    assert sorted(attempts) == ["actions.ts", "actions.ts", "amount.ts"]
+    evidence = capture_group_evidence(db, first.created_by_message_id)
+    assert evidence["outcome"] == "completed"
+    assert evidence["integration"]["mergeCommit"] == git(root, "rev-parse", "HEAD") != baseline
+    assert evidence["integration"]["targets"] == [{"targetId": "demo-frontend", "checks": ["check", "build", "test"]}]
+    for name in set(attempts):
+        assert (source / name).read_text(encoding="utf-8") == (modules / name).read_text(encoding="utf-8")
 
 
 def test_parallel_rejects_dirty_baseline_and_manual_execution(runtime):
