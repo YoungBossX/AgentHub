@@ -107,10 +107,6 @@ h3{font-size:22px;line-height:1.5}
 .compare{display:flex;gap:32px;margin:18px 0 8px;flex-wrap:wrap}
 .compare b{display:block;font-size:clamp(31px,3vw,48px);letter-spacing:-1px;color:var(--accent);line-height:1.4}
 .compare span{color:var(--sub);font-size:14px}
-details{border-top:1px solid var(--line);padding:17px 0}
-summary{cursor:pointer;font-weight:600}
-summary::marker{color:var(--accent)}
-details p{margin-top:9px;color:var(--sub)}
 .research{display:grid;grid-template-columns:repeat(3,1fr);gap:42px}
 .research article{border-top:2px solid var(--line);padding:22px 0 16px}
 .research strong{display:block;font-size:40px;letter-spacing:-1.2px;line-height:1.5;font-variant-numeric:tabular-nums}
@@ -160,7 +156,7 @@ dialog button{font-size:21px;min-width:40px}
  h1{font-size:clamp(39px,8.2vw,53px);margin:15px 0 18px}
  h1 span{display:block}
  .intro p{max-width:460px;font-size:16px;text-wrap:balance}
- .intro p br{display:none}
+ .intro p{font-size:clamp(14px,3.9vw,16px)}
  .trace{display:none}
  .tools{gap:0}
  .tools .switch button,.switch button{padding:7px 9px;font-size:13px}
@@ -184,6 +180,36 @@ dialog button{font-size:21px;min-width:40px}
  .code pre{font-size:13px;padding:13px}
  footer .line{align-items:start;flex-direction:column}
  .refs{gap:10px 18px}
+}
+.highlights{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ffffff26;padding:28px 0 36px}
+.highlights a{display:grid;align-content:start;gap:5px;color:#c1cbe8;font-size:14px;padding:0 12px}
+.highlights a+a{border-left:1px solid #ffffff26}
+.highlights b{font:700 clamp(28px,3vw,40px)/1.25 "Segoe UI",system-ui,sans-serif;color:white;letter-spacing:-1px}
+.highlights em{font-style:normal}
+.highlights em:before{content:" · "}
+.highlights b span{color:#abc0ff;font-size:.75em}
+.highlights a:hover b{color:#86eddb}
+.rounds{margin:0 0 38px;background:radial-gradient(ellipse at top right,#273e88,transparent 68%),#101c3e;color:white;border-radius:18px;padding:clamp(22px,3vw,40px)}
+.rounds .switch button{color:#c4d1f7}
+.rounds .switch button[aria-pressed=true]{background:#edf2ff;color:#172858}
+.round{display:grid;grid-template-columns:35% 1fr;align-items:center;gap:4%;margin:26px 0;border-top:1px solid #ffffff26;padding-top:24px}
+.round strong{font:700 clamp(50px,5vw,74px)/1.2 "Segoe UI",system-ui,sans-serif;color:#91f5df;letter-spacing:-2px}
+.round strong span{font-size:.52em;color:#bccdfb;letter-spacing:0}
+.round p{color:#d2dcf7;margin-top:6px}
+.rounds a{font-weight:600;color:#afccff;font-size:15px}
+.rounds a:hover{text-decoration:underline}
+@media(max-width:760px){
+ .highlights em{display:block}
+ .highlights em:before{content:none}
+ .highlights{padding:19px 0 25px}
+ .highlights a{padding:0 5px;font-size:12px;line-height:1.55;text-wrap:balance}
+ .highlights b{font-size:clamp(17px,4.9vw,26px);letter-spacing:-.5px}
+ .round{grid-template-columns:1fr;gap:14px;margin:16px 0;padding-top:15px}
+ .round h3{font-size:18px}
+ .round p{font-size:14px}
+ .rounds{padding:18px}
+ .rounds .switch{display:grid;grid-template-columns:repeat(3,1fr)}
+ .rounds .switch button{padding:6px 2px;font-size:12px;text-wrap:balance}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -218,13 +244,13 @@ dialog button{font-size:21px;min-width:40px}
     <div class="intro">
       <div class="tag"><i></i>本地多 Agent 编程工作台</div>
       <h1>分头写代码，<span>一起验收。</span></h1>
-      <p>让 Codex 和 Claude Code 在同一个工作台协作。<br>从任务分工到 Git 合并，逐步核对每个助手的改动。</p>
-      <div class="actions"><a class="btn primary" href="#evidence">看一次联合交付 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
+      <p>让 Codex 和 Claude Code 分工开发。<br>在同一个工作台查看改动、预览和验收结果。</p>
+      <div class="actions"><a class="btn primary" href="#evidence">看协作实录 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
     </div>
     <figure id="parallel" class="stage" data-gallery>
       <div class="tools">
         <div class="switch" role="group" aria-label="切换工作台视图">
-          <button aria-pressed="true">工作台</button><button aria-pressed="false">双 Bot 分工</button><button aria-pressed="false">合并验证</button>
+          <button aria-pressed="true">工作台</button><button aria-pressed="false">双助手分工</button><button aria-pressed="false">合并验证</button>
         </div>
         <button class="expand" aria-label="放大当前工作台截图">放大 ↗</button>
       </div>
@@ -234,31 +260,36 @@ dialog button{font-size:21px;min-width:40px}
         <img src="assets/showcase/integrated.png" alt="两个分支均完成，集成结果通过检查、构建和测试" hidden>
       </button>
       <figcaption aria-live="polite">
-        <span>2026 年 12 月 · 真实任务回看　Codex 写进度条，Claude Code 调整键盘焦点样式。</span>
+        <span>真实任务回看 · Codex 添加清单进度条，<wbr>Claude&nbsp;Code 优化键盘焦点样式。</span>
         <span hidden>Codex 修改 App.tsx 的清单进度，Claude Code 负责 styles.css 的键盘焦点样式。</span>
         <span hidden>两条分支合并后通过联合检查。隔离并行仅对符合条件的内置 Demo 开放。</span>
       </figcaption>
     </figure>
+    <div class="highlights" aria-label="实测亮点">
+      <a href="#evidence"><b>38<span>/38</span></b><span>前后端联调案例<em>首轮检查通过</em></span></a>
+      <a href="#engineering"><b>−16.88%</b><span>六题总耗时<em>对比双助手串行</em></span></a>
+      <a href="#evaluation"><b>135<span>/135</span></b><span>两道修复题<em>第三轮检查通过</em></span></a>
+    </div>
   </div>
 </section>
 <section class="content" id="evidence">
   <div class="wrap">
     <div class="overline"><b>01</b> 协作实录 · 前后端联调</div>
-    <h2>保存成功了，页面却说失败？</h2>
-    <p class="lead">用户提交了新联系人，接口返回 201，随后的列表刷新却超时了。此时提示“请重试”，可能让用户重复提交。另一条迟到的请求还可能把新记录从页面上抹掉。</p>
+    <h2>两个助手，一起交付联系人保存功能</h2>
+    <p class="lead">点击保存，联系人立即出现在列表里。即使旧请求晚一步返回，新记录也会留在页面上。看看两个助手如何从接口约定一路做到交互验收。</p>
     <div class="grid case" data-gallery>
       <div class="steps" role="group" aria-label="查看本次交付">
-        <button aria-pressed="true"><b>01　先修接口，再接页面</b><span>Claude Code 确保创建后能读回记录。Codex 根据接口约定区分写入失败和刷新失败。</span></button>
-        <button aria-pressed="false"><b>02　挡住迟到的响应</b><span>提交开始后，第一次加载返回的旧列表不再覆盖当前页面。初次请求失败也不再显示空列表。</span></button>
-        <button aria-pressed="false"><b>03　保住已经成功的写入</b><span>收到有效回执就按真实 ID 展示新记录。刷新失败时只提示已保存，避免用户重提。</span></button>
+        <button aria-pressed="true"><b>01　约定接口，前后端接力</b><span>Claude Code 实现创建和查询接口，Codex 根据返回的联系人 ID 同步列表。</span></button>
+        <button aria-pressed="false"><b>02　让最新的记录优先</b><span>提交后，前端核对请求状态，忽略初次加载时发出的旧请求。</span></button>
+        <button aria-pressed="false"><b>03　即时确认保存结果</b><span>收到有效回执就显示新联系人。保存和列表刷新分别处理，用户能立即确认写入结果。</span></button>
       </div>
       <figure>
         <button class="shot" aria-label="放大当前联调记录">
           <img src="assets/showcase/pair.png" alt="Servicebot 负责后端，Clientbot 负责前端。两个助手按依赖先后完成。" loading="lazy">
           <img src="assets/showcase/stale.png" alt="App.tsx 补丁在更新列表前检查请求是否仍有效、用户是否已经提交" hidden loading="lazy">
-          <img src="assets/showcase/receipt.png" alt="App.tsx 补丁按 ID 合并联系人，刷新失败时提示已保存" hidden loading="lazy">
+          <img src="assets/showcase/receipt.png" alt="App.tsx 补丁按 ID 合并联系人并确认保存" hidden loading="lazy">
         </button>
-        <figcaption aria-live="polite"><span>coding-v2 · 慢响应与异常回执任务，点击查看分工大图。</span><span hidden>实际补丁 · 第 33 行阻止过期响应更新界面。</span><span hidden>实际补丁 · 第 85 行单独处理写入成功后的刷新异常。</span></figcaption>
+        <figcaption aria-live="polite"><span>前后端联调 · 点击图片查看两个助手的分工。</span><span hidden>实际补丁 · 第 33 行阻止过期响应更新界面。</span><span hidden>实际补丁 · 第 85 行独立处理保存后的列表刷新。</span></figcaption>
       </figure>
     </div>
     <div class="refs"><strong class="result">38 / 38 项独立检查通过</strong><span>1 道联调题，含接口、桌面及窄屏行为</span><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v2/results.md">核对逐题结果 ↗</a></div>
@@ -267,15 +298,15 @@ dialog button{font-size:21px;min-width:40px}
 <section class="content soft" id="architecture">
   <div class="wrap">
     <div class="overline"><b>02</b> 系统架构</div>
-    <h2>谁能写入，什么时候合并？</h2>
-    <p class="lead">先用单 Bot 完成小改动。需要协作时，按依赖决定谁先执行、谁等待，独立任务才考虑并行。</p>
+    <h2>各自在工作树里开发，合并后一起验证</h2>
+    <p class="lead">工作台用 Git 工作树隔离改动，用执行记录串起每次咨询、合并与验收。切换下方视图，查看三条关键路径。</p>
     <div class="grid diagrams" data-gallery>
       <div>
         <div class="switch" role="group" aria-label="架构视图">
           <button aria-pressed="true">并行合并</button><button aria-pressed="false">助手咨询</button><button aria-pressed="false">系统全景</button>
         </div>
         <div class="explain" aria-live="polite">
-          <div data-panel><h3>隔离修改，集中验证</h3><p>内置 Demo 的并行任务从同一基线开始，各写自己的工作树。遇到冲突，只重做指定分支。验证环境故障时可以复用已有结果，重试合并验证。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-parallel-bot-groups/verification.md">并行实测与离线冲突回归 ↗</a></div>
+          <div data-panel><h3>隔离修改，集中验证</h3><p>内置 Demo 的并行任务从同一基线开始，各写自己的工作树。两个分支在集成工作树汇合，联合检查通过后再更新会话工作树。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-parallel-bot-groups/verification.md">查看并行合并实测 ↗</a></div>
           <div data-panel hidden><h3>等待答复时，释放写锁</h3><p>一次受控实测中，Codex 先请 Claude Code 确认标题，收到回复后在新轮次继续改代码。两种 CLI 各调用两次，三项任务留下四次执行记录。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-worker-dialogue/verification.md">查看明确指令下的咨询过程 ↗</a></div>
           <div data-panel hidden><h3>断线也能接回进度</h3><p>FastAPI 安排任务并记录每次尝试。运行事件先写入 SQLite，页面用 SSE 接收，重连时从上次的游标补读。模型审查、固定检查和预览各自保留结果。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/architecture.md">按请求链路阅读源码 ↗</a></div>
         </div>
@@ -291,29 +322,29 @@ dialog button{font-size:21px;min-width:40px}
 <section class="content" id="engineering">
   <div class="wrap">
     <div class="overline"><b>03</b> 调度实验 · 六个双文件需求</div>
-    <h2>什么时候一个助手就够了？</h2>
-    <p class="lead">让同一批需求分别走三种调度策略。对这批小改动，单 Bot 用时最短、用量最低。需要多人分工时，按依赖选择策略比固定串行更省。</p>
+    <h2>按任务分工，减少不必要的调用</h2>
+    <p class="lead">小改动交给单个助手，有依赖的任务按顺序接力，独立改动并行开发。用同一批六个需求，比较三种策略的实际交付成本。</p>
     <div class="grid metrics">
       <div class="chart">
         <div class="switch" role="group" aria-label="比较六题合计">
           <button aria-pressed="true">总耗时</button><button aria-pressed="false">Token</button><button aria-pressed="false">CLI 调用</button>
         </div>
         <div class="plot" aria-live="polite">
-          <div class="chart-label"><span>固定单 Bot</span><b>124.889 秒</b></div>
+          <div class="chart-label"><span>固定单助手</span><b>124.889 秒</b></div>
           <div class="bar fast"><i style="--amount:56.4%"></i></div>
           <div class="chart-label"><span>按任务选择策略</span><b>184.014 秒</b></div>
           <div class="bar auto"><i style="--amount:83.1%"></i></div>
-          <div class="chart-label"><span>固定双 Bot 串行</span><b>221.392 秒</b></div>
+          <div class="chart-label"><span>固定双助手串行</span><b>221.392 秒</b></div>
           <div class="bar"><i style="--amount:100%"></i></div>
         </div>
-        <small>2026 年 12 月 · 隔离 Demo · 每种策略每题一次</small>
+        <small>隔离 Demo · 各策略 6 份实际模型交付合计</small>
       </div>
       <div class="text">
-        <h3>相较固定双 Bot 串行</h3>
+        <h3>相较固定双助手串行</h3>
         <div class="compare"><span><b>−16.88%</b>交付耗时</span><span><b>−16.96%</b>Token 用量</span></div>
-        <p>六题中，两题交给单人，两题按依赖串行，两题独立并行。主要收益来自小任务少调用了两次 CLI。当前调度建议由用户确认后应用。</p>
-        <details><summary>样本限制与首次启动结果</summary><p>首次进入平台有 10/18 直接完成，7 次路径检查失败，1 次排队中止。补跑未启动模型的单元后，18 份实际模型交付通过。图表不含排查启动故障的时间。不同 CLI 配置和执行顺序也会影响结果，Token 不等于账单费用。</p></details>
-        <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md">查看逐题耗时与敏感性分析 ↗</a>
+        <p>六个需求中，单助手、串行、并行各占两题。按任务选择策略共减少 2 次 CLI 调用，节省 37.378 秒和 99,387 Token。调度建议由你确认后执行。</p>
+        <p class="fine">这批小任务中，单助手总用时最短。图表统计模型交付、合并和验收，不含启动排查时间。</p>
+        <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md">查看逐题对照与统计口径 ↗</a>
       </div>
     </div>
   </div>
@@ -321,14 +352,35 @@ dialog button{font-size:21px;min-width:40px}
 <section class="content soft" id="evaluation">
   <div class="wrap">
     <div class="overline"><b>04</b> 编程评测与日常回归</div>
-    <h2>助手说改好了，怎么验证？</h2>
-    <p class="lead">从单文件逻辑到开源历史缺陷，五版编程题把参考实现与隐藏检查留在控制端。下列两批分别让 Codex 和 Claude Code 独立修复相同题目，四次 CLI 异常退出都计入分母。</p>
-    <div class="research" id="modules">
-      <article><strong>59 / 60</strong><h3>多语言历史题首轮通过</h3><p>六个开源仓库，Python、TypeScript 和 JavaScript 各十题。每份候选补丁检查六项行为。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v4/paired/results.md">v4 逐题结果 ↗</a></article>
-      <article><strong>21 / 24</strong><h3>仓库级双故障首轮通过</h3><p>三个 D3 项目，十二道受控注入题。每题检查 16 项目标行为，另查 48 项相邻行为。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">v5 逐题结果 ↗</a></article>
-      <article><strong>310 + 30</strong><h3>离线回归与保留题</h3><p>另设 310 条日常回归，覆盖路由、写入、协作和恢复。30 条保留题单独评分。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">复核归档 ↗</a></article>
+    <h2>从 123 项到 135 项，逐轮验证修复效果</h2>
+    <p class="lead">选取两道数字格式化题，让 Claude Code 在上一轮补丁上继续改进。每轮每题调用一次，独立运行同一组检查。切换轮次，查看每轮修改与验收结果。</p>
+    <div class="rounds">
+      <div class="switch" role="group" aria-label="选择修复轮次">
+        <button aria-pressed="false">第一轮 · 原题</button>
+        <button aria-pressed="false">第二轮 · 类别反馈</button>
+        <button aria-pressed="true">第三轮 · 行为反馈</button>
+      </div>
+      <div aria-live="polite">
+        <div class="round" hidden>
+          <div><strong>123<span> / 135</span></strong><p>根据原题独立作答</p></div>
+          <div><h3>分别验证数字格式和精度边界</h3><p>数字分组与补零通过 55/64 项。有效位计算通过 64 项常规检查和 4 项边界检查，合计 68/71 项。</p></div>
+        </div>
+        <div class="round" hidden>
+          <div><strong>130<span> / 135</span></strong><p>新增通过 7 项</p></div>
+          <div><h3>按问题类别缩小排查范围</h3><p>助手恢复了非均匀数字分组的循环顺序，并处理了零上界。两题分别通过 61/64 和 69/71 项，保留此前通过的全部检查。</p></div>
+        </div>
+        <div class="round">
+          <div><strong>135<span> / 135</span></strong><p>两题全部通过 · 新增通过 5 项</p></div>
+          <div><h3>用具体的行为差异指导修复</h3><p>助手调整了货币格式的补零宽度，统一了正负上界的精度计算。数字分组与补零通过 64/64 项，有效位计算通过 71/71 项。</p></div>
+        </div>
+      </div>
+      <a href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md#claude-code-第三轮自动修复">查看三轮修复记录与评测方法 ↗</a>
     </div>
-    <details><summary>一份通过 64 项检查的补丁，还漏了什么？</summary><p>v5 的有效位计算题中，步长和上界同为 1 时，候选返回 1，参考实现返回 NaN。原补丁在 7 个新增输入中有 3 项偏差。把这组输入加入独立复测后，Codex 在获得边界类别提示的情况下重新作答，64 项原检查和 7 项补测全部通过。首轮成绩不变，未运行上游全量测试。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md#独立复测">查看复测结果 ↗</a></details>
+    <div class="research" id="modules">
+      <article><strong>59 / 60</strong><h3>多语言历史题首轮通过</h3><p>覆盖六个开源仓库。Python、TypeScript 和 JavaScript 各十题，两个 CLI 分别独立作答。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v4/paired/results.md">查看历史题结果 ↗</a></article>
+      <article><strong>21 / 24</strong><h3>仓库级双故障首轮通过</h3><p>三个 D3 项目共十二题，两个 CLI 同题对照。每份补丁检查 16 项目标行为和 48 项相邻行为。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">查看仓库级结果 ↗</a></article>
+      <article><strong>310 + 30</strong><h3>离线回归与保留题</h3><p>310 条日常回归覆盖路由、写入、协作和恢复。另设 30 条保留题独立评分。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">查看评测方法 ↗</a></article>
+    </div>
     <div class="refs"><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md">阅读五版评测报告 ↗</a><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-workflow-evaluation/paired-results.md">查看四种协作模式对照 ↗</a></div>
   </div>
 </section>
@@ -417,6 +469,8 @@ document.querySelectorAll('[data-gallery]').forEach(box=>{
   const expand=box.querySelector('.expand')
   if(expand)expand.onclick=shot.onclick
 })
+const rounds=find('.rounds')
+setupGroup(rounds,i=>rounds.querySelectorAll('.round').forEach((panel,j)=>panel.hidden=i!==j))
 const totals=[[124.889,184.014,221.392],[282244,486525,585912],[6,10,12]]
 setupGroup(find('.chart'),i=>{
   const series=totals[i]

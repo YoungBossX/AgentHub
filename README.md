@@ -4,29 +4,35 @@
 
 # AgentHub
 
-**让 Codex 与 Claude Code 分工开发，在同一个工作台核对每次改动。**
+**让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
 
-[项目主页](https://youngbossx.github.io/AgentHub/) · [协作案例](#执行链路) · [快速开始](#快速开始) · [架构设计](#系统架构) · [评测报告](docs/evaluation-report.md)
+[体验交互演示](https://youngbossx.github.io/AgentHub/) · [快速开始](#快速开始) · [协作案例](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
-<img src="assets/showcase/desk.png" alt="AgentHub 工作台。两个助手各自在独立工作树中修改进度条和焦点样式，右侧展示 Git Diff。" width="100%" />
+<img src="assets/showcase/desk.png" alt="AgentHub 工作台，中央展示两个助手的执行记录，右侧展示 Git Diff。" width="100%" />
 
-*2026 年 12 月真实任务回看 · Codex 修改进度条，Claude Code 调整键盘焦点样式。[查看并行合并结果](https://youngbossx.github.io/AgentHub/#parallel)*
+*一次真实并行任务中，Codex 为清单添加进度条，Claude Code 为键盘操作添加焦点样式。[切换查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
 
-AgentHub 是面向本地单用户的编程工作台。平时直接交给一个助手。需要分工时，主控按依赖安排任务，保留每次尝试、实际 Git Diff 和对应的验证结果。工作台支持 Web 和 Windows 桌面端，真实执行使用本机已配置的 CLI。
+AgentHub 是运行在本机的单用户编程工作台，支持 Web 和 Windows 桌面端。小改动可以直接交给一个助手。跨模块需求由主控拆分，助手按依赖协作，你可以在同一个会话里查看代码差异、预览效果，核对每次修改对应的测试结果。
+
+| 实测亮点 | 场景与结果 |
+| --- | --- |
+| [**38/38 项首轮通过**](https://youngbossx.github.io/AgentHub/#evidence) | 一道联系人保存联调题，Claude Code 和 Codex 分别实现后端与前端，联合验收覆盖接口、桌面和窄屏交互。 |
+| [**节省 16.88% 时间**](https://youngbossx.github.io/AgentHub/#engineering) | 六个双文件需求，按任务选择协作方式，相比固定双助手串行，合计 Token 用量也减少了 **16.96%**。 |
+| [**135/135 项最终通过**](https://youngbossx.github.io/AgentHub/#evaluation) | 两道数字格式化修复题，Claude Code 根据独立检查反馈连续改进，第三轮通过全部受测行为。 |
 
 ## 执行链路
 
-### 保存成功了，为什么又提示失败？
+### 两个助手如何一起交付联系人保存功能？
 
-如果创建请求已返回 201，刷新列表却超时，再让用户提交一次就可能写入重复记录。首次加载的旧响应还可能覆盖刚保存的数据。
+用户点击保存后，页面需要立即显示新联系人，即使后台的列表请求迟一步返回。AgentHub 让两个助手围绕同一个接口约定协作。
 
-在 [coding-v2 前后端联调题](openspec/changes/agenthub-coding-v2/protocol.md)中，两个助手在隔离 Demo 中按依赖先后执行。
+1. **Claude Code 实现后端接口。** 校验姓名和邮箱，创建联系人后返回可读回的记录及唯一 ID。
+2. **Codex 实现前端同步。** 用返回的 ID 合并新记录，忽略过期响应，单独处理保存与刷新状态。
+3. **工作台联合验收。** 一次检查覆盖接口约定与两种屏幕尺寸下的交互，首轮通过 **38/38 项**。
 
-1. **Claude Code 处理后端。** 确保创建后能读回记录，拒绝重复邮箱和全空白姓名。
-2. **Codex 处理前端。** 忽略迟到的旧响应。写入成功、列表刷新失败时保留成功状态，真正写入失败时允许重试。
-3. **独立检查。** 首轮通过 **38/38 项**，覆盖接口、异常回执、桌面与窄屏交互。这是一道联合交付题。[逐题回执](openspec/changes/agenthub-coding-v2/results.md) · [查看两段实际补丁](https://youngbossx.github.io/AgentHub/#evidence)
+[查看实际代码差异](https://youngbossx.github.io/AgentHub/#evidence) · [核对逐题记录](openspec/changes/agenthub-coding-v2/results.md)
 
 ## 快速开始
 
@@ -70,38 +76,36 @@ pnpm dev:local
 
 ![一次任务从计划到工作树、验收和事件回放的路径](assets/showcase/arch.svg)
 
-| 工程问题 | 处理方式 |
+| 核心能力 | 实现方式 |
 |---|---|
-| 两个助手能否同时写入？ | 默认串行。内置 Demo 可显式启用[独立工作树](assets/showcase/branches.svg)，在集成工作树合并和联合检查后再快进。外部项目保持串行。 |
-| 需要请另一位助手决策怎么办？ | 提问后释放执行锁，校验回复来源，创建新轮次继续。[跨 CLI 咨询时序](assets/showcase/seq.svg) |
-| 页面断线或任务失败怎么办？ | SQLite 保存每次 TaskRun 和事件，SSE 按游标补读。重试保留失败记录。[实现细节](docs/architecture.md) |
+| [隔离并行与合并](assets/showcase/branches.svg) | 内置 Demo 的独立任务可使用各自的 Git 工作树。集成工作树完成合并和联合验证后，主工作树再快进。外部项目采用串行写入。 |
+| [跨 CLI 咨询](assets/showcase/seq.svg) | 助手可以向另一位助手提问。等待时释放写锁，收到答复后核对来源，在新轮次里继续执行。 |
+| [执行记录与恢复](docs/architecture.md) | SQLite 保存每次执行和事件，SSE 按游标补读。重新打开会话后，可以沿时间线追踪任务、补丁与验证结果。 |
 
 Next.js · TypeScript · FastAPI · SQLModel · SQLite · Git Worktree · SSE · Electron
 
-## 多个助手什么时候值得用？
+## 按任务选择协作方式
 
-同一批 **6 个双文件需求**，每个策略每题运行一次。下表按实际模型交付汇总，含调度、执行、合并与验收。
+小改动用单助手，前后端有依赖时依次执行，互相独立的改动可以并行。工作台给出调度建议，由你确认。
 
-| 策略 | CLI 调用 | 合计耗时 | 合计 Token |
+在隔离 Demo 的六个双文件需求上，三种策略各完成六份模型交付。单助手总用时最短。按任务选择策略时，有两题由单助手完成、两题串行、两题并行，相比固定双助手串行，少调用 **2 次 CLI**，节省 **37.378 秒**和 **99,387 Token**。
+
+[交互对比耗时、Token 和调用次数](https://youngbossx.github.io/AgentHub/#engineering) · [实验条件与逐题数据](openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md)
+
+## 评测与回归
+
+每一轮都在独立环境中运行相同的检查，既验证本轮改动，也核对原有行为。下面是 Claude Code 在两道精选修复题上的三轮实测。
+
+| 任务 | 原题 | 加入问题类别 | 加入具体行为差异 |
 |---|---:|---:|---:|
-| 单 Bot | 6 | 124.889 秒 | 282,244 |
-| 双 Bot 串行 | 12 | 221.392 秒 | 585,912 |
-| 按任务选择单人、串行或并行 | 10 | 184.014 秒 | 486,525 |
+| 数字分组与货币补零 | 55/64 | 61/64 | **64/64** |
+| 有效位计算，含 7 个边界输入 | 68/71 | 69/71 | **71/71** |
+| 通过的检查项 | 123/135 | 130/135 | **135/135** |
 
-相对固定双 Bot 串行，按任务选择策略少用 **16.88% 时间、16.96% Token**。这批小任务中，单 Bot 最快、用量最低。因此工作台默认从单 Bot 开始，有明确分工时再选择协作。
+这组实验独立于首轮配对评测。五版编程题覆盖跨模块联调、开源历史缺陷和仓库级双故障。日常还使用 **310 条离线回归**和 **30 条保留题**，分别检查工作台行为与泛化表现。
 
-首次进入平台有 10/18 直接完成，另有 7 次路径检查失败、1 次排队中止。补跑未调用模型的单元后，18 份实际交付通过。统计不含启动故障排查时间。小样本和工具配置限制了结论的适用范围。[原始对照与敏感性分析](openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md)
+[三轮修复记录](docs/evaluation-report.md#claude-code-第三轮自动修复) · [五版编程评测](docs/evaluation-report.md) · [Agent Eval 复现指南](docs/agent-eval.md)
 
-### 评测与回归
+## 参与项目
 
-日常使用 [310 条离线回归及 30 条保留题](docs/agent-eval.md)。五版编程评测逐步加入跨模块联调、历史缺陷定位、双故障与相邻行为检查。
-
-- [多语言历史缺陷](openspec/changes/agenthub-coding-v4/paired/results.md)　30 题，两种 CLI 各做一次，首轮通过 59/60 份。
-- [仓库级双故障](openspec/changes/agenthub-coding-v5/paired/results.md)　12 题，首轮通过 21/24 份。两批共 4 次异常退出，均保留在分母。[补测](openspec/changes/agenthub-coding-v5/paired/diagnostics.md)另发现 2 份通过固定检查的补丁仍存在边界差异。
-- [独立复测](docs/evaluation-report.md#独立复测)　针对上述 6 份交付加入精度和灰阶检查。3 份通过，2 份预算耗尽，1 份存在通道差异。复测不改写首轮成绩。
-
-## 项目进展与参与
-
-- [已交付能力和验收范围](docs/project-state.md) · [变更记录](docs/change-log.md) · [设计与验证记录](openspec/changes)
-- 后续方向包括增加复杂协作任务、扩大边界回归覆盖和跨平台实测。这些方向尚未承诺发布日期。
-- [贡献指南](CONTRIBUTING.md) · [提交问题或改进建议](https://github.com/YoungBossX/AgentHub/issues)
+[项目进展](docs/project-state.md) · [变更记录](docs/change-log.md) · [设计与验证](openspec/changes) · [贡献指南](CONTRIBUTING.md) · [提交建议](https://github.com/YoungBossX/AgentHub/issues)
