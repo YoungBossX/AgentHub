@@ -516,10 +516,17 @@ def _map_claude_json_event(
 
     if event_type in {"result", "completed", "turn.completed"}:
         if _result_is_error(raw_event):
-            message = _claude_error_message(raw_event)
+            subtype = str(raw_event.get("subtype") or "").lower()
+            if subtype == "error_max_budget_usd":
+                code, message = "CLAUDE_CODE_BUDGET_EXCEEDED", "Claude Code 已达到本次运行的预算上限。"
+            elif subtype == "error_max_turns":
+                code, message = "CLAUDE_CODE_TURN_LIMIT", "Claude Code 已达到本次运行的轮次上限。"
+            else:
+                message = _claude_error_message(raw_event)
+                code = _error_code_for_text(message)
             return _error_event(
                 task_run_id,
-                _error_code_for_text(message),
+                code,
                 message,
                 command=command,
                 stderr=stderr_excerpt,

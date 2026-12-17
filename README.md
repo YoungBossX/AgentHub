@@ -97,10 +97,11 @@ Next.js · TypeScript · FastAPI · SQLModel · SQLite · Git Worktree · SSE ·
 日常使用 [310 条离线回归及 30 条保留题](docs/agent-eval.md)。五版编程评测逐步加入跨模块联调、历史缺陷定位、双故障与相邻行为检查。
 
 - [多语言历史缺陷](openspec/changes/agenthub-coding-v4/paired/results.md)　30 题，两种 CLI 各做一次，首轮通过 59/60 份。
-- [仓库级双故障](openspec/changes/agenthub-coding-v5/paired/results.md)　12 题，首轮通过 21/24 份。两批共 4 次异常退出，均保留在分母。另有通过固定检查却仍存在边界差异的[补测样例](openspec/changes/agenthub-coding-v5/paired/diagnostics.md)。
+- [仓库级双故障](openspec/changes/agenthub-coding-v5/paired/results.md)　12 题，首轮通过 21/24 份。两批共 4 次异常退出，均保留在分母。[补测](openspec/changes/agenthub-coding-v5/paired/diagnostics.md)另发现 2 份通过固定检查的补丁仍存在边界差异。
+- [独立复测](docs/evaluation-report.md#独立复测)　针对上述 6 份交付加入精度和灰阶检查。3 份通过，2 份预算耗尽，1 份存在通道差异。复测不改写首轮成绩。
 
 ## 项目进展与参与
 
 - [已交付能力和验收范围](docs/project-state.md) · [变更记录](docs/change-log.md) · [设计与验证记录](openspec/changes)
-- 后续方向包括增加复杂协作任务、补足精度和颜色边界用例、扩大跨平台实测。这些方向尚未承诺发布日期。
+- 后续方向包括增加复杂协作任务、扩大边界回归覆盖和跨平台实测。这些方向尚未承诺发布日期。
 - [贡献指南](CONTRIBUTING.md) · [提交问题或改进建议](https://github.com/YoungBossX/AgentHub/issues)

@@ -574,6 +574,8 @@ def test_claude_code_adapter_type_is_dispatchable() -> None:
 @pytest.mark.anyio
 @pytest.mark.parametrize("stdout,returncode,stderr,code", [
     ('{"type":"result"}\n', 1, "runtime failed", "CLAUDE_CODE_EXIT_ERROR"),
+    ('{"type":"result","subtype":"error_max_budget_usd"}\n', 1, "", "CLAUDE_CODE_BUDGET_EXCEEDED"),
+    ('{"type":"result","subtype":"error_max_turns"}\n', 1, "", "CLAUDE_CODE_TURN_LIMIT"),
     ('{"type":"result"}\n{"type":"error","message":"unauthorized"}\n', 0, "", "CLAUDE_CODE_AUTH_REQUIRED"),
     ('{"type":"assistant","text":"suggestion only"}\n', 0, "", "CLAUDE_CODE_MISSING_RESULT"),
     ('[]\n', 0, "", "CLAUDE_CODE_STDOUT_PARSE_ERROR"),
@@ -588,6 +590,22 @@ async def test_claude_success_requires_result_and_clean_exit(db, tmp_path, stdou
     assert process.waited is True
     db.refresh(task_run)
     assert task_run.state == "failed"
+
+
+@pytest.mark.parametrize("subtype,code", [
+    ("error_max_budget_usd", "CLAUDE_CODE_BUDGET_EXCEEDED"),
+    ("error_max_turns", "CLAUDE_CODE_TURN_LIMIT"),
+    ("error_unknown", "CLAUDE_CODE_EXIT_ERROR"),
+])
+def test_claude_structured_failure_preserves_usage_without_guessing_from_cost(subtype, code):
+    event = claude_code_adapter_module._map_claude_json_event(
+        {"type": "result", "subtype": subtype, "total_cost_usd": 1.6,
+         "errors": ["private details"], "usage": {"input_tokens": 2, "output_tokens": 1}},
+        "run", "", ["claude"])
+    assert event.type == "error"
+    assert event.payload["code"] == code
+    assert event.payload["providerUsage"]["inputTokens"] == 2
+    assert "private details" not in str(event.payload)
 
 
 @pytest.mark.parametrize("subtype,ignored", [

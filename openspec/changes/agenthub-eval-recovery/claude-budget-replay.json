@@ -1,0 +1,42 @@
+{
+  "budgetParameterUsd": "5.00",
+  "deliveries": [
+    {
+      "candidate": "cea9687cfc7c7cc8a42d10afec7a711fd6c3d80d1b48e36e43be1061690ab6bc",
+      "changedFiles": 1,
+      "differences": {},
+      "dispatchMs": 268485,
+      "eligible": true,
+      "error": null,
+      "estimatedCostUsd": 1.781839,
+      "fixedPassed": 55,
+      "fixedRun": 64,
+      "id": "r05",
+      "launches": 1,
+      "passed": false,
+      "provider": "claude_code",
+      "state": "completed"
+    },
+    {
+      "candidate": "06cedc631a3ff66e5194777235cf77b1aca82f8eba87369e9e605626b0501959",
+      "changedFiles": 2,
+      "differences": {
+        "precision": 3
+      },
+      "dispatchMs": 123813,
+      "eligible": true,
+      "error": null,
+      "estimatedCostUsd": 0.9228770000000001,
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r07",
+      "launches": 1,
+      "passed": false,
+      "provider": "claude_code",
+      "state": "completed"
+    }
+  ],
+  "plan": "143152e3f6a5a168f2b9f0f5420c6e5bb01e32ac48f4ce4734af0419d07600bc",
+  "policy": "b5cefb9987d0f94238f8fcafd703aff366d3e98920323cb94f6d91689286320e",
+  "previousPlan": "986a45beae97905fc52c70f9d497df980c0297874308ef9efaa3a1fbec0f4fe3"
+}

@@ -1,0 +1,60 @@
+{
+  "budgetParameterUsd": "5.00",
+  "deliveries": [
+    {
+      "candidate": "6fb53872dbfacceba8c7f67f4748c4a4ebce1a885c52e4761b5a8122172da37d",
+      "changedFiles": 1,
+      "differences": {},
+      "dispatchMs": 275125,
+      "eligible": true,
+      "error": null,
+      "estimatedCostUsd": 1.883783,
+      "feedback": "在当前目录的上轮补丁上继续修复，保持已通过的行为。独立检查反馈如下。非均匀分组循环已通过，普通无货币前缀的补零格式也通过。仍失败的是同时带货币前缀、后缀、千位分组、小数和零填充的格式。整数部分左侧的零偏少，跨分组时还少一个分隔符。兼容行为允许分组后的完整字符串超过指定最小宽度。请检查前缀与后缀在分组阶段对可用宽度的影响。",
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r05",
+      "launches": 1,
+      "newFixedFailures": 0,
+      "newSupplementalFailures": 0,
+      "passed": true,
+      "previousCandidate": "9dcbf6c0753f5f22febf4cb5043251d426c9dc52041374523e7960da257ecd7a",
+      "priorDifferences": {},
+      "priorFixedPassed": 61,
+      "provider": "claude_code",
+      "repairedFixedFailures": 3,
+      "repairedSupplemental": 0,
+      "state": "completed"
+    },
+    {
+      "candidate": "8cf0c006e9e28a7299808427c022ddba1d7fc01d87af9a97f33610650d601f4c",
+      "changedFiles": 1,
+      "differences": {
+        "precision": 0
+      },
+      "dispatchMs": 53672,
+      "eligible": true,
+      "error": null,
+      "estimatedCostUsd": 0.335949,
+      "feedback": "在当前目录的上轮补丁上继续修复，保持已通过的行为。独立检查反馈如下。零上界以及常规舍入、百分比格式均已通过。剩余偏差只出现在非零步长与上界的绝对值相等时，正负上界都能复现。当前返回有限的最小有效位数，但兼容行为应保留量级无法定义时的非数值结果。请检查刚好相等时与相邻范围的计算是否一致，避免针对具体输入硬编码。",
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r07",
+      "launches": 1,
+      "newFixedFailures": 0,
+      "newSupplementalFailures": 0,
+      "passed": true,
+      "previousCandidate": "9d146bb92629bc96819454a8d434b0f0f33742a8f51d5f084fd4a9d49b6915b0",
+      "priorDifferences": {
+        "precision": 2
+      },
+      "priorFixedPassed": 64,
+      "provider": "claude_code",
+      "repairedFixedFailures": 0,
+      "repairedSupplemental": 2,
+      "state": "completed"
+    }
+  ],
+  "plan": "6fa0e65d485c91dfc3962f5c73b10b6480902294079438db216f00fbff46b9cb",
+  "policy": "52aeae5b34dbfefdb86a2fbd42050d66475249e142a8fbeeb0bd5a066bcb7303",
+  "previousPlan": "9c1493ccacb4506685bbb112f914239e5ce744642ba18691748ae7d4a9713b43"
+}

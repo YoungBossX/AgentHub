@@ -328,7 +328,7 @@ dialog button{font-size:21px;min-width:40px}
       <article><strong>21 / 24</strong><h3>仓库级双故障首轮通过</h3><p>三个 D3 项目，十二道受控注入题。每题检查 16 项目标行为，另查 48 项相邻行为。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">v5 逐题结果 ↗</a></article>
       <article><strong>310 + 30</strong><h3>离线回归与保留题</h3><p>另设 310 条日常回归，覆盖路由、写入、协作和恢复。30 条保留题单独评分。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">复核归档 ↗</a></article>
     </div>
-    <details><summary>一份通过 64 项检查的补丁，还漏了什么？</summary><p>v5 的有效位计算题中，步长和上界同为 1 时，候选返回 1，参考实现返回 NaN。新增的 7 个输入中有 3 项仍与参考不同。原始成绩保持不变，补测发现作为后续回归候选。两批均未运行上游全量测试。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/diagnostics.md">逐项核对边界差异 ↗</a></details>
+    <details><summary>一份通过 64 项检查的补丁，还漏了什么？</summary><p>v5 的有效位计算题中，步长和上界同为 1 时，候选返回 1，参考实现返回 NaN。原补丁在 7 个新增输入中有 3 项偏差。把这组输入加入独立复测后，Codex 在获得边界类别提示的情况下重新作答，64 项原检查和 7 项补测全部通过。首轮成绩不变，未运行上游全量测试。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md#独立复测">查看复测结果 ↗</a></details>
     <div class="refs"><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md">阅读五版评测报告 ↗</a><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-workflow-evaluation/paired-results.md">查看四种协作模式对照 ↗</a></div>
   </div>
 </section>

@@ -1,0 +1,80 @@
+{
+  "deliveries": [
+    {
+      "candidate": "c8c996e203f2c177455ab5545f5a5a00fb7a3289095d06b653092082119572d2",
+      "differences": {},
+      "error": null,
+      "fixedPassed": 6,
+      "fixedRun": 6,
+      "id": "p04",
+      "passed": true,
+      "provider": "claude_code",
+      "state": "completed"
+    },
+    {
+      "candidate": null,
+      "differences": {},
+      "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+      "fixedPassed": 0,
+      "fixedRun": 0,
+      "id": "r05",
+      "passed": false,
+      "provider": "claude_code",
+      "state": "failed"
+    },
+    {
+      "candidate": null,
+      "differences": {},
+      "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+      "fixedPassed": 0,
+      "fixedRun": 0,
+      "id": "r07",
+      "passed": false,
+      "provider": "claude_code",
+      "state": "failed"
+    },
+    {
+      "candidate": "14ceb60075313dc690c92643cb13dd70d301cdc9a9121b5e7cc83f45fca3c02f",
+      "differences": {
+        "channels": 75,
+        "hex": 0
+      },
+      "error": null,
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r10",
+      "passed": false,
+      "provider": "claude_code",
+      "state": "completed"
+    },
+    {
+      "candidate": "cdbbed6ebc602ed6174446d7651cd11d1c53be86557df3af28536f525b17a25d",
+      "differences": {
+        "precision": 0
+      },
+      "error": null,
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r07",
+      "passed": true,
+      "provider": "codex",
+      "state": "completed"
+    },
+    {
+      "candidate": "6944ffe2ce94c0516e7f6de7dab426c831ab33457351959af1cb92dd6d694068",
+      "differences": {
+        "channels": 0,
+        "hex": 0
+      },
+      "error": null,
+      "fixedPassed": 64,
+      "fixedRun": 64,
+      "id": "r10",
+      "passed": true,
+      "provider": "codex",
+      "state": "completed"
+    }
+  ],
+  "plan": "986a45beae97905fc52c70f9d497df980c0297874308ef9efaa3a1fbec0f4fe3",
+  "policy": "55fbd694172bd6b29e40ea9eb5bdd6abcc5fd6d1020a807135018f6b0bd8ba66"
+}
