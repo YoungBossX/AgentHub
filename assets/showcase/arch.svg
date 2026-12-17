@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="448" viewBox="0 0 1000 448" role="img" aria-labelledby="t d" font-family="Segoe UI,Microsoft YaHei,PingFang SC,sans-serif">
+<title id="t">系统架构</title>
+<desc id="d">从工作台发起任务，经过计划和调度选择运行时。执行期间记录事件，工作树变更通过独立检查，状态经 SSE 返回页面。</desc>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#4254cf"/>
+</marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#02776f"/>
+</marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#a04b17"/>
+</marker>
+</defs>
+<rect width="1000" height="448" rx="22" fill="#f9faff"/>
+<text x="40" y="44" text-anchor="start" font-size="18" font-weight="700" fill="#4254cf">01   /   请求与执行</text>
+<text x="960" y="44" text-anchor="end" font-size="17" font-weight="500" fill="#667697">Next.js   ·   FastAPI   ·   本机 CLI</text>
+<rect x="40" y="71" width="195" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="137.5" y="105" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">会话工作台</text>
+<text x="137.5" y="133" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Web · Electron</text>
+<rect x="278" y="71" width="195" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="375.5" y="105" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">意图与计划</text>
+<text x="375.5" y="133" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">角色 · 目标 · 依赖</text>
+<rect x="516" y="71" width="195" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="613.5" y="105" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">调度器</text>
+<text x="613.5" y="133" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">队列 · 容量 · 写锁</text>
+<rect x="754" y="71" width="206" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="857" y="105" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">运行时网关</text>
+<text x="857" y="133" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Codex · Claude Code</text>
+<path d="M235 113H274" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M473 113H512" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M711 113H750" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M857 155V273" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<rect x="40" y="277" width="195" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="137.5" y="311" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">进度回放</text>
+<text x="137.5" y="339" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">SSE · 游标续读</text>
+<rect x="278" y="277" width="195" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="375.5" y="311" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">SQLite</text>
+<text x="375.5" y="339" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">运行 · 事件 · 产物</text>
+<rect x="516" y="277" width="195" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="613.5" y="311" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">代码验收</text>
+<text x="613.5" y="339" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Diff · 检查 · 预览</text>
+<rect x="754" y="277" width="206" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="857" y="311" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">会话工作树</text>
+<text x="857" y="339" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Git Worktree</text>
+<path d="M754 319H715" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<path d="M516 319H477" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<path d="M278 319H239" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<path d="M137 277V160" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<path d="M614 155V217H375V273" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="5 5"/>
+<text x="490" y="203" text-anchor="middle" font-size="17" font-weight="600" fill="#02776f">执行中持续写入事件</text>
+<text x="152" y="223" text-anchor="start" font-size="16" font-weight="500" fill="#02776f">状态更新</text>
+<text x="844" y="223" text-anchor="end" font-size="16" font-weight="500" fill="#4254cf">受限写入</text>
+<text x="40" y="414" text-anchor="start" font-size="18" font-weight="700" fill="#02776f">02   /   变更与回放</text>
+<text x="960" y="414" text-anchor="end" font-size="17" font-weight="500" fill="#526380">页面重连只补读事件，不重复执行任务。</text>
+</svg>

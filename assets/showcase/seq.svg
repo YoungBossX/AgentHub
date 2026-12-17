@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="448" viewBox="0 0 1000 448" role="img" aria-labelledby="t d" font-family="Segoe UI,Microsoft YaHei,PingFang SC,sans-serif">
+<title id="t">跨 CLI 咨询时序</title>
+<desc id="d">Codex 提问后暂停，协调器释放锁。Claude Code 独立答复，协调器核对来源并恢复 Codex，最后 Claude Code 修改按钮。</desc>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#4254cf"/>
+</marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#02776f"/>
+</marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#a04b17"/>
+</marker>
+</defs>
+<rect width="1000" height="448" rx="22" fill="#f9faff"/>
+<path d="M160 76V410" stroke="#c4cde4" stroke-dasharray="5 6" stroke-width="2"/>
+<rect x="34" y="22" width="252" height="54" rx="12" fill="#eef1ff"/>
+<text x="160" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#4254cf">Alpha · Codex</text>
+<path d="M500 76V410" stroke="#c4cde4" stroke-dasharray="5 6" stroke-width="2"/>
+<rect x="374" y="22" width="252" height="54" rx="12" fill="#e0f6ef"/>
+<text x="500" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#02776f">任务协调器</text>
+<path d="M840 76V410" stroke="#c4cde4" stroke-dasharray="5 6" stroke-width="2"/>
+<rect x="714" y="22" width="252" height="54" rx="12" fill="#fff2e4"/>
+<text x="840" y="56" text-anchor="middle" font-size="20" font-weight="700" fill="#a04b17">Bravo · Claude Code</text>
+<path d="M160 134H497" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<text x="330" y="118" text-anchor="middle" font-size="18" font-weight="600" fill="#4254cf">01   询问页面标题</text>
+<path d="M500 187H837" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<text x="670" y="171" text-anchor="middle" font-size="18" font-weight="600" fill="#02776f">02   创建咨询任务</text>
+<path d="M840 242H503" stroke="#a04b17" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m2)" stroke-dasharray="none"/>
+<text x="670" y="226" text-anchor="middle" font-size="18" font-weight="600" fill="#a04b17">03   回复 Amber Orchard</text>
+<path d="M500 297H163" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<text x="330" y="281" text-anchor="middle" font-size="18" font-weight="600" fill="#02776f">04   校验来源，新轮次续接</text>
+<path d="M160 352H497" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<text x="330" y="336" text-anchor="middle" font-size="18" font-weight="600" fill="#4254cf">05   修改标题，提交差异</text>
+<path d="M500 404H837" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<text x="670" y="388" text-anchor="middle" font-size="18" font-weight="600" fill="#02776f">06   派发原定按钮修改任务</text>
+<text x="280" y="203" text-anchor="middle" font-size="17" font-weight="400" fill="#566580">等待答复，释放执行锁</text>
+<text x="766" y="325" text-anchor="middle" font-size="17" font-weight="400" fill="#566580">咨询阶段不修改文件</text>
+</svg>

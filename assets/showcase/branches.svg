@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="448" viewBox="0 0 1000 448" role="img" aria-labelledby="t d" font-family="Segoe UI,Microsoft YaHei,PingFang SC,sans-serif">
+<title id="t">隔离写入与合并</title>
+<desc id="d">两名助手从同一基线出发，服务端在集成工作树中合并并联合检查。只有通过检查且基线未变时才能快进会话。</desc>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#4254cf"/>
+</marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#02776f"/>
+</marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#a04b17"/>
+</marker>
+</defs>
+<rect width="1000" height="448" rx="22" fill="#f9faff"/>
+<rect x="30" y="145" width="187" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="123.5" y="179" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">会话主工作树</text>
+<text x="123.5" y="207" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">干净的 Git 基线</text>
+<rect x="281" y="55" width="206" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="384" y="89" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">工作树 A</text>
+<text x="384" y="117" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Codex · App.tsx</text>
+<rect x="281" y="235" width="206" height="84" rx="14" fill="#eef1ff" stroke="#4254cf" stroke-opacity=".28"/>
+<text x="384" y="269" text-anchor="middle" font-size="22" font-weight="700" fill="#4254cf">工作树 B</text>
+<text x="384" y="297" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">Claude · styles.css</text>
+<rect x="549" y="145" width="189" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="643.5" y="179" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">集成工作树</text>
+<text x="643.5" y="207" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">合并与联合检查</text>
+<rect x="795" y="145" width="174" height="84" rx="14" fill="#e0f6ef" stroke="#02776f" stroke-opacity=".28"/>
+<text x="882" y="179" text-anchor="middle" font-size="22" font-weight="700" fill="#02776f">更新会话</text>
+<text x="882" y="207" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">快进到新提交</text>
+<path d="M217 187H249V97H278" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M249 187V277H278" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M487 97H517V187H546" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M487 277H517V187H546" stroke="#4254cf" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m0)" stroke-dasharray="none"/>
+<path d="M738 187H792" stroke="#02776f" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" stroke-dasharray="none"/>
+<text x="855" y="115" text-anchor="middle" font-size="18" font-weight="600" fill="#02776f">通过且基线未变</text>
+<path d="M643 229V340" stroke="#a04b17" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#m2)" stroke-dasharray="6 5"/>
+<rect x="535" y="344" width="434" height="84" rx="14" fill="#fff2e4" stroke="#a04b17" stroke-opacity=".28"/>
+<text x="752" y="378" text-anchor="middle" font-size="22" font-weight="700" fill="#a04b17">保持会话原状</text>
+<text x="752" y="406" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">解决冲突后返工，或只重试合并验证</text>
+<text x="667" y="287" text-anchor="start" font-size="18" font-weight="600" fill="#a04b17">冲突或检查失败</text>
+<text x="28" y="385" text-anchor="start" font-size="19" font-weight="600" fill="#546584">内置 Demo · 显式开启隔离并行</text>
+<text x="28" y="412" text-anchor="start" font-size="17" font-weight="400" fill="#546584">外部项目仍按会话串行写入。</text>
+</svg>

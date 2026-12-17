@@ -1,190 +1,36 @@
 <div align="center">
 
-<img src="docs/images/showcase/brand-icon.png" alt="AgentHub 标识" width="80" height="80" />
+<img src="docs/images/showcase/brand-icon.png" alt="" width="60" />
 
 # AgentHub
 
-**让 Codex 和 Claude Code 在同一个工作台分工、改代码、互相审查。**
+**让 Codex 与 Claude Code 分工开发，在同一个工作台核对每次改动。**
 
-[项目主页](https://youngbossx.github.io/AgentHub/) · [协作实例](https://youngbossx.github.io/AgentHub/#evidence) · [快速开始](#快速开始) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[项目主页](https://youngbossx.github.io/AgentHub/) · [协作案例](#执行链路) · [快速开始](#快速开始) · [架构设计](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
-## 项目简介
+<img src="assets/showcase/desk.png" alt="AgentHub 工作台。两个助手各自在独立工作树中修改进度条和焦点样式，右侧展示 Git Diff。" width="100%" />
 
-同时开着几个编程终端时，你可能在一个窗口改接口，另一个窗口写页面，还要把最新补丁复制给第三个助手审查。**评审看到的是哪一版？两个助手改了同一个文件怎么办？**
+*2026 年 12 月真实任务回看 · Codex 修改进度条，Claude Code 调整键盘焦点样式。[查看并行合并结果](https://youngbossx.github.io/AgentHub/#parallel)*
 
-AgentHub 是一个面向本地开发者的多 Agent 编程工作台。它把分散在终端里的计划、执行记录、Git Diff 和验收结果放回同一个会话。你可以从一条需求追到一次运行，再从这次运行找到实际修改的文件。
-
-- **一处小改动**　默认用单 Bot，直接告诉编程助手想改什么。需要时再指定前端、后端或代码检查。
-- **一项跨模块需求**　切换到主控协作，按依赖安排实现和审查。可以让 Codex 写代码、Claude Code 审查，也可以让两个同角色助手各负责一个目标。
-- **一次交付判断**　同时检查最新补丁、固定测试、评审意见和页面行为。代码有变化时，核对结果对应的版本再决定是否接受。
-
-<img src="docs/images/showcase/workbench-dark.png" alt="AgentHub 协作工作台实拍，中央任务图展示接口、表单与两项审查的依赖关系" width="100%" />
-
-*2026 年 10 月协作实拍。图中四个任务共同实现一个联系人示例应用。当前新会话默认显示一位编程助手。*
-
-### 协作中最容易出错的三个地方
-
-| 工程问题 | AgentHub 怎么处理 | 进一步了解 |
-|---|---|---|
-| 改动相互覆盖 | 会话独占 Git 工作树。内置 Demo 可为并行任务分配独立工作树，联合检查后才更新会话版本。 | [调度和隔离](docs/architecture.md#并行时谁能修改主工作树) |
-| 刷新页面后丢失进度 | 每次尝试单独记录，事件写入 SQLite，页面按 SSE 游标补读。重试保留上一次失败原因。 | [事件回放](apps/api/app/routes/session_events.py) |
-| 助手说已完成，实际功能仍有问题 | 用独立行为检查验证用户可见结果，同时追踪原缺陷和新增回归。 | [从补丁到验收](https://youngbossx.github.io/AgentHub/#evidence) |
-
-### 用真实编程任务检验交付
-
-把同一道题分别交给 Codex 和 Claude Code。两个 CLI 从相同源码独立开始，控制端保留隐藏检查和参考答案。所有分母都包含未能完成的交付。
-
-| 评测批次 | 每道题检查什么 | 首轮通过 | 两个 CLI 均通过 |
-|---|---|---:|---:|
-| [v4 · 六个开源仓库的历史缺陷](openspec/changes/agenthub-coding-v4/paired/results.md) | Python、TypeScript、JavaScript 各 10 题，每题 6 项行为检查 | **59/60** | 29/30 题 |
-| [v5 · 仓库级双故障](openspec/changes/agenthub-coding-v5/paired/results.md) | 12 题各注入两处故障，每题 16 项目标检查和 48 项相邻检查 | **21/24** | 9/12 题 |
-
-四份未通过的交付均因 CLI 异常退出。两批结果只反映对应题目和配置，未运行上游完整测试。
-
-**检查通过以后，我们继续找遗漏。** v5 有一份精度计算补丁通过了 64 项检查。增加 7 个边界输入后，发现 3 个结果仍偏离参考实现。[补测记录](openspec/changes/agenthub-coding-v5/paired/diagnostics.md)保留了具体输入和输出。后续评测可以据此增加边界用例，同时保留原始成绩。
-
-[看五版评测设计与失败分析](docs/evaluation-report.md) · [复核评测归档](docs/agent-eval.md) · [浏览项目进展](docs/project-state.md)
-
-## 交付文档
-
-| 想了解什么 | 从这里开始 |
-|---|---|
-| 如何安装、切换助手、恢复数据 | [本地使用](docs/local-usage.md) · [数据迁移](docs/database-migrations.md) · [可选容器验证](docs/container-validation.md) |
-| 一条需求怎样变成可验证的改动 | [在线案例](https://youngbossx.github.io/AgentHub/#evidence) · [执行链路](#执行链路) |
-| 如何调度、隔离写入和恢复事件 | [架构图](docs/images/architecture.svg) · [架构与源码导读](docs/architecture.md) |
-| 如何判断任务做对了 | [评测报告](docs/evaluation-report.md) · [Agent Eval 复现指南](docs/agent-eval.md) · [工作流验收](docs/workflow-evaluation.md) |
-| 还有哪些使用限制 | [项目状态](docs/project-state.md) · [项目交付表](docs/local-project-delivery.md) · [扩展配置](docs/operator-guide.md) |
-| 如何跟踪工程变更 | [项目约定](AGENTS.md) · [OpenSpec](openspec/changes) · [变更日志](docs/change-log.md) · [历史索引](docs/history/README.md) |
-
-## 核心能力
-
-| 开发中的问题 | 工作台的处理方式 |
-|---|---|
-| 一处小改动也要拆分任务吗？ | 单 Bot 根据需求和会话目标推断范围，也可以手动选择前端、后端或代码检查。自建助手支持别名、职责和运行时配置。 |
-| 同角色的助手如何协作？ | 可用不同别名指定同一角色的多个 Bot。主控协调依赖，执行者可以请求澄清或交接，实际权限由目标和工具策略决定。 |
-| 并行修改会互相覆盖吗？ | 会话各有独立工作树。默认写入串行，内置 Demo 的隔离并行路径在不同执行工作树上改动，汇合检查后才更新会话版本。 |
-| 运行中断后如何追踪？ | 任务保留每次尝试，事件持久化到 SQLite。页面断线后按游标补读，重试保留原失败记录。 |
-| 如何核对交付？ | 对照实际 Diff、固定检查、模型评审和 Vite React 预览。检查结果与源码版本绑定，旧结果与当前运行分开展示。 |
-| 助手获得哪些上下文？ | 可引用消息、代码片段、附件和记忆快照。Skills 提供指令，兼容的 Codex 任务可通过受控 MCP 读取指定文档。 |
-
-## 系统架构
-
-![请求先经过规划、调度和适配器，再在工作树内执行。运行事件写入 SQLite，通过 SSE 回到工作台。](docs/images/architecture.svg)
-
-### 四层设计
-
-| 层次 | 关键职责 |
-|---|---|
-| 交互 | Next.js 工作台和 Windows 桌面端共享会话、任务与成果视图。 |
-| 编排 | FastAPI 接收消息，生成任务图。调度器检查依赖、队列和写锁。 |
-| 执行 | ProviderGateway 匹配运行时。Codex 与 Claude Code 通过本机 CLI 工作，ScriptedMock 是显式脚本兜底。 |
-| 记录与验收 | SQLite 保存运行、事件及产物。SSE 负责进度更新，独立检查负责判断行为。 |
+AgentHub 是面向本地单用户的编程工作台。平时直接交给一个助手。需要分工时，主控按依赖安排任务，保留每次尝试、实际 Git Diff 和对应的验证结果。工作台支持 Web 和 Windows 桌面端，真实执行使用本机已配置的 CLI。
 
 ## 执行链路
 
-以“新增联系人，拒绝大小写不同的重复邮箱”为例。
+### 保存成功了，为什么又提示失败？
 
-1. **明确任务。** 在主控协作中提出需求。历史样例拆成后端接口、前端表单和两项检查任务。
-2. **核对写入。** 打开本次运行的 Diff，确认接口保存了记录，且比较完整邮箱地址时忽略大小写。
-3. **分别验收。** 查看检查和评审对应的源码版本。打开预览，先验证正常提交，再使用同一地址的大小写变体。
-4. **定位问题。** 如果任务完成但交互不符，保留失败输入，针对具体问题发起修复。部署卡片仅记录对应交付路径的状态。
+如果创建请求已返回 201，刷新列表却超时，再让用户提交一次就可能写入重复记录。首次加载的旧响应还可能覆盖刚保存的数据。
 
-<img src="docs/images/showcase/workbench-diff.png" alt="联系人接口代码差异：补齐新增记录保存逻辑，并对完整邮箱地址进行忽略大小写的判重" width="100%" loading="lazy" />
+在 [coding-v2 前后端联调题](openspec/changes/agenthub-coding-v2/protocol.md)中，两个助手在隔离 Demo 中按依赖先后执行。
 
-*真实 Diff 将任务与文件增删对应起来。图中示例补齐记录保存逻辑，并修正邮箱判重。*
-
-<details>
-<summary>示例应用：用联系人管理验证前后端协作</summary>
-
-联系人管理是 Agent 生成的示例业务，用来验证后端接口、前端表单与 QA 审查的协作链路。AgentHub 本身负责调度和验收。
-
-<img src="docs/images/showcase/workbench-process.png" alt="示例任务计划：后端接口、前端表单及两项 QA 审查，四个任务对应明确角色和执行状态" width="100%" loading="lazy" />
-
-<img src="docs/images/showcase/result-preview-desktop.png" alt="生成的联系人功能：接口成功创建的演示联系人已出现在列表中" width="100%" loading="lazy" />
-
-*新增联系人后更新列表，刷新页面仍可从当前服务读取记录。*
-
-<img src="docs/images/showcase/result-preview-mobile.png" alt="重复邮箱被拒绝后出现中文错误提示，输入内容和已有联系人列表均保留" width="358" loading="lazy" />
-
-*重复邮箱被拒绝时保留输入与已有列表，方便修改后继续提交。*
-
-</details>
-
----
-
-## 技术栈
-
-| 模块              | 技术                                                    |
-| ----------------- | ------------------------------------------------------- |
-| **Web Workspace** | Next.js App Router、React、TypeScript、Tailwind CSS、本地 UI 组件 |
-| **API**           | FastAPI、Pydantic、SQLModel                             |
-| **Persistence**   | SQLite、SQLModel、Alembic 版本迁移                        |
-| **Realtime**      | Server-Sent Events (SSE)                                |
-| **Agent Runtime** | Codex CLI、Claude Code CLI、Adapter Abstraction         |
-| **Isolation**     | Git Worktree、Target Scope、Target Lock                 |
-| **Fixed Validation** | 原生固定检查，可选 Docker 预制镜像仅承载指定检查和测试 |
-| **Demo Frontend** | Vite + React                                            |
-| **Specification** | OpenSpec                                                |
-
----
-
-## 项目结构
-
-```text
-AgentHub/
-├── apps/
-│   ├── api/        # FastAPI Agent Runtime
-│   ├── desktop/    # Windows Electron 客户端
-│   ├── web/        # Next.js Workspace
-│   ├── demo/       # Vite React 示例目标
-│   └── demo-api/   # FastAPI 示例后端目标
-├── docs/           # Architecture / project docs
-├── openspec/       # Spec / change records
-└── scripts/        # Development scripts
-```
-
----
-
-## 核心模块
-
-| 文件                     | 职责                                                 |
-| ------------------------ | ---------------------------------------------------- |
-| `planning.py`            | Mention 解析、Planner / LLM Planner、Task Graph 生成 |
-| `planning_intents.py / intent_decisions.py` | 规则边界与统一意图识别结果，配套固定评测集 |
-| `run_engine.py`          | TaskRun 主执行链路与运行生命周期                     |
-| `provider_gateway.py`    | Provider 解析、健康、容量与运行时映射                |
-| `scheduler.py`           | 任务依赖与可运行状态判断                             |
-| `session_queue.py`       | Session 内任务队列与读写调度                         |
-| `target_locks.py`        | Target 写锁管理                                      |
-| `codex_adapter.py`       | Codex CLI 执行适配                                   |
-| `claude_code_adapter.py` | Claude Code CLI 执行适配                             |
-| `diffs.py`               | Git / 文件变更采集                                   |
-| `previews.py`            | 本地 Preview 生命周期管理                            |
-| `skills.py / mcp_gateway.py` | 版本冻结技能包及受控只读项目文档工具                |
-| `memory_snapshots.py / memory_retrieval.py` | 作用域记忆、冻结快照及有界上下文检索       |
-| `db_migrations.py`       | SQLite 状态检查、一致备份与 Alembic 离线升级            |
-
-以上文件位于 [`apps/api/app`](apps/api/app)。完整前后端模块地图见[架构说明](docs/architecture.md)。
-
----
+1. **Claude Code 处理后端。** 确保创建后能读回记录，拒绝重复邮箱和全空白姓名。
+2. **Codex 处理前端。** 忽略迟到的旧响应。写入成功、列表刷新失败时保留成功状态，真正写入失败时允许重试。
+3. **独立检查。** 首轮通过 **38/38 项**，覆盖接口、异常回执、桌面与窄屏交互。这是一道联合交付题。[逐题回执](openspec/changes/agenthub-coding-v2/results.md) · [查看两段实际补丁](https://youngbossx.github.io/AgentHub/#evidence)
 
 ## 快速开始
 
-### 环境要求
-
-- Node.js `^20.19.0 || ^22.12.0 || >=24.0.0`
-- pnpm 10.33.4（以 `package.json` 的 `packageManager` 为准）
-- Python 3.11+（当前代码使用 `datetime.UTC`）
-- Git，请使用包含提交历史的 Git 检出目录，创建会话工作树需要 Git 元数据。
-
-当前锁文件中的 Vite 8 要求 Node `^20.19.0 || >=22.12.0`。Node 22.11 等更早的
-22.x 版本可能在 Vitest 启动阶段表现为 `ERR_REQUIRE_ESM`。
-
-### 1. 获取 V1 并安装 JavaScript 依赖
-
-首次使用请先克隆仓库。已有检出目录可直接在仓库根目录安装依赖。
+需要 Git、Python 3.11+、pnpm 10.33.4 和 Node.js（推荐 22.12+ 的 22.x 或 24+）。使用 Git 检出目录创建工作树。
 
 ```bash
 git clone --branch V1 https://github.com/YoungBossX/AgentHub.git
@@ -192,117 +38,69 @@ cd AgentHub
 pnpm install --frozen-lockfile
 ```
 
-仓库仅放行 `esbuild`、`sharp`、`unrs-resolver` 三个工具链依赖的构建脚本。不要使用
-全量 `pnpm approve-builds --all` 绕过 `pnpm-workspace.yaml` 中的最小 allowlist。
-
-### 2. 创建 Python 环境
-
-macOS / Linux
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r apps/api/requirements.txt
-```
-
-Windows
+**Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -r apps\api\requirements.txt
+.venv\Scripts\python.exe -m pip install -r apps\api\requirements.txt
 ```
 
-### 3. 安装 Demo 应用依赖
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r apps/api/requirements.txt
+```
+
+**准备并启动**
 
 ```bash
 pnpm demo:setup
-```
-
-### 4. 检查并启动
-
-```bash
 pnpm doctor:local
 pnpm dev:local
 ```
 
-打开 `http://127.0.0.1:3000`。统一入口无需 Bash，自动初始化空 SQLite 或检查已有库版本，
-启动产品 API 和 Web，等待实际就绪后给出地址。按 Ctrl+C 清理本次启动的服务。
-启动不会安装依赖、重置数据库或执行模型。首次需要在界面新建会话。
-已有无版本库须先停机并按[数据库迁移说明](docs/database-migrations.md)创建一致备份、离线升级。启动不再自动补列。
+打开启动器显示的地址，默认是 `http://127.0.0.1:3000`。新建会话，选择内置 Demo，给编程助手发送「把首页按钮文字改为立即体验」。核对文件范围，启动计划，在成果面板查看 Diff 和预览。
 
-端口被其他服务占用时可显式指定，前后端地址及 CORS 会一起同步
+启动本身不调用模型。真实任务需要安装并登录对应 CLI，会向供应商发送任务上下文并消耗额度。脚本兜底仅支持指定示例，单独标注。已有数据库请先看[迁移说明](docs/database-migrations.md)。
 
-```bash
-pnpm dev:local --api-port 8001 --web-port 3001
-```
+[桌面客户端与托盘](docs/local-usage.md#windows-桌面开发版) · [依赖与端口](docs/local-usage.md) · [可选容器验证](docs/container-validation.md)
 
-需要内置演示后端时加 `--demo-api`，它使用目标契约固定的 5174 端口
+## 系统架构
 
-```bash
-pnpm dev:local --demo-api
-```
+![一次任务从计划到工作树、验收和事件回放的路径](assets/showcase/arch.svg)
 
-Session 网页预览仍由 API 在实际运行的工作树中启动，不能用仓库根目录 Demo
-页面代替 Agent 结果。详细配置、备份与恢复见 [本地使用说明](docs/local-usage.md)。
+| 工程问题 | 处理方式 |
+|---|---|
+| 两个助手能否同时写入？ | 默认串行。内置 Demo 可显式启用[独立工作树](assets/showcase/branches.svg)，在集成工作树合并和联合检查后再快进。外部项目保持串行。 |
+| 需要请另一位助手决策怎么办？ | 提问后释放执行锁，校验回复来源，创建新轮次继续。[跨 CLI 咨询时序](assets/showcase/seq.svg) |
+| 页面断线或任务失败怎么办？ | SQLite 保存每次 TaskRun 和事件，SSE 按游标补读。重试保留失败记录。[实现细节](docs/architecture.md) |
 
-修改产品 API 源码时需要自动 reload，可继续分别使用 `pnpm dev:api` 和
-`pnpm dev:web`。旧后端包装命令需要 Bash，统一入口的 API 不启用 reload。
+Next.js · TypeScript · FastAPI · SQLModel · SQLite · Git Worktree · SSE · Electron
 
-#### Windows 桌面开发版
+## 多个助手什么时候值得用？
 
-配置好上面的本地开发环境后，在 Windows x64 和 Node 22.12+（22.x）或 Node 24+ 环境运行
+同一批 **6 个双文件需求**，每个策略每题运行一次。下表按实际模型交付汇总，含调度、执行、合并与验收。
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm setup:desktop
-pnpm dev:desktop
-```
+| 策略 | CLI 调用 | 合计耗时 | 合计 Token |
+|---|---:|---:|---:|
+| 单 Bot | 6 | 124.889 秒 | 282,244 |
+| 双 Bot 串行 | 12 | 221.392 秒 | 585,912 |
+| 按任务选择单人、串行或并行 | 10 | 184.014 秒 | 486,525 |
 
-桌面窗口使用现有工作台。通过 **AgentHub → 在浏览器打开工作台**，可以在浏览器查看同一个会话。托盘可用时，点 × 隐藏窗口，后台服务继续运行。右键托盘选择「退出 AgentHub」停止本次服务。托盘初始化失败时关闭窗口会直接退出。首次安装 Electron 二进制由 `pnpm setup:desktop` 完成。端口选项和运行边界见 [桌面开发版说明](docs/local-usage.md#windows-桌面开发版)。
+相对固定双 Bot 串行，按任务选择策略少用 **16.88% 时间、16.96% Token**。这批小任务中，单 Bot 最快、用量最低。因此工作台默认从单 Bot 开始，有明确分工时再选择协作。
 
-### 5. 发送任务
+首次进入平台有 10/18 直接完成，另有 7 次路径检查失败、1 次排队中止。补跑未调用模型的单元后，18 份实际交付通过。统计不含启动故障排查时间。小样本和工具配置限制了结论的适用范围。[原始对照与敏感性分析](openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md)
 
-新会话默认使用**单 Bot**。选择内置演示目标，给编程助手发送「把首页按钮文案改为立即体验」。可保留自动判断，也可以指定本次范围。核对任务目标和允许修改的文件，计划等待启动时点击启动。
+### 评测与回归
 
-需要多人分工时，先切换到**主控协作**，再发送示例需求。
+日常使用 [310 条离线回归及 30 条保留题](docs/agent-eval.md)。五版编程评测逐步加入跨模块联调、历史缺陷定位、双故障与相邻行为检查。
 
-```text
-@orchestrator 为演示应用构建一个登录页
-```
+- [多语言历史缺陷](openspec/changes/agenthub-coding-v4/paired/results.md)　30 题，两种 CLI 各做一次，首轮通过 59/60 份。
+- [仓库级双故障](openspec/changes/agenthub-coding-v5/paired/results.md)　12 题，首轮通过 21/24 份。两批共 4 次异常退出，均保留在分母。另有通过固定检查却仍存在边界差异的[补测样例](openspec/changes/agenthub-coding-v5/paired/diagnostics.md)。
 
-真实执行需要本机 CLI 已安装、已登录，会向对应服务发送任务上下文并消耗额度。脚本兜底仅覆盖支持的示例，运行记录会标明来源。可以先看[在线协作案例](https://youngbossx.github.io/AgentHub/#evidence)。
+## 项目进展与参与
 
-### Python 环境与旧包装脚本
-
-统一入口和旧后端包装命令会识别显式
-`AGENTHUB_PYTHON_BIN`、当前工作树 `.venv`、主检出目录共享 `.venv` 以及激活的
-Conda 环境。统一入口会拒绝无效的显式 Python 路径。旧检查/测试/数据库命令
-仍通过 Bash 运行。pytest 使用每次运行独立的外部临时目录。
-
----
-
-## 常用命令
-
-```bash
-pnpm doctor:local  # 只读检查依赖和端口，不调用模型
-pnpm dev:local     # 一起启动产品 API 和 Web，退出清理自有服务
-pnpm test:local    # 启动器定向测试，亦包含在 pnpm test
-pnpm dev:web       # 启动 Web Workspace
-pnpm dev:api       # 启动 FastAPI
-pnpm demo:dev      # 启动 Demo App
-pnpm db:init       # 初始化空库或为 current 库补缺失种子
-pnpm db:status     # 只读检查数据库版本
-pnpm db:migrate --backup-dir <新建的外部绝对目录> # 停机、一致备份与离线升级
-pnpm check         # 代码检查
-pnpm test          # 运行测试
-```
-
----
-
-<div align="center">
-
-
-### AgentHub
-
-[查看项目主页](https://youngbossx.github.io/AgentHub/) · [反馈问题或建议](https://github.com/YoungBossX/AgentHub/issues)
-
-</div>
+- [已交付能力和验收范围](docs/project-state.md) · [变更记录](docs/change-log.md) · [设计与验证记录](openspec/changes)
+- 后续方向包括增加复杂协作任务、补足精度和颜色边界用例、扩大跨平台实测。这些方向尚未承诺发布日期。
+- [贡献指南](CONTRIBUTING.md) · [提交问题或改进建议](https://github.com/YoungBossX/AgentHub/issues)

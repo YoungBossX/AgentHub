@@ -66,7 +66,7 @@ v3 的 `precision` 题中，Claude Code 首轮通过 10/12 项，收到状态残
 
 ## 与工作台验收的关系
 
-[Agent Eval](agent-eval.md) 的 310 条离线回归与 30 条保留题管理日常行为变化。[2026 年 10 月中文工作流实测](chinese-usage-latency-validation-20261020.md)则将五类场景各重复十次，严格完整验收通过 40/50，独立业务契约通过 46/50。两种口径各有门槛，均与上表的补丁交付分开统计。[协作实例](https://youngbossx.github.io/AgentHub/#evidence)选取其中一条联系人任务，便于查看真实计划与 Diff。
+[Agent Eval](agent-eval.md) 的 310 条离线回归与 30 条保留题管理日常行为变化。[2026 年 10 月中文工作流实测](chinese-usage-latency-validation-20261020.md)则将五类场景各重复十次，严格完整验收通过 40/50，独立业务契约通过 46/50。两种口径各有门槛，均与上表的补丁交付分开统计。[主页联调案例](https://youngbossx.github.io/AgentHub/#evidence)来自 12 月的 coding-v2 慢响应题。首屏另选自[调度对照](../openspec/changes/agenthub-workflow-evaluation/adaptive-native-results.md)中的第六个双文件任务，两个批次分别计分。
 
 ## 复核归档
 

@@ -5,7 +5,9 @@ on:
     branches: [V1]
     paths:
       - index.html
-      - docs/images/showcase/*.png
+      - docs/images/showcase/brand-icon.png
+      - assets/showcase/*.png
+      - assets/showcase/*.svg
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -32,7 +34,9 @@ jobs:
           set -eu
           site="$RUNNER_TEMP/agenthub-pages"
           mkdir "$site"
-          for asset in index.html docs/images/showcase/{brand-icon,workbench-dark,workbench-process,workbench-diff,result-preview-desktop,result-preview-mobile}.png; do
+          for asset in index.html docs/images/showcase/brand-icon.png \
+            assets/showcase/{desk,assistants,integrated,pair,stale,receipt}.png \
+            assets/showcase/{arch,seq,branches}.svg; do
             test -f "$asset" && test ! -L "$asset" || exit 1
             install -Dm644 "$asset" "$site/$asset"
           done
