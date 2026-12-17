@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="704" viewBox="0 0 1280 704" role="img" aria-labelledby="name desc">
+  <title id="name">AgentHub 如何执行一次编程请求</title>
+  <desc id="desc">上排从左到右，工作台通过 API 进入规划、调度和执行。下排从右到左，工作树变化产生差异及验证结果，SQLite 保存过程记录，SSE 向工作台推送事件。运行期间也会持续写入事件。</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#3d55cf" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#08796d" d="M0 0L10 5L0 10z"/></marker>
+    <style>
+      text {font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#34425b;font-size:18px}
+      .command{color:#3d55cf}.result{color:#08796d}
+      .title{font-weight:700;fill:#102340;font-size:24px}
+      .stack,.num{fill:currentColor;font-weight:600;font-size:17px}
+      .num{font-size:20px}.label{font-size:16px;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1280" height="704" rx="24" fill="#f4f7fc"/>
+  <path d="M0 24Q0 0 24 0H1256Q1280 0 1280 24V100H0Z" fill="#122345"/>
+  <text x="40" y="62" style="font-size:33px;fill:white;font-weight:700">AgentHub　请求执行与事件回放</text>
+  <text x="1240" y="60" text-anchor="end" style="font-size:19px;fill:#d2dcff">本地单用户工作台　/　内置 Demo 写入路径</text>
+  <text x="41" y="137" style="fill:#3d55cf;font-weight:700">请求与执行　→</text>
+  <text x="1238" y="137" text-anchor="end">FastAPI 管理计划、权限、运行和产物</text>
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <path d="M292 250H349" stroke="#3d55cf" marker-end="url(#blue)"/>
+    <path d="M610 250H667" stroke="#3d55cf" marker-end="url(#blue)"/>
+    <path d="M928 250H985" stroke="#3d55cf" marker-end="url(#blue)"/>
+    <path d="M1117 345V405" stroke="#3d55cf" marker-end="url(#blue)"/>
+    <path d="M988 505H931" stroke="#08796d" marker-end="url(#green)"/>
+    <path d="M670 505H613" stroke="#08796d" marker-end="url(#green)"/>
+    <path d="M352 505H295" stroke="#08796d" marker-end="url(#green)"/>
+    <path d="M163 409V349" stroke="#08796d" marker-end="url(#green)"/>
+    <path d="M799 345V365Q799 377 787 377H493Q481 377 481 389V405" stroke="#08796d" stroke-dasharray="6 6" marker-end="url(#green)"/>
+  </g>
+  <rect x="551" y="358" width="178" height="36" rx="18" fill="#d9f2eb"/>
+  <text x="640" y="382" text-anchor="middle" class="label" style="fill:#07685e">运行中持续写事件</text>
+  <text x="177" y="383" class="label" style="fill:#08796d">状态更新</text>
+  <text x="1133" y="383" class="label">限定范围</text>
+  <g transform="translate(40 158)" class="command">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#ccd8f1" stroke-width="1.6"/>
+    <path d="M1 2h22v15H9l-5 4v-4H1z M6 7h12M6 12h7" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">01</text>
+    <text x="20" y="77" class="title">会话工作台</text>
+    <text x="20" y="104" class="stack">Next.js · Electron</text>
+    <text x="20" y="135">输入需求，选择助手</text><text x="20" y="160">单 Bot 或主控协作</text>
+  </g>
+  <g transform="translate(358 158)" class="command">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#ccd8f1" stroke-width="1.6"/>
+    <path d="M8 1h8v6H8z M12 7v5M4 16v-4h16v4M1 16h6v6H1zM17 16h6v6h-6z" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">02</text>
+    <text x="20" y="77" class="title">意图与规划</text>
+    <text x="20" y="104" class="stack">Planner → Task</text>
+    <text x="20" y="135">解析目标与参与者</text><text x="20" y="160">校验路径和任务依赖</text>
+  </g>
+  <g transform="translate(676 158)" class="command">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#ccd8f1" stroke-width="1.6"/>
+    <path d="M4 10h16v12H4zM7 10V6a5 5 0 0110 0v4M12 15v3" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">03</text>
+    <text x="20" y="77" class="title">调度与执行权</text>
+    <text x="20" y="104" class="stack">TaskRun · 目标锁</text>
+    <text x="20" y="135">检查依赖、队列和锁</text><text x="20" y="160">每次尝试独立记录</text>
+  </g>
+  <g transform="translate(994 158)" class="command">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#ccd8f1" stroke-width="1.6"/>
+    <path d="M1 3h22v18H1zM6 8l4 4-4 4M13 16h5" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">04</text>
+    <text x="20" y="77" class="title">运行时选择</text>
+    <text x="20" y="104" class="stack">ProviderGateway</text>
+    <text x="20" y="135">Codex · Claude Code</text><text x="20" y="160">显式脚本兜底单列</text>
+  </g>
+  <g transform="translate(994 415)" class="result">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#baded9" stroke-width="1.6"/>
+    <path d="M1 5h9l3 3h10v13H1zM1 11h22" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">05</text>
+    <text x="20" y="77" class="title">会话工作树</text>
+    <text x="20" y="104" class="stack">Git Worktree</text>
+    <text x="20" y="135">只允许目标范围内写入</text><text x="20" y="160">并行写入需隔离与合并</text>
+  </g>
+  <g transform="translate(676 415)" class="result">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#baded9" stroke-width="1.6"/>
+    <path d="M3 2h18v20H3zM7 8h10M7 14l3 3 7-6" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">06</text>
+    <text x="20" y="77" class="title">产物与验收</text>
+    <text x="20" y="104" class="stack">Diff · 评审 · 预览</text>
+    <text x="20" y="135">分项核对当前代码</text><text x="20" y="160">检查绑定源码及版本</text>
+  </g>
+  <g transform="translate(358 415)" class="result">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#baded9" stroke-width="1.6"/>
+    <path d="M2 6a10 4 0 1020 0a10 4 0 10-20 0M2 6v12a10 4 0 0020 0V6M2 12a10 4 0 0020 0" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">07</text>
+    <text x="20" y="77" class="title">持久记录</text>
+    <text x="20" y="104" class="stack">SQLite · SQLModel</text>
+    <text x="20" y="135">保存任务、事件和产物</text><text x="20" y="160">按会话游标读取事件</text>
+  </g>
+  <g transform="translate(40 415)" class="result">
+    <rect width="246" height="181" rx="16" fill="white" stroke="#baded9" stroke-width="1.6"/>
+    <path d="M3 4v6h6M3 10a10 10 0 11.5 7M12 7v6l4 2" transform="translate(20 19)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="223" y="39" class="num" text-anchor="end">08</text>
+    <text x="20" y="77" class="title">事件回放</text>
+    <text x="20" y="104" class="stack">TaskRunEvent · SSE</text>
+    <text x="20" y="135">推送进度与状态</text><text x="20" y="160">断线后按游标补读</text>
+  </g>
+  <path d="M40 622H1240" stroke="#d4dced"/>
+  <text x="40" y="664" style="fill:#08796d;font-weight:700">←　结果与回放</text>
+  <text x="1240" y="664" text-anchor="end">运行完成、检查通过、评审意见和预览可用分别记录。</text>
+</svg>

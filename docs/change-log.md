@@ -1,5 +1,12 @@
 # AgentHub 变更日志
 
+## 2026-12-17 · V1 项目展示与评测导读
+
+- 更新 [README](../README.md) 和[项目主页](../index.html)，说明默认单 Bot、主控协作、Windows 托盘和真实调用前提。
+- 增补[系统架构图与源码导读](architecture.md)，说明任务与尝试、隔离写入、汇合验收、事件回放。
+- 汇总 [coding-v1 至 v5 评测](evaluation-report.md)，区分独立交付、协作、预设对照、执行异常和事后补测。
+- 将[公开主页](https://youngbossx.github.io/AgentHub/)的发布来源切换为 V1 的 GitHub Actions，限定发布文件为根页面和六张已使用的图片。主页直接展示真实案例、异常退出和补测结果。没有改动产品执行逻辑或重跑真实模型。
+
 ## 2026-12-16 · coding-v5 双 CLI 配对评测
 
 - 新增[配对协议](../openspec/changes/agenthub-coding-v5/paired-protocol.md)与操作员入口。使用既有单 Bot 队列及适配器隔离派发，首轮、追加修复及无有效交付的情况分别计数。

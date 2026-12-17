@@ -1,40 +1,31 @@
 # AgentHub 技术架构说明
 
-本文档描述本地个人项目的已实现架构（2026-10-16），比赛基线保留为历史背景。
-当前能力的实际验收与本地/远程交付边界以 [项目状态](project-state.md) 和各专项记录为准。
+[项目首页](../README.md) · [协作实例](https://youngbossx.github.io/AgentHub/#evidence) · [评测报告](evaluation-report.md) · [版本与验收范围](project-state.md)
 
 ## 核心链路
 
-AgentHub 的核心不是普通聊天，而是把一次 AI 编程请求变成可审查的执行证据链：
+AgentHub V1 面向本地单用户开发。新会话默认由一个编程助手处理。需要按依赖拆分时，用户可切换到主控协作，给具有相同或不同职责的 Bot 分配任务。两种入口共用运行记录、工作树和验收机制。
 
-```text
-Message
--> Planner
--> Task
--> TaskRun
--> ProviderGateway
--> Adapter
--> Diff / Review / Preview / Deploy
--> TaskRunEvent / SSE
--> Web UI
-```
+![AgentHub 客户端、规划、调度、运行、工作树、验收与事件回传](images/architecture.svg)
 
-对应到用户体验：
+### 沿一次请求读源码
 
-1. 用户在 IM 式会话中发送需求。
-2. Planner 解析 `@orchestrator`、`@frontend`、`@backend`、`@qa` 等提及和任务意图。
-3. Orchestrator 生成 2-4 步任务计划。
-4. 用户或调度器启动 TaskRun。
-5. ProviderGateway 选择 Codex、Claude Code 或 ScriptedMock 执行路径。
-6. Adapter 在 Session 绑定的 worktree/target 内执行。
-7. 系统采集真实 Diff、Review、Preview 和 Deploy card。
-8. TaskRunEvent 通过 SSE 推送到前端，右侧产物面板展示证据。
+1. **确定谁做什么。** [规划器](../apps/api/app/planning.py)根据消息、提及和会话目标生成任务。[组执行](../apps/api/app/group_execution.py)与[动态调度](../apps/api/app/adaptive_scheduling.py)处理协作中的依赖和后续动作。Bot 别名标识执行者，角色描述职责，实际工具权限仍取决于目标配置。
+2. **决定何时允许写入。** [调度器](../apps/api/app/scheduler.py)检查前置任务，[会话队列](../apps/api/app/session_queue.py)安排读写顺序，[目标锁](../apps/api/app/target_locks.py)限制并发写入。即使两个 Bot 同时就绪，也要先满足各自的写入条件。
+3. **记录本次尝试。** 一个 Task 可以有多次 TaskRun。[执行引擎](../apps/api/app/run_engine.py)负责运行生命周期，[运行时网关](../apps/api/app/provider_gateway.py)选择可用适配器。重试产生新的尝试，保留上次失败原因。执行中可进行[咨询](../apps/api/app/worker_dialogue.py)，跨任务交接由[交接逻辑](../apps/api/app/handoffs.py)关联运行及补丁。
+4. **检查当前代码。** [差异采集](../apps/api/app/diffs.py)记录实际文件变化，[自动验证](../apps/api/app/automatic_validation.py)按可用契约执行固定检查。评审意见、检查结果、预览状态分别呈现。代码继续变化后，需要重新确认各项结果适用的版本。
+5. **恢复进度。** 运行过程中持续记录 TaskRunEvent。[事件路由](../apps/api/app/routes/session_events.py)通过 SSE 向页面推送，断线重连可按游标补读。补读只恢复界面所见的记录，不会再次执行模型或重新写入文件。
+
+### 并行时谁能修改主工作树
+
+每个会话有一个长期使用的主工作树，普通写入在这里串行执行。内置 Demo 显式启用隔离写入时，服务为任务运行分配临时工作树。各自完成后，服务在独立的集成工作树中尝试合并并联合检查，满足条件才快进更新干净的会话主工作树。冲突时保留主工作树原状，未汇合的改动不能直接拿去预览或部署。
 
 ## 运行时组件
 
 | 组件 | 位置 | 职责 |
 |---|---|---|
 | Web 工作台 | `apps/web` | Next.js App Router UI，提供 Session、聊天、任务卡片、产物面板和运行设置 |
+| Windows 客户端 | [Electron 主进程](../apps/desktop/main.mjs)、[系统托盘](../apps/desktop/system-tray.mjs) | 管理本地服务与窗口。托盘就绪后点 × 隐藏窗口，可从托盘退出 |
 | API 后端 | `apps/api` | FastAPI 服务，承载会话、任务、运行、制品、预览、部署和诊断 API |
 | Demo 应用 | `apps/demo` | Vite React 目标应用，用于 Agent 修改、Diff 和 Preview 演示 |
 | Demo API | `apps/demo-api` | 独立 FastAPI demo backend target，用于后端 Agent 路径演示 |
@@ -47,7 +38,7 @@ Message
 |---|---|
 | `apps/api/app/main.py` | FastAPI composition root，配置生命周期、CORS、领域 router，以及少量既有 helper 兼容桥接 |
 | `apps/api/app/dependencies.py` | FastAPI 共享依赖入口，集中提供数据库会话、worktree、preview 和 deploy service |
-| `apps/api/app/db_migrations.py` / `schema_contract.py` / `migration_runtime.py` / `migration_backup.py` | 固定 schema、版本检查、离线独占升级、一致备份与原值/附件核验；不扩展 Agent 权限 |
+| `apps/api/app/db_migrations.py` / `schema_contract.py` / `migration_runtime.py` / `migration_backup.py` | 固定 schema、版本检查、离线独占升级、一致备份与原值/附件核验。不扩展 Agent 权限 |
 | `apps/api/app/routes/health.py` | 基础健康检查路由 |
 | `apps/api/app/routes/registries.py` | Provider config 和 deployment provider registry 只读路由 |
 | `apps/api/app/routes/agent_settings.py` | Agent directory、profile draft、runtime config 和 memory settings 路由及响应映射 |
@@ -61,7 +52,7 @@ Message
 | `apps/api/app/workflow_suite.py` / `workflow_evaluation.py` | 隔离代表性任务、显式业务契约与独立检查，保留首次/重试/分角色耗时和失败 |
 | `apps/api/app/workflow_cohort.py` / `workflow_review_evidence.py` / `workflow_profiles.py` | 真实 Planner/编码/原生 QA 的同源码批次、冻结档案与完整 Read/报告/源码证据，不将配置或脚本等同模型审查 |
 | `apps/api/app/contacts_contract.py` / `workflow_acceptance.py` | 固定 v1/v2 联系人浏览器/ASGI 契约、精确检查集合、双源码与验证策略绑定 |
-| `apps/api/app/local_data.py` / `local_data_cleanup.py` / `maintenance_lease.py` | 离线 SQLite/Git/工作树一致快照、恢复、容量清单与受限缓存隔离；API 生命周期共享锁 |
+| `apps/api/app/local_data.py` / `local_data_cleanup.py` / `maintenance_lease.py` | 离线 SQLite/Git/工作树一致快照、恢复、容量清单与受限缓存隔离。API 生命周期共享锁 |
 | `apps/api/app/routes/workspaces.py` | Demo workspace 读取路由 |
 | `apps/api/app/routes/targets.py` | Workspace targets、外部项目分析/注册、本地文件夹浏览和项目 provisioning 路由 |
 | `apps/api/app/planning.py` | Planner 稳定入口与 LLM/fallback 路由编排，继续导出 `plan_for_message` 和既有解析 helper |
@@ -109,7 +100,7 @@ Message
 
 ## 数据与证据模型
 
-当前 demo 使用 SQLite。核心实体包括：
+SQLite 记录以下核心实体。
 
 | 实体 | 说明 |
 |---|---|
@@ -136,21 +127,21 @@ Message
 | PreviewDeployJob | 有界预览/交付后台作业状态，不是通用后台 Agent |
 | ArtifactVersion | 文档/制品版本，用户操作沿用既有证据来源 |
 
-SQLite 结构由固定 Alembic revision 管理；空库初始化与已有库离线迁移共用契约，
+SQLite 结构由固定 Alembic revision 管理。空库初始化与已有库离线迁移共用契约，
 API 不再隐式补列。见[迁移说明](database-migrations.md)。以上当前 ORM 实体来自 `models.py`，
 原 P0 核心表限制不代表后续已验收专项未增加支持实体。
 
 业务 SQLite 物理连接逐一启用外键。固定 v2 迁移补齐受支持历史表约束并为事件建立
-TaskRun/sequence 唯一索引；审计失败拒绝升级，不删除或修补历史行。
+TaskRun/sequence 唯一索引。审计失败拒绝升级，不删除或修补历史行。
 事件在数据库写保留内分配序号与时间游标，stage 不提交调用方事务，也不提前刷新
-待完成的任务状态；SQLite 写竞争由事务所有者处理，不自动重复外部操作。
+待完成的任务状态。SQLite 写竞争由事务所有者处理，不自动重复外部操作。
 
 ## 验证、上下文和数据维护
 
 写入完成、Diff 就绪、固定检查通过、需求交互验收及模型评审为不同证据。
-内置前端执行固定类型检查/可信构建/产物及有覆盖契约的浏览器检查；内置 FastAPI 执行
+内置前端执行固定类型检查/可信构建/产物及有覆盖契约的浏览器检查。内置 FastAPI 执行
 临时副本语法/七组 ASGI 契约，build 不适用。QA 不用模型 passed 覆盖硬失败或缺失证据。
-回执绑定源码、策略、目标和执行代次，后续修改会过期；外部项目不是通用自动验收环境。
+回执绑定源码、策略、目标和执行代次，后续修改会过期。外部项目不是通用自动验收环境。
 详见 [分项 QA 使用说明](local-usage.md#查看分项-qa-结果)。
 
 最终请求在序列化/原生契约加入后统一检查 200,000 Unicode 字符、48 MiB 托管载荷及
@@ -158,7 +149,7 @@ TaskRun/sequence 唯一索引；审计失败拒绝升级，不删除或修补历
 此项不统计模型 Token、CLI 隐式输入或后续工具输出。Skills/MCP 仍受原工具和路径权限约束。
 
 工作台用独立预览 DTO 与消息 `(created_at,id)` 索引进行有界读取，UI 不把截断正文写回 ORM。
-维护 CLI 使用 API 共享/维护独占的 OS 文件锁和 SQLite 写保留；WAL 数据经 backup API 捕获。
+维护 CLI 使用 API 共享/维护独占的 OS 文件锁和 SQLite 写保留。WAL 数据经 backup API 捕获。
 恢复演练只修改新副本 Git 指针，DB 历史路径不改写。缓存预览绑定引用视图、完整候选哈希与
 Git 注册，显式应用只移动已知缓存到隔离区，不永久删除，不清理会话/工作树/用户目标。
 
@@ -168,32 +159,32 @@ Git 注册，显式应用只移动已知缓存到隔离区，不永久删除，�
 | --- | --- |
 | `GET /sessions/{id}/messages/page` | 默认 80、最多 200，before/after/around 互斥，置顶独立最多 16 |
 | `GET /sessions/{id}/messages/{messageId}` | 单条有界元数据/预览，保留重新生成操作身份恢复 |
-| `GET /sessions/{id}/messages/{messageId}/content` | offset/limit 按 Unicode 字符分段，最多 12,000；NUL 明确 409 |
+| `GET /sessions/{id}/messages/{messageId}/content` | offset/limit 按 Unicode 字符分段，最多 12,000。NUL 明确 409 |
 | `GET /sessions/{id}/reviews/{artifactId}/repair` | 当前问题及修复/确认历史，不启动任务 |
 | `POST /sessions/{id}/reviews/{artifactId}/repair/prepare` | 选择 1–8 项准备草稿，显式消息发送才进入既有执行路径 |
-| `POST /sessions/{id}/reviews/{artifactId}/repair/confirm` | 依源码及记录版本明确标记用户核验；不冒充自动测试 |
+| `POST /sessions/{id}/reviews/{artifactId}/repair/confirm` | 依源码及记录版本明确标记用户核验。不冒充自动测试 |
 
 客户端细节与开发维护命令见 [本地使用说明](local-usage.md)，对应专项验收保留夹具/真实执行边界。
 
 ## 可靠性边界
 
-AgentHub 当前采用“本地可验证、边界保守”的可靠性策略：
+目录、进程和任务记录分别受以下约束。
 
-- 每个 Session 一个 worktree，不把不同 Session 写到同一个工作区。
+- 每个 Session 独占一个主工作树。隔离并行的临时工作树由服务按 TaskRun 分配。
 - Adapter 只能在分配的 worktree 或 target allowed path 内工作。
 - `.git/`、`.env*`、`node_modules/`、`secrets/` 等路径受保护。
 - Preview、staging build 和本地静态服务使用项目进程环境白名单，不继承 provider、
-  数据库或 AgentHub 控制面密钥；Codex、Claude Code、Claude Planner 及 CLI 探针只接收
+  数据库或 AgentHub 控制面密钥。Codex、Claude Code、Claude Planner 及 CLI 探针只接收
   对应 provider 的运行时环境。公开前缀变量由配置者负责保证确实可公开。
 - Adapter、Preview 和 Deployment 的子进程输出在进入事件、TaskRun 错误或 artifact
-  前执行精确敏感值与 secret assignment 脱敏；这属于意外回显防护，不替代 OS 沙箱，
+  前执行精确敏感值与 secret assignment 脱敏。这属于意外回显防护，不替代 OS 沙箱，
   也不宣称阻止受信 provider CLI 主动变换自身凭据。
 - Agent 执行期不静默安装依赖。
 - TaskRun 终态会释放 target lock，避免旧运行长期阻塞。
 - Diff/Review/Preview/Deploy 失败会写入事件和诊断，而不是只在后台日志里消失。
-- SSE 使用标准消息帧；重连优先读取 `Last-Event-ID`。同进程低延迟快路径为每订阅者
+- SSE 使用标准消息帧。重连优先读取 `Last-Event-ID`。同进程低延迟快路径为每订阅者
   一个无 payload 的合并 wake，SQLite 回放按固定 high-water cursor 分成最多 100 行的
-  批次；流同时每秒轮询持久事件，并在空闲 15 秒后发送无载荷注释心跳。
+  批次。流同时每秒轮询持久事件，并在空闲 15 秒后发送无载荷注释心跳。
 - ScriptedMockAdapter 是显式 fallback，不伪装成真实 Codex/Claude 成功。
 
 ## 技术选型理由
@@ -210,34 +201,14 @@ AgentHub 当前采用“本地可验证、边界保守”的可靠性策略：
 
 ## 当前优势
 
-- 闭环完整：需求、规划、执行、Diff、Review、Preview、Deploy card 均可展示。
-- 证据真实：Diff 来自文件变更，Preview 来自本地 Vite 服务。
-- 边界诚实：不把 mock/fallback 说成真实 provider 成功。
-- AI 协作过程可追溯：`AGENTS.md`、OpenSpec、change log 共同构成开发过程证据。
-- 故障可解释：Run Diagnostics 能把 provider、queue、lock、preview、deploy 等问题分类。
+从同一条运行记录可以分别回答三个问题。助手实际改了哪些文件？改动通过了哪些检查？用户操作是否得到预期结果？[联系人案例](https://youngbossx.github.io/AgentHub/#evidence)依次展示了接口补丁、创建成功和重复输入被拒绝。
 
 ## 已知技术债
 
-这些是后续工程方向，不能通过机械拆分或增加适配器数量证明改进：
-
-| 问题 | 影响 | 建议 |
-|---|---|---|
-| `apps/api/app/planning_tasks.py` 仍包含较多任务构建器 | 27 个相关 builder 已与路由和意图解析隔离，但新增更多产品模式时可能再次增长 | 仅在新任务类型实质增加时再按 demo/external/fallback builder 拆分 |
-| 执行核心仍较大：引擎 3,743、scope 2,989、task_runs 3,067 行 | 本轮已集中所有权/续租至独立 419 行模块，启动/提交门禁和编排仍复杂 | 后续按生命周期、快照和持久化职责继续专项拆分，保留精确所有权/代次/状态回归 |
-| 任务卡片入口已降至 767 行 | 纯数据、计划摘要、制品卡片已分离；取数和状态编排仍集中 | 有实质新需求时再分离 artifact fetching hook，保持选中/错误/恢复状态一致 |
-| `apps/web/src/components/preview-card.tsx` 较大 | Diff、Review、Preview、Deployment 和 Workbench renderer 仍集中 | 后续按 artifact kind 拆 renderer，并保持统一 card shell |
-| `apps/web/src/lib/api.ts` 类型和 client 集中 | API 类型很多，局部改动容易影响阅读 | 后续按 workspace/session/task-run/artifact/runtime 拆客户端模块 |
-| 部分冻结/内部文档未公开跟踪 | 历史证据完整但公开入口需要筛选 | 当前只放行比赛必要文档，避免一次性提交内部草稿 |
+- 本地 SQLite、工作树和进程锁围绕单用户部署设计。当前测量无法说明多租户并发容量。
+- Git 工作树提供目录隔离。外部 CLI 仍受本机账号权限影响，可选容器仅承载指定验证任务。详见[验证边界](container-validation.md)。
+- 固定检查只覆盖已定义的契约。即使所有探针通过，仍可能存在边界差异，见 [coding-v5 补测](../openspec/changes/agenthub-coding-v5/paired/diagnostics.md)。
 
 ## 答辩推荐讲法
 
-技术讲解可以按 4 层展开：
-
-1. 交互层：IM 式 Session、Agent 联系人、任务卡片和右侧产物面板。
-2. 编排层：Message 进入 Planner，Orchestrator 生成 Task，TaskRun 承载每次执行。
-3. 执行层：ProviderGateway 选择 Codex/Claude/ScriptedMock，Adapter 在 worktree/target 中执行。
-4. 证据层：Diff、Review、Preview、Deploy、TaskRunEvent 和 Run Diagnostics 证明结果真实、可检查、可恢复。
-
-收束时强调：
-
-> AgentHub 现在不是完整企业协作平台，而是一个边界清晰、可运行、可验证的多 Agent 编程协作 MVP。它把 AI 产出从“聊天回答”推进到“有证据的工程交付”。
+先选一条真实需求，指明任务图中谁依赖谁。再打开一个 TaskRun，展示工作树、补丁和最新检查。最后说明一次失败如何追溯，以及为什么需要用户行为验收。详见[执行链路](../README.md#执行链路)。

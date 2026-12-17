@@ -1,0 +1,55 @@
+name: Publish project homepage
+
+on:
+  push:
+    branches: [V1]
+    paths:
+      - index.html
+      - docs/images/showcase/*.png
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/V1'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Copy only the homepage and its public images
+        shell: bash
+        run: |
+          set -eu
+          site="$RUNNER_TEMP/agenthub-pages"
+          mkdir "$site"
+          for asset in index.html docs/images/showcase/{brand-icon,workbench-dark,workbench-process,workbench-diff,result-preview-desktop,result-preview-mobile}.png; do
+            test -f "$asset" && test ! -L "$asset" || exit 1
+            install -Dm644 "$asset" "$site/$asset"
+          done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/agenthub-pages
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

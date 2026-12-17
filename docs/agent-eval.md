@@ -1,5 +1,7 @@
 # Agent Eval 评测与回归
 
+先读[五版编程任务评测报告](evaluation-report.md)，查看同题配对结果、异常退出和补测发现。下文保留题集管理与复现步骤。
+
 `agent-v1` 管理 340 条用例。开发与 CI 使用 310 条离线回归，另外 30 条保留题只在主动选择时评分。真实模型交付单独核验，不计入两个集合。[本轮验收记录](../openspec/changes/agenthub-agent-eval/verification.md)
 
 ## 仓库级复合故障评测

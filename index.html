@@ -3,8 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="AgentHub：面向本机单用户开发的多 Agent 编程工作台。通过真实页面了解中文任务规划、受控执行、代码 Diff、版本验收与结果预览。" />
-  <title>AgentHub · 多 Agent 编程工作台</title>
+  <meta name="description" content="把 Codex 与 Claude Code 放进同一个本地工作台。按依赖分工、用 Git 工作树隔离修改，通过真实补丁与隐藏行为检查验证交付。" />
+  <title>AgentHub · 让 Codex 与 Claude Code 协作开发</title>
+  <link rel="icon" href="docs/images/showcase/brand-icon.png" />
+  <link rel="canonical" href="https://youngbossx.github.io/AgentHub/" />
+  <meta property="og:title" content="AgentHub · 本地多 Agent 编程工作台" />
+  <meta property="og:description" content="从分工、并行修改到代码审查，跟踪一次需求的完整交付。查看协作实拍和五版编程评测。" />
+  <meta property="og:url" content="https://youngbossx.github.io/AgentHub/" />
+  <meta property="og:image" content="https://youngbossx.github.io/AgentHub/docs/images/showcase/workbench-dark.png" />
 
   <script>
     (() => {
@@ -917,6 +923,36 @@
       .footer-inner{align-items:flex-start;flex-direction:column}
     }
 
+    section[id]{scroll-margin-top:72px}
+    .workspace{min-height:0}
+    .metric strong{font-size:clamp(19px,1.6vw,28px);font-variant-numeric:tabular-nums}
+    .metric span,.terminal-head,.footer-inner{font-size:13px}
+    .hero-metrics:hover .metric{border-color:var(--accent)}
+    .section-head p,.card p,.timeline-item p,.eng-card li,.module p{font-size:clamp(14px,1vw,17px);color:var(--text-2)}
+    .read-more,.result-detail summary,.architecture-caption a{color:var(--accent);font:600 14px/1.7 var(--font)}
+    .result-detail{margin-top:16px}
+    .result-detail summary{cursor:pointer}
+    .result-detail figcaption,.scope{font-size:14px;color:var(--text-2);margin-top:14px}
+    .terminal .read-more{color:#80e3ee}
+    .read-more:hover,.architecture-caption a:hover,footer a:hover{text-decoration:underline}
+    #evaluation p{color:var(--text-2);line-height:1.85}
+    #evaluation .eng-card h3{font-size:clamp(24px,2.25vw,40px)}
+    .finding{margin-top:24px;padding:4px 0 4px 24px;border-left:3px solid var(--accent)}
+    .finding h3{font-size:21px;margin:0}
+    .finding p{max-width:80ch;margin:10px 0}
+    .scope{margin:28px 0 0}
+    @media(max-width:820px){
+      .hero-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .metric{padding:12px 6px;min-height:auto;text-align:center}
+      .metric span{font-size:11px;display:block}
+      .metric strong{font-size:clamp(15px,4vw,20px)}
+      .terminal{padding:14px}
+      .timeline{padding:22px 18px 22px 35px}
+      .section-head h2{font-size:29px}
+      .hero{padding-bottom:40px}
+      section.content{padding:48px 0}
+      .section-head{margin-bottom:24px}
+    }
     @media (prefers-reduced-motion:reduce){
       *{scroll-behavior:auto!important;transition:none!important}
     }
@@ -937,7 +973,8 @@
           <a href="#overview">项目概览</a>
           <a href="#architecture">核心架构</a>
           <a href="#engineering">工程设计</a>
-          <a href="#evidence">执行闭环</a>
+          <a href="#evidence">协作实例</a>
+          <a href="#evaluation">编程评测</a>
         </div>
 
         <div class="nav-actions">
@@ -982,40 +1019,39 @@
       <div class="page hero-grid">
         <div class="hero-copy">
           <div class="eyebrow">
+            <span class="tag">本地开发</span>
             <span class="tag">多 Agent 协作</span>
-            <span class="tag">本地单用户</span>
-            <span class="tag">真实代码与验收</span>
+            <span class="tag">Git 工作树隔离</span>
           </div>
 
           <h1><span class="gradient-text">AgentHub</span></h1>
 
           <p class="lead">
-            一个面向本机开发的 <strong>IM 式多 Agent 编程工作台</strong>。
-            从中文需求拆解任务，让前端、后端和评审 Agent 按依赖协作。
-            在同一界面跟踪执行过程，查看真实 Diff、审查结果与应用预览。
+            <strong>Codex 与 Claude Code 的协作工作台</strong><br />
+            让一个助手写接口，另一个做页面，再交叉审查。沿着任务图追踪每一次修改，打开实际补丁，核对运行结果。
           </p>
 
-          <div class="hero-note">拆解任务 → 协作执行 → 检查变更 → 审查与预览</div>
+          <div class="hero-note">小改动用单 Bot，跨模块需求切换到主控协作</div>
 
           <div class="actions">
-            <a class="btn primary" href="#evidence">查看协作过程 ↓</a>
-            <a class="btn" href="https://github.com/YoungBossX/AgentHub" target="_blank" rel="noreferrer">查看源码 ↗</a>
+            <a class="btn primary" href="#evidence">看一次真实协作 →</a>
+            <a class="btn" href="https://github.com/YoungBossX/AgentHub/blob/V1/README.md#快速开始">本地运行 ↗</a>
           </div>
 
-          <div class="hero-metrics">
+          <a class="hero-metrics" href="#evaluation" aria-label="查看双 CLI 配对评测及判分方法">
             <div class="metric">
-              <strong>任务拆解</strong>
-              <span>先核对目标、修改范围和依赖，再进入执行</span>
+              <strong>59 / 60</strong>
+              <span>历史缺陷修复<br />首轮通过份数</span>
             </div>
             <div class="metric">
-              <strong>多 Agent 执行</strong>
-              <span>跟踪角色分工、任务进度与阻塞原因</span>
+              <strong>21 / 24</strong>
+              <span>双故障修复<br />首轮通过份数</span>
             </div>
             <div class="metric">
-              <strong>Diff · 审查 · 预览</strong>
-              <span>代码改了什么、发现什么问题、页面是什么样</span>
+              <strong>310 条</strong>
+              <span>日常离线<br />回归用例</span>
             </div>
-          </div>
+          </a>
         </div>
 
         <div class="workspace" aria-label="AgentHub 多 Agent 执行工作台">
@@ -1025,7 +1061,7 @@
           </div>
           <figure style="margin:0">
             <img src="docs/images/showcase/workbench-dark.png" width="1440" height="1000" alt="AgentHub 实际工作台：侧栏选择协作角色，中间查看任务依赖、执行状态与运行记录" style="display:block;width:100%;height:auto" fetchpriority="high" />
-            <figcaption style="padding:14px 18px;color:var(--text-2);font-size:12px">选择协作 Agent，跟踪执行与成果；输入框随内容增高，窄屏按可见区域调整。</figcaption>
+            <figcaption style="padding:14px 18px;color:var(--text-2);font-size:12px">协作实拍 · 2026 年 10 月　后端接口、前端表单和两项审查在同一条任务记录中展开。</figcaption>
           </figure>
         </div>
       </div>
@@ -1035,38 +1071,38 @@
       <div class="page">
         <div class="section-head">
           <div>
-            <div class="kicker">01 · Overview</div>
-            <h2>从一条需求，走到可检查的代码结果</h2>
+            <div class="kicker">01 · 工作台</div>
+            <h2>一个人，也能组织多位编程助手</h2>
           </div>
-          <p>围绕真实代码任务组织协作：先明确目标与依赖，再受控执行，最后核对 Diff、检查和预览。当前是本地单用户工作台，保留真实模型与脚本兜底的来源区别。</p>
+          <p>从一个助手开始。任务变复杂时，再指定其他助手接手实现、咨询或审查。每个助手可以有自己的职责、别名和运行配置。</p>
         </div>
 
         <div class="cards">
           <article class="card">
             <div class="card-icon">⌁</div>
-            <h3>任务拆解</h3>
-            <p>用中文描述需求或 @ 指定角色。明确支持的需求按规则识别；可选原生 Planner 输出结构化计划，校验目标、路径和依赖后再派发。</p>
+            <h3>先定范围，再动手</h3>
+            <p>发送中文需求，或用 @ 指定助手。核对目标目录、允许改动的文件和前置任务，避免改错项目。</p>
             <div class="card-code">planning.py · planning_intents.py</div>
           </article>
 
           <article class="card">
             <div class="card-icon">⚙</div>
-            <h3>多 Agent 执行过程</h3>
-            <p>前端、后端和评审角色按依赖协作。任务图、运行记录与流式事件展示谁在执行、哪里阻塞；失败后可中断或显式重试。</p>
+            <h3>按依赖分工</h3>
+            <p>同一角色也能配置多个助手。任务图展示谁在工作、谁在等待，遇到阻塞时可以查看原因并重试。</p>
             <div class="card-code">task_runs.py · events.py · scheduler.py</div>
           </article>
 
           <article class="card">
             <div class="card-icon">⑂</div>
-            <h3>真实 Diff 与审查结果</h3>
-            <p>直接查看文件增删与实际补丁，结合审查报告定位问题。模型评审和固定检查独立呈现，源码变化后需要重新核对验证依据。</p>
+            <h3>对照补丁做审查</h3>
+            <p>把改动交给另一位助手审查。逐项对照文件增删、评审意见与固定检查结果，确认它们对应同一次修改。</p>
             <div class="card-code">diffs.py · reviews.py · automatic_validation.py</div>
           </article>
 
           <article class="card">
             <div class="card-icon">✓</div>
-            <h3>应用预览与继续修改</h3>
-            <p>在成果面板打开 Vite React 页面，检查交互后提出下一轮修改。预览健康与业务验收分别记录，页面打开不等于功能已经全部通过。</p>
+            <h3>试用后继续修改</h3>
+            <p>在工作台打开 Vite React 预览，亲手试一次表单提交。发现问题就回到同一会话提出下一轮修改，保留之前的尝试。</p>
             <div class="card-code">previews.py · artifact workspace</div>
           </article>
         </div>
@@ -1077,7 +1113,7 @@
       <div class="page">
         <div class="section-head">
           <div>
-            <div class="kicker">02 · Architecture</div>
+            <div class="kicker">02 · 系统架构</div>
             <h2>一条请求如何进入执行系统</h2>
           </div>
           <p>消息、引用与附件进入规划；任务按依赖和写锁执行。SQLite 保存运行及产物，SSE 将事件投影到工作台。规划、调度、代码执行和验收各自保留边界。</p>
@@ -1102,7 +1138,7 @@
             <div class="arch-node blue"><b>SSE 与工作台</b><span>增量展示 · 游标重放</span></div>
           </div>
 
-          <div class="architecture-caption">需求与规划 → 调度与执行 → 代码边界 → 分项验收 → 事件与成果展示</div>
+          <div class="architecture-caption"><a href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/architecture.md">查看系统架构图 →</a></div>
         </div>
 
         <div class="layer-strip">
@@ -1118,10 +1154,10 @@
       <div class="page">
         <div class="section-head">
           <div>
-            <div class="kicker">03 · Engineering</div>
-            <h2>工程设计重点</h2>
+            <div class="kicker">03 · 工程设计</div>
+            <h2>两个助手同时改代码，如何避免覆盖？</h2>
           </div>
-          <p>围绕四个问题设计：任务怎样拆解，角色怎样选择运行时，代码修改怎样隔离，以及结果怎样按当前版本核对。Skills、MCP、记忆和用量观测沿用这些边界。</p>
+          <p>会话独占一个主工作树，默认写入串行执行。内置 Demo 开启隔离并行时，任务先在各自的工作树里修改。合并冲突不会改变会话版本。</p>
         </div>
 
         <div class="engineering">
@@ -1130,19 +1166,19 @@
             <h3>先校验计划，再按依赖执行</h3>
             <ul>
               <li>Task 记录角色、目标、依赖与意图，TaskRun 记录每次尝试。</li>
-              <li>讨论、澄清和拒绝不伪装成执行；计划校验后才进入调度。</li>
-              <li>前置失败保留阻塞原因；中断和重试保留原始运行记录。</li>
+              <li>讨论和澄清单独记录，计划通过校验后才进入调度。</li>
+              <li>前置任务失败时显示阻塞原因，重试保留原始记录。</li>
             </ul>
             <code>planning.py · plan_validator.py · task_graph_builder.py</code>
           </article>
 
           <article class="eng-card">
             <div class="num">02 / PROVIDER RUNTIME</div>
-            <h3>配置可复用，执行仍然受控</h3>
+            <h3>按任务选择运行时</h3>
             <ul>
               <li>ProviderGateway 按角色、目标与能力选择兼容运行时。</li>
               <li>配置和提示词进入运行快照，后续修改不改写历史。</li>
-              <li>Skills 补充说明；兼容 Codex 的内置 MCP 只读项目文档，不扩大权限。</li>
+              <li>Skills 提供指令，兼容的 Codex 任务可用受控 MCP 读取项目文档。</li>
             </ul>
             <code>provider_gateway.py · codex_adapter.py · claude_code_adapter.py</code>
           </article>
@@ -1152,8 +1188,8 @@
             <h3>隔离工作目录，限制写入范围</h3>
             <ul>
               <li>不同会话使用独立工作树，任务仅操作分配的目标。</li>
-              <li>默认写任务经 Session Queue 与 Target Lock 控制顺序及互斥。</li>
-              <li>可选 Docker 只承载固定检查与测试；Agent CLI 和预览仍原生运行。</li>
+              <li>默认串行写入。内置 Demo 的隔离并行任务在独立工作树修改，汇合检查后才更新会话版本。</li>
+              <li>可选 Docker 只承载固定检查与测试，CLI 和预览仍在本机运行。</li>
             </ul>
             <code>session_queue.py · scheduler.py · target_locks.py</code>
           </article>
@@ -1176,48 +1212,95 @@
       <div class="page">
         <div class="section-head">
           <div>
-            <div class="kicker">04 · Evidence</div>
-            <h2>看清任务怎么执行，代码如何变成结果</h2>
+            <div class="kicker">04 · 协作实例</div>
+            <h2>一个邮箱，能不能添加两次？</h2>
           </div>
-          <p>拆解任务、跟踪各 Agent 的执行、检查真实 Diff，再结合审查结果与应用预览逐项核对。每个环节都保留可追踪的运行与成果。</p>
+          <p>给示例应用新增联系人表单。正常提交后，刷新仍能看到记录。重复提交同一个邮箱，即使大小写不同，也要保留输入并给出提示。</p>
         </div>
 
         <div class="evidence-grid">
           <div class="terminal" aria-label="Agent 产出的真实 Git Diff">
-            <div class="terminal-head">真实 Diff · 查看文件修改前后</div>
+            <div class="terminal-head">协作计划 · 四项任务</div>
+            <img src="docs/images/showcase/workbench-process.png" width="768" height="196" alt="后端接口、前端表单和两项审查任务已完成" style="display:block;width:100%;height:auto;border-radius:12px;margin-bottom:24px" loading="lazy" />
+            <div class="terminal-head">Git Diff · 新增 3 行，删除 2 行</div>
             <figure style="margin:0 0 24px">
               <img src="docs/images/showcase/workbench-diff.png" width="687" height="665" alt="联系人接口的代码差异：新增联系人保存到列表，并对完整邮箱地址进行忽略大小写的判重" style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy" />
-              <figcaption style="margin-top:10px;color:inherit;font-size:12px">来自示例任务的实际补丁：补齐记录保存逻辑，修正邮箱判重。</figcaption>
+              <figcaption style="margin-top:10px;color:inherit;font-size:12px">接口补丁将邮箱统一转换后比较，再把新联系人追加到列表。</figcaption>
             </figure>
-            <p style="margin:20px 0 0;color:inherit;font-size:12px">历史同版评测：五类固定中文场景各 10 次，严格完整验收 40/50；另列受控恢复 10/10。198 条逻辑调用/尝试中 197 条有完整用量，1 条超时未知。2026-10-25 独立复验 8/10，两项联系人超时；修复后另做当前版本 HTTP 全流程单例验收，分别记录。展示案例不代替完整统计。</p>
+            <p style="margin:20px 0 0;color:inherit;font-size:12px">本例选自 2026 年 10 月的中文工作流实测。五类需求各运行 10 次，严格完整验收通过 40/50。<a class="read-more" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/chinese-usage-latency-validation-20261020.md">查看该批记录 ↗</a></p>
           </div>
 
           <div class="timeline">
             <div class="timeline-item">
               <b>01 · 任务拆解</b>
-              <p>将中文需求拆成带角色、目标与依赖的任务，先核对范围，再进入执行。</p>
+              <p>协调员安排后端实现接口、前端实现表单和列表，再分别审查这两个改动。</p>
             </div>
             <div class="timeline-item">
-              <b>02 · 多 Agent 执行过程</b>
-              <p>任务图与运行记录展示各角色的状态、依赖和阻塞原因，流式事件持续更新执行进展。</p>
+              <b>02 · 前后端约定返回值</b>
+              <p>接口创建成功返回 201，邮箱冲突返回 409。页面据此决定刷新列表还是保留表单。</p>
             </div>
             <div class="timeline-item">
-              <b>03 · 真实 Diff</b>
-              <p>按任务查看实际修改文件和增删补丁，把 Agent 的执行说明与具体代码变化对应起来。</p>
+              <b>03 · 从 Diff 核对实现</b>
+              <p>原代码创建了联系人，却没有保存到列表。补丁补上写入，并使用 casefold() 对完整邮箱做大小写无关的比较。</p>
             </div>
             <div class="timeline-item">
               <b>04 · 审查结果</b>
-              <p>查看问题、风险与修改建议，选中发现后准备修复。模型静态评审与源码版本绑定的固定检查分开核对。</p>
+              <p>任务卡显示 4/4 完成。验收时还要把审查意见和当前版本的检查分开看，再试两次真实请求。</p>
             </div>
             <div class="timeline-item">
-              <b>05 · 应用预览</b>
-              <p>打开生成页面，检查交互后继续提出修改。下面是示例应用“联系人管理”，用于演示前后端协作，不是平台的通讯录功能。</p>
+              <b>05 · 核对两种提交结果</b>
+              <p>下图来自同一份生成代码。后端由操作者启动，联系人保存在当前服务进程中。</p>
               <figure style="margin:16px 0 0">
                 <img src="docs/images/showcase/result-preview-desktop.png" width="728" height="511" alt="联系人表单和列表，接口成功创建的演示联系人已出现在列表中" style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy" />
-                <figcaption style="margin-top:10px;color:var(--text-2);font-size:12px">示例应用：通过接口创建记录后更新列表，刷新可从当前服务读取。</figcaption>
+                <figcaption style="margin-top:10px;color:var(--text-2);font-size:12px">201 · 创建成功，刷新后仍能看到演示联系人。</figcaption>
               </figure>
+              <details class="result-detail">
+                <summary>查看 409 重复提交时的界面</summary>
+                <figure style="margin:16px 0 0">
+                  <img src="docs/images/showcase/result-preview-mobile.png" alt="大写邮箱被拒绝，错误提示、已填内容和原列表均可见" width="358" height="571" style="display:block;width:100%;max-width:358px;height:auto;border-radius:12px" loading="lazy" />
+                  <figcaption>390 像素浏览器视口 · 输入与原有列表均保留。</figcaption>
+                </figure>
+              </details>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content" id="evaluation">
+      <div class="page">
+        <div class="section-head">
+          <div>
+            <div class="kicker">05 · Agent Eval</div>
+            <h2>同一道题，两个助手独立交付</h2>
+          </div>
+          <p>2026 年 12 月，Codex 和 Claude Code 分别从相同源码出发，控制端保留隐藏检查和参考答案。按交付计首轮通过率，四次 CLI 异常退出都算在分母里。</p>
+        </div>
+        <div class="engineering">
+          <article class="eng-card">
+            <div class="num">CODING V4　/　开源历史缺陷</div>
+            <h3>59 / 60 份首轮通过</h3>
+            <p>从六个开源仓库选取 30 个历史缺陷，覆盖 Python、TypeScript 和 JavaScript。每份补丁要通过 6 项行为检查。</p>
+            <p>Codex 30/30　·　Claude Code 29/30</p>
+            <a class="read-more" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v4/paired/results.md">查看逐题结果 ↗</a>
+          </article>
+          <article class="eng-card">
+            <div class="num">CODING V5　/　仓库级双故障</div>
+            <h3>21 / 24 份首轮通过</h3>
+            <p>在三个 D3 项目中构造 12 道题，每题注入两处故障。16 项检查覆盖目标功能，另 48 项检查追踪相邻功能的回归。</p>
+            <p>Codex 12/12　·　Claude Code 9/12</p>
+            <a class="read-more" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/results.md">查看逐题结果 ↗</a>
+          </article>
+        </div>
+        <div class="finding">
+          <h3>通过 64 项检查后，仍然漏了什么？</h3>
+          <p>一道精度计算题里，补丁通过了所有预设检查。把步长和上界都设为 1 时，参考实现返回 NaN，补丁却返回 1。事后增加的 7 个输入里，有 3 项仍然偏离参考结果。我们保留原分数，单列这些差异，作为下一轮回归测试的候选。</p>
+          <a class="read-more" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-coding-v5/paired/diagnostics.md">查看补测输入与输出 ↗</a>
+        </div>
+        <p class="scope">两批题目与检查范围不同，未执行上游全量测试。日常回归另设 310 条离线用例，覆盖路由、代码改动、协作和故障恢复。</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/evaluation-report.md">阅读五版评测报告 ↗</a>
+          <a class="btn" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/agent-eval.md">复核评测归档 ↗</a>
         </div>
       </div>
     </section>
@@ -1226,10 +1309,10 @@
       <div class="page">
         <div class="section-head">
           <div>
-            <div class="kicker">05 · Stack & Modules</div>
+            <div class="kicker">06 · 技术栈</div>
             <h2>技术栈与核心模块</h2>
           </div>
-          <p>前端采用 Next.js / React，后端采用 FastAPI / SQLModel，SQLite 由 Alembic 管理版本。SSE 推送运行事件；Docker 是可选固定验证后端，不依赖 PostgreSQL、Redis 或 WebSocket。</p>
+          <p>前端采用 Next.js / React，后端采用 FastAPI / SQLModel，SQLite 由 Alembic 管理版本。通过 SSE 获取运行进度，Windows 桌面端可以在系统托盘中保持运行。</p>
         </div>
 
         <div class="stack">
@@ -1269,7 +1352,7 @@
 
   <footer>
     <div class="page footer-inner">
-      <span>AgentHub · 本地单用户编程工作台 · 让协作过程可见，让结果可检查。</span>
+      <span>AgentHub　<a href="https://github.com/YoungBossX/AgentHub/blob/V1/README.md#快速开始">本地启动 ↗</a>　<a href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/project-state.md">项目进展 ↗</a>　<a href="https://github.com/YoungBossX/AgentHub/issues">反馈建议 ↗</a></span>
       <a href="https://github.com/YoungBossX/AgentHub" target="_blank" rel="noreferrer" style="white-space:nowrap">github.com/YoungBossX/AgentHub ↗</a>
     </div>
   </footer>

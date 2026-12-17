@@ -105,6 +105,8 @@ docs/*
 docs/images/*
 !docs/images/showcase/
 docs/images/showcase/*
+!docs/images/architecture.svg
+!docs/evaluation-report.md
 !docs/images/showcase/README.md
 !docs/images/showcase/provenance.json
 !docs/images/showcase/brand-icon.png
