@@ -382,8 +382,13 @@ describe("WorkspaceShell", () => {
       HTMLDialogElement.prototype.close = function () { this.removeAttribute("open") }
     })
     afterEach(() => {
-      HTMLDialogElement.prototype.showModal = showModal
-      HTMLDialogElement.prototype.close = close
+      // The outer cleanup runs later. Unmount while dialog.close still exists.
+      try {
+        cleanup()
+      } finally {
+        HTMLDialogElement.prototype.showModal = showModal
+        HTMLDialogElement.prototype.close = close
+      }
     })
 
     it("requires confirmation and moves to the next session only after success", async () => {
@@ -419,15 +424,31 @@ describe("WorkspaceShell", () => {
       expect(apiMocks.createWorkspaceSession).not.toHaveBeenCalled()
     })
 
+    it("can unmount with an unconfirmed delete dialog still open", () => {
+      render(<WorkspaceShell backendUrl="http://api" initialAgents={initialAgents}
+        initialSessions={initialSessions} workspace={workspace} />)
+      fireEvent.click(screen.getByRole("button", { name: "删除会话：Session 1" }))
+      expect(screen.getByRole("dialog")).toBeTruthy()
+      expect(apiMocks.deleteSession).not.toHaveBeenCalled()
+      // Leave the dialog mounted so teardown exercises its effect cleanup.
+    })
+
     it("deletes a different archived session without navigating away", async () => {
       const archived = { ...searchableSessions[1], archivedAt: "2026-12-14" }
+      const deletion = deferred<void>()
+      apiMocks.deleteSession.mockReturnValueOnce(deletion.promise)
       render(<WorkspaceShell backendUrl="http://api" initialAgents={initialAgents}
         initialSessions={[initialSessions[0], archived]} workspace={workspace} />)
       fireEvent.click(screen.getByRole("button", { name: "已归档" }))
       fireEvent.click(screen.getByRole("button", { name: "删除会话：Library app rehearsal" }))
       fireEvent.click(screen.getByRole("button", { name: "永久删除" }))
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
       expect(apiMocks.deleteSession).toHaveBeenCalledWith("http://api", archived)
+      expect(screen.getByRole("dialog")).toBeTruthy()
+      await act(async () => {
+        deletion.resolve()
+        await deletion.promise
+      })
+      expect(screen.queryByRole("dialog")).toBeNull()
       expect(screen.queryByLabelText("删除会话：Library app rehearsal")).toBeNull()
       expect(navigationMocks.replace).not.toHaveBeenCalled()
     })
