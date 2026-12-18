@@ -4,13 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentHub · Codex 与 Claude Code 的本地协作工作台</title>
-<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。动手复现跨文件搜索错乱，查看修复补丁、冲突处理和局部重试，再核对真实联调补丁、调度实验和编程评测。">
+<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。查看模型怎样拆分任务、工作台怎样按依赖调度，以及 Claude Code 如何根据失败反馈修复代码。">
 <link rel="canonical" href="https://youngbossx.github.io/AgentHub/">
 <link rel="icon" href="docs/images/showcase/brand-icon.png">
 <meta property="og:title" content="AgentHub · 分头写代码，一起验收">
-<meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。看一次真实的前后端联合交付。">
+<meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。查看真实任务规划、执行时间线和三轮代码修复。">
 <meta property="og:image" content="https://youngbossx.github.io/AgentHub/assets/showcase/desk.png">
 <meta property="og:url" content="https://youngbossx.github.io/AgentHub/">
+<script type="application/json" id="decision-data">
+{
+  "plan": {"rationale":"用户要求选定的评审者独立评估最终文件且不写文件、不运行测试，因此作为只读评审任务在前端任务完成后执行。","fileHash":"5a918ec57ab3"},
+  "schedule": [
+    {"mode":"single","duration":27672,"calls":[["Codex",1000,23641]]},
+    {"mode":"single","duration":10859,"calls":[["Claude Code",1500,6781]]},
+    {"mode":"serial","duration":39125,"calls":[["Codex",1125,26094],["Claude Code",29578,35031]]},
+    {"mode":"serial","duration":39469,"calls":[["Codex",1047,23157],["Claude Code",26641,35422]]},
+    {"mode":"parallel","duration":34764,"calls":[["Claude Code",3265,7812],["Codex",3312,27171]]},
+    {"mode":"parallel","duration":32125,"calls":[["Codex",3234,24515],["Claude Code",3265,8484]]}
+  ],
+  "repair": [{"passed":4,"files":2,"hash":"06cedc631a3f"},{"passed":5,"files":1,"hash":"9d146bb92629"},{"passed":7,"files":1,"hash":"8cf0c006e9e2"}]
+}
+</script>
 <script type="application/json" id="search-facts">
 {
   "retry": {
@@ -343,6 +357,63 @@ dialog button{font-size:21px;min-width:40px}
  .outcome h4{font-size:18px}
  .replay-foot pre{padding:10px;font-size:12px}
 }
+.decision-box{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 18px 54px -32px #162e6b45}
+.decision-tabs{display:flex;border-bottom:1px solid var(--line);background:var(--faint);padding:0 24px;gap:18px}
+.decision-tabs button{color:var(--sub);font-weight:600;padding:17px 12px;border-bottom:3px solid transparent}
+.decision-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.decision-tabs button:hover{color:var(--accent)}
+.decision-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 5%;padding:34px 38px 22px}
+.decision-copy{font-size:15px}
+.decision-kind{color:var(--teal);font-size:14px;font-weight:650}
+.decision-copy h3{font-size:clamp(21px,1.85vw,28px);line-height:1.5;margin:6px 0 10px;letter-spacing:-.025em;text-wrap:balance}
+.decision-copy p,.decision-copy blockquote{color:var(--sub);margin:3px 0 14px}
+.decision-copy>p:last-child,.decision-copy div:last-child p:last-child{margin-bottom:0}
+.decision-copy blockquote{border-left:3px solid var(--accent);background:var(--faint);padding:10px 16px;margin-top:8px}
+.decision-copy .switch{margin:14px 0 18px}
+.decision-copy select{width:100%;display:block;border:1px solid var(--line);padding:10px 8px;background:var(--faint);color:var(--ink);border-radius:8px;font:inherit;margin:6px 0 16px}
+.decision-proof{background:radial-gradient(ellipse at top right,#213f7a,transparent 76%),#0d1830;color:#f6f8ff;border-radius:14px;padding:26px 30px;display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0;font-size:15px}
+.proof-top,.proof-rule,.proof-foot,.decision-source{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.proof-top{font-size:13px;padding-bottom:16px;border-bottom:1px solid #ffffff30;color:#bdcdef}
+.proof-top code,.proof-foot code,.plan-trace code{font:14px var(--mono)}
+.proof-top span,.plan-trace ins{color:#87f4d5}
+.decision-score{color:#c3cee9}
+.decision-score strong{font-size:clamp(42px,4vw,62px);letter-spacing:-.04em;line-height:1.3;color:white;font-variant-numeric:tabular-nums}
+.proof-rule{color:#dbe6ff}
+.proof-rule b{font:600 16px var(--mono);color:white}
+.proof-meter{display:flex;gap:6px}
+.proof-meter i,.route-track{background:#354768;flex:1;border-radius:4px;height:9px}
+.proof-meter i.met{background:#71eac7}
+.proof-foot{margin-top:6px;padding-top:16px;border-top:1px solid #ffffff30;color:#c0ceee;font-size:14px}
+.plan-trace{margin:0 0 0 8px;padding:0;list-style:none}
+.plan-trace li{padding-left:22px;position:relative}
+.plan-trace li:not(:last-child){padding-bottom:20px;border-left:1px solid #4a72b0}
+.plan-trace li:before{content:"";position:absolute;left:-5px;top:7px;width:10px;height:10px;border-radius:50%;background:#7ce6d5;box-shadow:0 0 0 4px #254967}
+.plan-trace pre{margin:6px 0 0;font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.plan-trace ins,.plan-trace del{display:block;text-decoration:none}
+.plan-trace del{color:#ffb4a7}
+.plan-trace small{display:block;color:#c4d2f1;margin-top:4px;font-size:14px}
+.route-lanes .proof-rule{font:14px var(--mono)}
+.route-track{margin:6px 0 14px;position:relative}
+.route-track i{position:absolute;height:100%;border-radius:4px;background:#71eac7}
+.route-track:last-child{margin-bottom:0}
+.route-track:nth-child(4) i{background:#9ab2ff}
+.decision-source{grid-column:1/-1;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
+.decision-audit{display:inline-block;margin-top:20px;font-size:15px}
+@media(max-width:950px){
+ .decision-panel{padding:24px;gap:22px;grid-template-columns:minmax(0,1fr)}
+ .decision-proof{padding:24px}
+}
+@media(max-width:600px){
+ .decision-panel{padding:17px;gap:16px}
+ .decision-tabs{padding:0 6px;gap:0}
+ .decision-tabs button{flex:1;padding:14px 0;font-size:14px}
+ .decision-proof{padding:18px 14px;font-size:14px;gap:12px}
+ .decision-kind,.decision-source,.proof-foot{font-size:13px}
+ .decision-copy .switch{gap:0}
+ .decision-copy .switch button{flex:1;padding:7px 3px}
+ .decision-copy select{font-size:14px}
+ .route-lanes .proof-rule,.plan-trace pre,.proof-top code{font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -351,7 +422,7 @@ dialog button{font-size:21px;min-width:40px}
   <div class="wrap line">
     <a class="brand" href="#top"><img src="docs/images/showcase/brand-icon.png" width="36" height="36" alt="">AgentHub</a>
     <nav id="nav" aria-label="主导航">
-      <a href="#search">编程案例</a><a href="#evidence">协作实录</a><a href="#architecture">技术架构</a><a href="#engineering">调度实验</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
+      <a href="#decisions">决策实录</a><a href="#search">编程案例</a><a href="#architecture">技术架构</a><a href="#engineering">调度实验</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
     </nav>
     <div class="right">
       <a href="https://github.com/YoungBossX/AgentHub" aria-label="打开 GitHub 仓库"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.13c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.69.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1.01 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.49-.29-5.11-1.25-5.11-5.55 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.42.1-2.98 0 0 .95-.3 3.06 1.15a10.77 10.77 0 0 1 5.56 0c2.12-1.45 3.06-1.15 3.06-1.15.61 1.56.22 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.04.76 2.08v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub ↗</span></a>
@@ -377,7 +448,7 @@ dialog button{font-size:21px;min-width:40px}
       <div class="tag"><i></i>本地多 Agent 编程工作台</div>
       <h1>分头写代码，<span>一起验收。</span></h1>
       <p>让 Codex 和 Claude Code 在独立工作树中开发。<br>失败的分支单独重试，合并前一起检查。</p>
-      <div class="actions"><a class="btn primary" href="#search">体验代码修复 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
+      <div class="actions"><a class="btn primary" href="#decisions">看决策实录 <span>↓</span></a><a class="btn" href="#search">体验代码修复 <span>→</span></a></div>
     </div>
     <figure id="parallel" class="stage" data-gallery>
       <div class="tools">
@@ -402,6 +473,87 @@ dialog button{font-size:21px;min-width:40px}
       <a href="#engineering"><b>−16.88%</b><span>六题总耗时<em>对比双助手串行</em></span></a>
       <a href="#repair"><b>135<span>/135</span></b><span>两道修复题<em>第三轮检查通过</em></span></a>
     </div>
+  </div>
+</section>
+<section class="content" id="decisions" aria-labelledby="decision-title">
+  <div class="wrap">
+    <div class="overline">决策实录 · 真实 CLI 执行</div>
+    <h2 id="decision-title">Agent 为什么这样改？</h2>
+    <p class="lead">从失败反馈追到下一版补丁，或切换到另外两组实测，查看模型如何安排审查、工作台如何选择协作方式。</p>
+    <div class="decision-box">
+      <div class="decision-tabs" role="group" aria-label="选择独立的实测案例">
+        <button aria-pressed="true" data-view="fix">反馈修复</button>
+        <button aria-pressed="false" data-view="plan">任务拆分</button>
+        <button aria-pressed="false" data-view="route">调度取舍</button>
+      </div>
+      <article class="decision-panel" data-story="fix">
+        <div class="decision-copy">
+          <div class="decision-kind">Claude Code · d3-format · r07</div>
+          <h3>64 项检查全过，为什么还要修？</h3>
+          <p>再测 7 个边界输入，发现有效位计算还有 3 处差异。逐轮查看 Claude Code 收到的反馈和实际改动。</p>
+          <div class="switch" role="group" aria-label="选择 r07 修复轮次">
+            <button aria-pressed="false">第一轮</button><button aria-pressed="false">第二轮</button><button aria-pressed="true">第三轮</button>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <b>输入摘要</b><p data-signal></p>
+            <b>改动与结果</b><p data-action></p>
+          </div>
+        </div>
+        <div class="decision-proof">
+          <div class="proof-top"><code>precisionRound()</code><span>独立验收</span></div>
+          <div class="decision-score"><strong></strong><span> / 71 项通过</span></div>
+          <div class="proof-rule"><span>原有检查</span><b>64 / 64</b></div>
+          <div class="proof-rule"><span>追加边界检查</span><b data-extra></b></div>
+          <div class="proof-meter" aria-hidden="true"></div>
+          <div class="proof-foot"><span data-files></span><code data-hash></code></div>
+        </div>
+        <div class="decision-source"><span>独立复测 · 每轮调用一次，后两轮从上轮补丁继续。三轮使用同一组检查。</span><a class="link" data-round-link href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-eval-recovery/claude-round3-replay.json">查看本轮回执 ↗</a></div>
+      </article>
+      <article class="decision-panel" data-story="plan" hidden>
+        <div class="decision-copy">
+          <div class="decision-kind">Claude CLI · 原生规划与独立审查</div>
+          <h3>为什么要等写入结束再审查？</h3>
+          <p>用户指定一名编码助手和一名审查助手，要求只改 App.tsx 的按钮文字，再由审查助手独立读取最终文件。</p>
+          <b>规划器给出的理由 · 原文</b>
+          <blockquote></blockquote>
+          <p>规划器把审查设为依赖编码任务的只读步骤。审查读到的文件与写入后的文件哈希一致。</p>
+        </div>
+        <div class="decision-proof">
+          <div class="proof-top"><code>apps/demo/src/App.tsx</code><span>1 个文件</span></div>
+          <ol class="plan-trace">
+            <li><b>编码助手写入</b><pre><del>− Continue</del><ins>+ Group Summary 20261008</ins></pre></li>
+            <li><b>审查助手只读核对</b><small>静态审查通过 · 文件指纹 <code data-review-hash></code></small></li>
+            <li><b>协调器汇总</b><small>已完成写入与审查 · 未运行测试</small></li>
+          </ol>
+        </div>
+        <div class="decision-source"><span>用户指定成员与操作范围，模型生成任务计划。静态审查未验证页面运行效果。</span><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/group-result-summary-review.md#真实运行与浏览器">核对规划和审查 ↗</a></div>
+      </article>
+      <article class="decision-panel" data-story="route" hidden>
+        <div class="decision-copy">
+          <div class="decision-kind">AgentHub 规则调度 · 真实 CLI 执行</div>
+          <h3>两个文件，一定要并行吗？</h3>
+          <label for="route-choice">选择一条编程需求</label>
+          <select id="route-choice">
+            <option>01　按钮文案与焦点样式</option>
+            <option>02　状态文案与提示色</option>
+            <option>03　发布说明与卡片样式</option>
+            <option>04　步骤计数与徽标样式</option>
+            <option>05　折叠说明与窄屏布局</option>
+            <option selected>06　清单进度与键盘焦点</option>
+          </select>
+          <div aria-live="polite" aria-atomic="true"><b data-strategy></b><p data-reason></p></div>
+          <p>这一批关闭了模型规划。评测脚本自动接受规则建议，工作台日常使用时由用户确认。</p>
+        </div>
+        <div class="decision-proof">
+          <div class="proof-top"><code>App.tsx + styles.css</code><span>运行时间线</span></div>
+          <div class="decision-score"><strong></strong><span> 秒 · 交付总耗时</span></div>
+          <div class="route-lanes"></div>
+          <div class="proof-foot"><span data-overlap></span><span>联合验收通过</span></div>
+        </div>
+        <div class="decision-source"><span>横轴覆盖规划到验收，色条只标出 CLI 运行区间。每个需求每种策略各测一次。</span><a class="link" href="#engineering">对比六题总成本 ↓</a></div>
+      </article>
+    </div>
+    <a class="link decision-audit" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-decision-showcase/evidence.md">查看三组实测的来源与核对方法 ↗</a>
   </div>
 </section>
 <section class="content soft" id="search">
@@ -774,6 +926,80 @@ if(new URLSearchParams(location.search).get('case')==='retry'){
   scenarios.querySelector('[data-case=retry]').click()
 }else{
   renderReplay()
+}
+const decisions=JSON.parse(find('#decision-data').textContent)
+const storyTabs=find('.decision-tabs')
+const stories=document.querySelectorAll('[data-story]')
+const fixStory=find('[data-story=fix]')
+const routeStory=find('[data-story=route]')
+const seconds=ms=>(ms/1000).toFixed(3)
+const repairNotes=[
+  ['budget','只提供原题，要求修复有效位数和小数点位置。','修改两个文件，原有检查全部通过。补测发现，零上界和正负两个临界值仍有偏差。'],
+  ['round2','指出零上界、负上界以及上界绝对值等于步长时的偏差。','修复了零上界。上界的绝对值恰好等于步长时，仍然返回有限数字。'],
+  ['round3','上界绝对值等于步长时，应返回 NaN。当前代码却给出了一个有限数字。','去掉临界值的特殊分支，统一按差值计算量级。最后两项通过，原有通过项无回退。']
+]
+function showRepair(i){
+  const row=decisions.repair[i]
+  const [round,signal,action]=repairNotes[i]
+  const write=(selector,text)=>{fixStory.querySelector(selector).textContent=text}
+  write('[data-signal]',signal)
+  write('[data-action]',action)
+  write('.decision-score strong',64+row.passed)
+  write('[data-extra]',row.passed+' / 7')
+  write('[data-files]','本轮改动 '+row.files+' 个文件')
+  write('[data-hash]','SHA-256 · '+row.hash)
+  fixStory.querySelector('.proof-meter').replaceChildren(...Array.from({length:7},(_,index)=>{
+    const segment=document.createElement('i')
+    if(index<row.passed)segment.className='met'
+    return segment
+  }))
+  fixStory.querySelector('[data-round-link]').href='https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-eval-recovery/claude-'+round+'-replay.json'
+}
+const routeReasons=[
+  '按钮文字和焦点样式改动范围小。Codex 一次修改两个文件，省去交接。',
+  '状态文案和颜色都属于局部修改。Claude Code 在一次调用里完成。',
+  '样式依赖新卡片的类名。Codex 先写组件，Claude Code 再为 .release-note 写样式。',
+  '计数徽标需要先在组件中出现。Codex 先加 .step-count，Claude Code 再补样式。',
+  '折叠说明与窄屏布局可以独立修改。Codex 改组件，Claude Code 在另一工作树调整布局。',
+  '进度条与键盘焦点样式互不依赖。Codex 改 App.tsx，Claude Code 在另一工作树改 styles.css。'
+]
+const routeChoice=find('#route-choice')
+function showRoute(){
+  const i=routeChoice.selectedIndex
+  const {calls,mode,duration}=decisions.schedule[i]
+  routeStory.querySelector('[data-strategy]').textContent={single:'单助手完成',serial:'两个助手串行接力',parallel:'两个助手并行开发'}[mode]
+  routeStory.querySelector('[data-reason]').textContent=routeReasons[i]
+  routeStory.querySelector('.decision-score strong').textContent=seconds(duration)
+  const lanes=routeStory.querySelector('.route-lanes')
+  lanes.replaceChildren()
+  for(const [provider,start,end] of calls){
+    const label=document.createElement('div')
+    label.className='proof-rule'
+    const time=document.createElement('span')
+    time.textContent=seconds(start)+' – '+seconds(end)+' 秒'
+    label.append(provider,time)
+    const track=document.createElement('div')
+    track.className='route-track'
+    const bar=document.createElement('i')
+    bar.style.left=(100*start/duration)+'%'
+    bar.style.width=(100*(end-start)/duration)+'%'
+    track.append(bar)
+    lanes.append(label,track)
+  }
+  const overlap=Math.min(...calls.map(c=>c[2]))-Math.max(...calls.map(c=>c[1]))
+  routeStory.querySelector('[data-overlap]').textContent=calls.length===1?'1 次 CLI 调用':
+    overlap>0?'同时运行 '+seconds(overlap)+' 秒':'两次调用没有重叠'
+}
+find('#decisions blockquote').textContent=decisions.plan.rationale
+find('[data-review-hash]').textContent=decisions.plan.fileHash
+routeChoice.onchange=showRoute
+showRoute()
+setupGroup(fixStory.querySelector('.switch'),showRepair)
+showRepair(2)
+setupGroup(storyTabs,i=>stories.forEach((story,j)=>story.hidden=i!==j))
+const requestedStory=new URLSearchParams(location.search).get('decision')
+for(const tab of storyTabs.querySelectorAll('button')){
+  if(tab.dataset.view===requestedStory)tab.click()
 }
 const rounds=find('.rounds')
 setupGroup(rounds,i=>rounds.querySelectorAll('.round').forEach((panel,j)=>panel.hidden=i!==j))

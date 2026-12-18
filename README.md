@@ -6,7 +6,7 @@
 
 **让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
 
-[复现搜索 Bug](https://youngbossx.github.io/AgentHub/#search) · [协作回放](https://youngbossx.github.io/AgentHub/#replay) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[决策实录](https://youngbossx.github.io/AgentHub/#decisions) · [复现搜索 Bug](https://youngbossx.github.io/AgentHub/#search) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
@@ -15,6 +15,25 @@ AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。
 [![AgentHub 工作台，中央展示两个助手的执行记录，右侧展示 Git Diff](assets/showcase/desk.png)](https://youngbossx.github.io/AgentHub/#parallel)
 
 *真实并行任务回看 · Codex 添加清单进度条，Claude Code 改进键盘焦点样式。[查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
+
+## 决策实录
+
+**64 项检查全过，为什么还要修？** 在 d3-format 的一道有效位计算题上，追加 7 个边界输入后发现 3 处偏差。Claude Code 在第二轮修复了零上界。第三轮收到更具体的行为反馈后，它去掉了临界值的特殊分支。三轮复测的通过数从 **68/71 → 69/71 → 71/71**。
+
+<a href="https://youngbossx.github.io/AgentHub/#decisions">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/showcase/decisions-mobile.png" />
+    <img src="assets/showcase/decisions.png" width="100%" alt="Claude Code 第三轮修复的反馈、补丁变化和独立验收结果，64 项原检查与 7 项边界检查均通过" />
+  </picture>
+</a>
+
+| 三组独立实测 | 可以核对什么 |
+| --- | --- |
+| [模型如何根据反馈修改代码](https://youngbossx.github.io/AgentHub/#decisions) | 切换三轮复测，查看输入摘要、补丁指纹和独立验收结果。 |
+| [规划器如何拆分任务](https://youngbossx.github.io/AgentHub/?decision=plan#decisions) | 用户指定编码和只读审查。查看 Claude CLI 记录的依赖理由、实际 Diff 和审查文件指纹。 |
+| [工作台如何选择单人、串行或并行](https://youngbossx.github.io/AgentHub/?decision=route#decisions) | 逐题查看规则建议和真实 CLI 时间线。进度条与键盘焦点这题，两次调用重叠了 **5.219 秒**。 |
+
+[实测来源与复核方法](openspec/changes/agenthub-decision-showcase/evidence.md)
 
 ## 编程案例 · 修复编辑器的跨文件搜索
 

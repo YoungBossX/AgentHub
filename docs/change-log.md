@@ -1,5 +1,11 @@
 # AgentHub 变更日志
 
+## 2026-12-18 · Agent 决策实录
+
+- README 和[项目主页](../index.html#decisions)新增三组可独立核对的案例，分别展示模型按反馈修改代码、规划器安排只读审查、规则调度选择执行方式。
+- [离线校验](../scripts/check-agent-decisions.mjs)核对历史任务依赖、文件指纹、六题调用区间及三轮补丁指纹，并测试桌面与窄屏交互。CI 纳入同一检查。
+- [数据来源与边界](../openspec/changes/agenthub-decision-showcase/evidence.md)说明复测口径和证据范围。保留原始评测与离线协作回放。
+
 ## 2026-12-18 · 编程案例改为编辑器跨文件搜索
 
 - README 和[主页](../index.html#search)展示跨文件搜索的旧请求覆盖问题。访客可输入示例关键词、对照修复结果、查看补丁和协作回放。

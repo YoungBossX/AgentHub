@@ -47,6 +47,9 @@ jobs:
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r apps/api/requirements.txt
 
+      - name: Verify decision records and interactive timelines
+        run: node scripts/check-agent-decisions.mjs
+
       - name: Verify the interactive code search example
         run: node examples/code-search/check.mjs
 
