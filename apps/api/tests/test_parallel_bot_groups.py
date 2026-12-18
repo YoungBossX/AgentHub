@@ -216,27 +216,38 @@ def test_retry_only_failed_branch(runtime, monkeypatch):
 
 
 @pytest.mark.parametrize("scenario", ["retry", "conflict"])
-def test_refund_module_recovery(runtime, monkeypatch, scenario):
+@pytest.mark.parametrize("example", ["refund", "code-search"])
+def test_module_recovery(runtime, monkeypatch, scenario, example):
     """Replay real example files through the dispatcher with deterministic CLI streams."""
     db, source = runtime
     root = prepare(source)
     baseline = git(root, "rev-parse", "HEAD")
     project = Path(__file__).resolve().parents[3]
-    modules = project / "examples/refund/src"
+    if example == "code-search":
+        modules = project / "examples/code-search"
+        primary, secondary = "latest.ts", "match.ts"
+        symbol, alternate = "createGate", "createSearchGate"
+        request = "fix stale code search results and literal matching in the demo app"
+    else:
+        modules = project / "examples/refund/src"
+        primary, secondary = "amount.ts", "actions.ts"
+        symbol, alternate = "parseCents", "parseRefundCents"
+        request = "add refund amount parsing and role actions to the demo app"
     pair(db)
     first, second = group(db, interactiveGroup=scenario == "conflict",
-                          request="add refund amount parsing and role actions to the demo app")
+                          request=request)
     attempts = []
 
     def write_patch(src, is_alpha):
-        name = "amount.ts" if is_alpha else "actions.ts"
+        name = primary if is_alpha else secondary
         attempts.append(name)
         if is_alpha or attempts.count(name) > 1:
             shutil.copyfile(modules / name, src / name)
         elif scenario == "conflict":
             # Both branches create the same path with different content.
-            amount = (modules / "amount.ts").read_text(encoding="utf-8")
-            (src / "amount.ts").write_text(amount.replace("parseCents", "parseRefundCents"), encoding="utf-8")
+            content = (modules / primary).read_text(encoding="utf-8")
+            assert symbol in content
+            (src / primary).write_text(content.replace(symbol, alternate), encoding="utf-8")
             shutil.copyfile(modules / name, src / name)
 
     starts = simulate(monkeypatch, write_patch=write_patch)
@@ -257,23 +268,25 @@ def test_refund_module_recovery(runtime, monkeypatch, scenario):
     else:
         conflict, = conflicts
         conflict_files = json.loads(conflict.meta_json)["conflictingFiles"]
-        assert conflict_files == ["apps/demo/src/amount.ts"]
-        request_rework(db, monkeypatch, second, previous, conflict, "Only edit actions.ts")
+        assert conflict_files == [f"apps/demo/src/{primary}"]
+        request_rework(db, monkeypatch, second, previous, conflict, f"Only edit {secondary}")
     updated = run_group(db)
     assert len(updated) == 3 and updated[-1].task_id == second.id
     assert updated[-1].worktree_path != previous.worktree_path
-    assert sorted(attempts) == ["actions.ts", "actions.ts", "amount.ts"]
+    assert sorted(attempts) == sorted([primary, secondary, secondary])
     evidence = capture_group_evidence(db, first.created_by_message_id)
     assert evidence["outcome"] == "completed"
     assert evidence["integration"]["mergeCommit"] == git(root, "rev-parse", "HEAD") != baseline
     assert evidence["integration"]["targets"] == [{"targetId": "demo-frontend", "checks": ["check", "build", "test"]}]
     for name in set(attempts):
         assert (source / name).read_text(encoding="utf-8") == (modules / name).read_text(encoding="utf-8")
+    if example != "code-search":
+        return
     diff = git(root, "diff", "--numstat", baseline, "HEAD")
     changes = {}
     for line in diff.splitlines():
         added, removed, filename = line.split("\t")
-        assert removed == "0" and filename in ("apps/demo/src/amount.ts", "apps/demo/src/actions.ts")
+        assert removed == "0" and filename in (f"apps/demo/src/{primary}", f"apps/demo/src/{secondary}")
         changes[Path(filename).name] = int(added)
     # Only stable, public fields. Never embed actual run IDs, prompts or host paths.
     facts = {
@@ -283,7 +296,7 @@ def test_refund_module_recovery(runtime, monkeypatch, scenario):
         "checks": evidence["integration"]["targets"][0]["checks"], "added": changes,
     }
     homepage = (project / "index.html").read_text(encoding="utf-8")
-    receipt, = re.findall(r'<script type="application/json" id="refund-facts">(.*?)</script>', homepage, re.S)
+    receipt, = re.findall(r'<script type="application/json" id="search-facts">(.*?)</script>', homepage, re.S)
     assert json.loads(receipt)[scenario] == facts
 
 

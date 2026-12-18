@@ -47,6 +47,9 @@ jobs:
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r apps/api/requirements.txt
 
+      - name: Verify the interactive code search example
+        run: node examples/code-search/check.mjs
+
       - name: Test local refund example and browser flow
         run: .venv/bin/python -m pytest -q examples/refund
 

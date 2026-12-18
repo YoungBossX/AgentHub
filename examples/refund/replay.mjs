@@ -19,7 +19,7 @@ export async function checkReplay(browser) {
     });
     const box = page.locator("#replay");
     const phases = box.locator(".progress button");
-    const role = box.locator(".branches .node").last();
+    const branch = box.locator(".branches .node").last();
     const session = box.locator(".session");
     for (const scenario of ["conflict", "retry"]) {
       const conflict = scenario === "conflict";
@@ -28,23 +28,23 @@ export async function checkReplay(browser) {
       assert((await box.locator("h3").innerText()).includes(conflict ? "不能合并" : "重跑"));
       assert.equal(await phases.nth(1).getAttribute("aria-pressed"), "true");
       assert.equal(await session.locator("b").innerText(), "会话未变");
-      assert.equal(await role.locator("code").innerText(), conflict ? "actions.ts + amount.ts" : "未交付文件");
+      assert.equal(await branch.locator("code").innerText(), conflict ? "match.ts + latest.ts" : "未交付文件");
       await box.locator("summary").click();
       const record = await box.locator("pre").innerText();
-      assert(record.includes(conflict ? "文件冲突 · amount.ts" : "TASK_RUN_NO_CHANGES"));
-      assert(record.includes("+9  amount.ts") && record.includes("+6  actions.ts"));
+      assert(record.includes(conflict ? "文件冲突 · latest.ts" : "TASK_RUN_NO_CHANGES"));
+      assert(record.includes("+7  latest.ts") && record.includes("+10  match.ts"));
       await phases.nth(1).press("ArrowRight");
       assert.equal(await session.locator("b").innerText(), "已合入会话");
-      assert.equal(await role.locator("em").innerText(), conflict ? "返工完成" : "重试完成");
+      assert.equal(await branch.locator("em").innerText(), conflict ? "返工完成" : "重试完成");
       assert.deepEqual(await box.locator(".branches small").allTextContents(), ["执行 1 次", "执行 2 次"]);
       assert.equal(await box.locator(".outcome code").innerText(), "✓ check ✓ build ✓ test");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await box.locator(".advance").click();
       assert.equal(await phases.first().getAttribute("aria-pressed"), "true");
-      assert.equal(await role.locator("em").innerText(), "执行中");
+      assert.equal(await branch.locator("em").innerText(), "执行中");
       await box.locator(".switch [aria-pressed=true]").press("ArrowLeft");
       assert.equal(await phases.nth(1).getAttribute("aria-pressed"), "true");
-      assert.equal(await role.locator("em").innerText(), conflict ? "无改动" : "已完成");
+      assert.equal(await branch.locator("em").innerText(), conflict ? "无改动" : "已完成");
       assert.equal(await session.locator("b").innerText(), "会话未变");
     }
     await page.close();

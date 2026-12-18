@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentHub · Codex 与 Claude Code 的本地协作工作台</title>
-<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。通过订单退款示例看分支失败后如何局部重试，再核对真实联调补丁、调度实验和编程评测。">
+<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。动手复现跨文件搜索错乱，查看修复补丁、冲突处理和局部重试，再核对真实联调补丁、调度实验和编程评测。">
 <link rel="canonical" href="https://youngbossx.github.io/AgentHub/">
 <link rel="icon" href="docs/images/showcase/brand-icon.png">
 <meta property="og:title" content="AgentHub · 分头写代码，一起验收">
 <meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。看一次真实的前后端联合交付。">
 <meta property="og:image" content="https://youngbossx.github.io/AgentHub/assets/showcase/desk.png">
 <meta property="og:url" content="https://youngbossx.github.io/AgentHub/">
-<script type="application/json" id="refund-facts">
+<script type="application/json" id="search-facts">
 {
   "retry": {
     "worktrees": 2, "initial": ["completed", "failed"], "error": "TASK_RUN_NO_CHANGES",
     "conflicts": [], "unchanged": true, "attempts": [1, 2],
-    "checks": ["check", "build", "test"], "added": {"amount.ts": 9, "actions.ts": 6}
+    "checks": ["check", "build", "test"], "added": {"latest.ts": 7, "match.ts": 10}
   },
   "conflict": {
     "worktrees": 2, "initial": ["completed", "completed"], "error": null,
-    "conflicts": ["amount.ts"], "unchanged": true, "attempts": [1, 2],
-    "checks": ["check", "build", "test"], "added": {"amount.ts": 9, "actions.ts": 6}
+    "conflicts": ["latest.ts"], "unchanged": true, "attempts": [1, 2],
+    "checks": ["check", "build", "test"], "added": {"latest.ts": 7, "match.ts": 10}
   }
 }
 </script>
@@ -232,15 +232,56 @@ dialog button{font-size:21px;min-width:40px}
  .rounds .switch{display:grid;grid-template-columns:repeat(3,1fr)}
  .rounds .switch button{padding:6px 2px;font-size:12px;text-wrap:balance}
 }
-.refund-view{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:5%;align-items:center}
-.refund-view .shot{border:1px solid var(--line);box-shadow:0 16px 48px -26px #172b6044}
-.refund-view figcaption{text-align:center;margin-top:10px}
-.refund-view .switch{gap:0;border-bottom:1px solid var(--line);margin-bottom:20px}
-.refund-view .switch button{flex:1;padding:10px 0;border-radius:0;font-size:16px;border-bottom:3px solid transparent}
-.refund-view .switch [aria-pressed=true]{border-color:var(--accent);background:transparent}
-.refund-view h3{font-size:24px;margin-bottom:10px}
-.refund-view p,.replay p{color:var(--sub)}
-.refund-view .link{display:inline-block;margin-top:20px}
+.search-lab{overflow:hidden;border-radius:17px;background:#101b32;color:#edf3ff;box-shadow:0 18px 54px -30px #0a174877;border:1px solid #314166}
+.search-bar,.search-examples,.search-head,.search-caption{display:flex;align-items:center;gap:14px}
+.search-bar{padding:24px 28px 14px}
+.search-bar label{display:flex;flex:1;align-items:center;background:#091328;border:1px solid #516898;border-radius:9px;padding:0 16px;min-width:0}
+.search-bar label:focus-within{outline:2px solid #8bafff}
+.search-bar svg{flex:none;color:#98add8}
+.search-bar input{border:0;outline:0;background:none;color:#fff;width:100%;min-width:0;font:17px/48px var(--mono);padding-left:12px;color-scheme:dark}
+.search-bar button{border-radius:9px;color:#101b32;background:#9df1db;padding:12px 20px;font-weight:650;font-size:15px}
+.search-bar button:hover{background:#d0fff1}
+.search-examples{flex-wrap:wrap;padding:0 28px 22px;gap:8px;font-size:13px;color:#bccbe9}
+.search-examples button{font:14px var(--mono);border:1px solid #36496e;color:#d6e2ff;border-radius:6px;padding:6px 10px}
+.search-examples button:hover{background:#2c416f}
+.search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid #2e3e61}
+.search-pane{min-width:0;padding:23px 28px;background:#0d182f}
+.search-pane+ .search-pane{border-left:1px solid #2e3e61;background:linear-gradient(120deg,#10223a,#0d1b32)}
+.search-head{justify-content:space-between;margin-bottom:16px}
+.search-head b{font-size:18px}
+.search-head span{font-size:13px;border-radius:6px;padding:4px 10px;background:#243860;color:#c8d9ff}
+.search-head [data-state=stale]{background:#422f2e;color:#ffc591}
+.search-head [data-state=ok]{background:#113d40;color:#84f1d6}
+.search-hits{min-height:161px}
+.search-hits p{font-size:14px;color:#adc1e5;margin-bottom:14px;overflow-wrap:anywhere}
+.search-hits pre{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d8e5ff;font:15px/1.55 var(--mono)}
+.search-hits small{display:block;color:#99ace0;font-size:13px;margin-bottom:3px}
+.search-hits mark{background:#694432;color:#ffe1ae;border-radius:3px}
+.search-pane+ .search-pane mark{color:#9afde0;background:#16514e}
+.search-caption{padding:16px 28px;color:#bbcbe9;font-size:14px;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.search-caption a{color:#9df1db}
+.search-fix{margin:24px 0 0}
+.search-fix summary{font-weight:600;color:var(--accent);cursor:pointer}
+.search-fix pre{font:14px/1.8 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.search-fix ins,.search-fix del{display:block;text-decoration:none}
+.search-fix del{color:#ad3c33}
+[data-theme=dark] .search-fix del{color:#ffaea6}
+.search-fix ins{color:var(--teal)}
+@media(max-width:760px){
+ .search-grid{grid-template-columns:1fr}
+ .search-pane+ .search-pane{border-left:0;border-top:1px solid #2e3e61}
+ .search-bar,.search-caption,.search-pane{padding:16px}
+ .search-examples{padding:0 16px 16px}
+ .search-bar{gap:8px}
+ .search-bar label{padding:0 9px}
+ .search-bar input{font-size:16px;line-height:42px;padding-left:7px}
+ .search-bar button{font-size:14px;padding:10px 12px}
+ .search-head{margin-bottom:8px}
+ .search-hits{min-height:0}
+ .search-hits pre{font-size:13px;margin-bottom:8px}
+ .search-hits small{font-size:12px}
+ .search-fix pre{font-size:13px;padding:12px}
+}
 #replay{margin-top:64px;scroll-margin-top:28px}
 #replay h3{font-size:clamp(24px,2.4vw,36px);line-height:1.35;letter-spacing:-.035em;text-wrap:balance}
 #replay .lead{margin:10px 0 24px;font-size:16px}
@@ -281,19 +322,12 @@ dialog button{font-size:21px;min-width:40px}
 .replay-foot pre{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;background:var(--faint);border-radius:8px}
 .replay-foot a+a{margin-left:16px}
 @media(max-width:950px){
- .refund-view{grid-template-columns:1fr;gap:22px}
  .replay-body{grid-template-columns:1fr}
  .replay-head,.replay-foot{padding:16px 20px}
  .map{padding:24px 8%;grid-template-columns:52% 14% 34%}
  .outcome{padding:22px}
- .refund-view figure{grid-row:2}
- .refund-view .switch{margin-bottom:12px}
- .refund-view .link{margin-top:10px}
- .refund-view .shot{max-width:680px;margin:auto}
 }
 @media(max-width:600px){
- .refund-view .shot{max-width:350px}
- .refund-view h3{font-size:21px}
  .replay-head,.replay-foot{padding:14px}
  .replay-head .switch,.progress{width:100%;gap:4px}
  .replay-head .switch button{flex:1;padding:8px 2px}
@@ -317,7 +351,7 @@ dialog button{font-size:21px;min-width:40px}
   <div class="wrap line">
     <a class="brand" href="#top"><img src="docs/images/showcase/brand-icon.png" width="36" height="36" alt="">AgentHub</a>
     <nav id="nav" aria-label="主导航">
-      <a href="#refund">退款案例</a><a href="#evidence">协作实录</a><a href="#architecture">技术架构</a><a href="#engineering">调度实验</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
+      <a href="#search">编程案例</a><a href="#evidence">协作实录</a><a href="#architecture">技术架构</a><a href="#engineering">调度实验</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
     </nav>
     <div class="right">
       <a href="https://github.com/YoungBossX/AgentHub" aria-label="打开 GitHub 仓库"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.13c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.69.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1.01 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.49-.29-5.11-1.25-5.11-5.55 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.42.1-2.98 0 0 .95-.3 3.06 1.15a10.77 10.77 0 0 1 5.56 0c2.12-1.45 3.06-1.15 3.06-1.15.61 1.56.22 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.04.76 2.08v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub ↗</span></a>
@@ -343,7 +377,7 @@ dialog button{font-size:21px;min-width:40px}
       <div class="tag"><i></i>本地多 Agent 编程工作台</div>
       <h1>分头写代码，<span>一起验收。</span></h1>
       <p>让 Codex 和 Claude Code 在独立工作树中开发。<br>失败的分支单独重试，合并前一起检查。</p>
-      <div class="actions"><a class="btn primary" href="#replay">看协作回放 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
+      <div class="actions"><a class="btn primary" href="#search">体验代码修复 <span>↓</span></a><a class="btn" href="#start">本地运行 <span>→</span></a></div>
     </div>
     <figure id="parallel" class="stage" data-gallery>
       <div class="tools">
@@ -370,34 +404,38 @@ dialog button{font-size:21px;min-width:40px}
     </div>
   </div>
 </section>
-<section class="content soft" id="refund">
+<section class="content soft" id="search">
   <div class="wrap">
-    <div class="overline">业务示例 · 订单退款</div>
-    <h2>同一笔退款，点两次会怎样？</h2>
-    <p class="lead">一副耳机实付 699 元，客服申请退差价 129 元。切换步骤，看看重复提交、审核和旧页面操作分别会发生什么。</p>
-    <div class="refund-view" data-gallery>
-      <figure>
-        <button class="shot" aria-label="放大当前退款步骤截图">
-          <picture data-panel><source media="(max-width:600px)" srcset="assets/showcase/refund-apply-mobile.png"><img src="assets/showcase/refund-apply.png" alt="客服为 AH-1048 申请退差价 129 元，预计通过后还可退 570 元" loading="lazy"></picture>
-          <picture data-panel hidden><source media="(max-width:600px)" srcset="assets/showcase/refund-review-mobile.png"><img src="assets/showcase/refund-review.png" alt="财务审核 RF-1048-01，累计已退仍为零，可驳回或通过" loading="lazy" hidden></picture>
-          <picture data-panel hidden><source media="(max-width:600px)" srcset="assets/showcase/refund-done-mobile.png"><img src="assets/showcase/refund-done.png" alt="模拟到账 129 元，订单变为部分退款，剩余可退 570 元" loading="lazy" hidden></picture>
-        </button>
-        <figcaption>本机实拍 · 虚构订单与模拟退款 · 点击放大</figcaption>
-      </figure>
-      <div>
-        <div class="switch" role="group" aria-label="查看退款流程">
-          <button aria-pressed="true">申请</button><button aria-pressed="false">审核</button><button aria-pressed="false">结果</button>
-        </div>
-        <div aria-live="polite">
-          <article data-refund><h3>重复提交，只生成一笔申请</h3><p>相同请求重发时，服务端返回已有记录。换一个请求编号再申请，也会被待审核状态拦住。</p></article>
-          <article data-refund hidden><h3>财务核对金额，客服不能自审</h3><p>待审核时，已退金额仍为 0 元。财务可以通过或驳回，不能在审核时调高金额。驳回后客服可重新申请。</p></article>
-          <article data-refund hidden><h3>只扣一次，还可退 570 元</h3><p>审核通过后，旧页面再点驳回会收到版本冲突提示。刷新即可看到同一笔退款结果，下一笔申请也不能超过余额。</p></article>
-        </div>
-        <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/refund">在本机操作这笔退款 ↗</a>
+    <div class="overline">编程实战 · 修复编辑器的跨文件搜索</div>
+    <h2>为什么代码搜索会跳回上一次的结果？</h2>
+    <p class="lead">先搜 <code>fetch</code>，再搜 <code>fetchUser(</code>。如果第一次搜索更慢，会发生什么？点击「复现问题」对比修复前后，也可以输入自己的关键词。</p>
+    <div class="search-lab" aria-label="跨文件搜索对照" role="group">
+      <div class="search-bar">
+        <label>
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><path d="M14 14l6 6"/></svg>
+          <input type="search" aria-label="搜索示例代码" value="fetchUser(" maxlength="48" spellcheck="false" autocomplete="off" placeholder="搜索示例代码">
+        </label>
+        <button type="button" id="repeat-search">复现问题 ↻</button>
       </div>
+      <div class="search-examples"><span>试一试</span><button>fetchUser(</button><button>user.id</button><button>users[</button></div>
+      <div class="search-grid">
+        <div class="search-pane"><div class="search-head"><b>修复前</b><span></span></div><div class="search-hits"></div></div>
+        <div class="search-pane"><div class="search-head"><b>修复后</b><span></span></div><div class="search-hits"></div></div>
+      </div>
+      <div class="search-caption"><span role="status"></span><a href="#replay">查看两个助手的协作回放 ↓</a></div>
     </div>
+    <p class="fine">浏览器在本地搜索 4 个示例文件，按预设顺序返回结果。不会读取或上传你的代码。</p>
+    <details class="search-fix">
+      <summary>看补丁 · 如何让旧请求失效</summary>
+      <pre><code>function search(query) {
+<ins>+ const current = begin()</ins>  lookup(query).then(hits => {
+<del>-   render(hits)</del><ins>+   if (current()) render(hits)</ins>  })
+}</code></pre>
+      <p class="fine">上面是调用处的简化差异。每次输入都会产生新的版本号，只有最新请求可以更新结果。匹配模块逐行查找原文，因此 <code>(</code> 和 <code>[</code> 不会被当作正则表达式。</p>
+      <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/code-search">查看 TypeScript 源码与测试 ↗</a>
+    </details>
     <div id="replay">
-      <div class="overline">协作回放 · 退款前端模块</div>
+      <div class="overline">协作回放 · 修复跨文件搜索</div>
       <h3>两个助手都完成了，<wbr>为什么还不能合并？</h3>
       <p class="lead">切换两种故障，逐步查看 AgentHub 如何保护会话里的代码。回放来自隔离测试，模拟 CLI 输出和补丁，实际执行调度、Git 合并和联合检查。</p>
       <div class="replay">
@@ -415,8 +453,8 @@ dialog button{font-size:21px;min-width:40px}
         <div class="replay-body">
           <div class="map" role="group" aria-label="两个工作树和会话的当前状态">
             <div class="branches">
-              <div class="node" data-tone="ok"><div><b>金额解析</b><em>已完成</em></div><code>amount.ts</code><small>执行 1 次</small></div>
-              <div class="node" data-tone="ok"><div><b>角色操作</b><em>已完成</em></div><code>actions.ts + amount.ts</code><small>执行 1 次</small></div>
+              <div class="node" data-tone="ok"><div><b>请求控制</b><em>已完成</em></div><code>latest.ts</code><small>执行 1 次</small></div>
+              <div class="node" data-tone="ok"><div><b>逐行匹配</b><em>已完成</em></div><code>match.ts + latest.ts</code><small>执行 1 次</small></div>
             </div>
             <svg viewBox="0 0 80 120" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0 0 H22 Q40 0 40 18 V102 Q40 120 22 120 H0 M40 60 H80" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
@@ -426,9 +464,9 @@ dialog button{font-size:21px;min-width:40px}
           </div>
           <div class="outcome">
             <div aria-live="polite" aria-atomic="true">
-              <code>amount.ts</code>
+              <code>latest.ts</code>
               <h4>同一个文件，两个版本</h4>
-              <p>两条分支都新增了金额解析文件，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让角色分支返工，保留它负责的 actions.ts。</p>
+              <p>两条分支都新增了请求控制模块，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让匹配分支返工，保留它负责的 match.ts。</p>
             </div>
             <button class="advance">看指定返工结果 →</button>
           </div>
@@ -437,13 +475,13 @@ dialog button{font-size:21px;min-width:40px}
           <details>
             <summary>查看完整测试记录</summary>
             <pre></pre>
-            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/refund/src/amount.ts">金额源码 ↗</a>
-            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/refund/src/actions.ts">角色源码 ↗</a>
+            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/code-search/latest.ts">请求控制源码 ↗</a>
+            <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/examples/code-search/match.ts">匹配源码 ↗</a>
           </details>
-          <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/refund#复现协作回放">复现两条路径 ↗</a>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/tree/V1/examples/code-search#复现协作回放">复现两条路径 ↗</a>
         </div>
       </div>
-      <p class="fine">联合检查针对内置 Demo 工作树。退款业务另有接口和浏览器测试。<a class="link" href="#evidence">查看真实 CLI 联调记录 ↓</a></p>
+      <p class="fine">联合检查针对内置 Demo 工作树。上方搜索框运行同一份 TypeScript 源码编译出的函数。<a class="link" href="#evidence">查看真实 CLI 联调记录 ↓</a></p>
     </div>
   </div>
 </section>
@@ -647,7 +685,7 @@ function setupGroup(container,change){
 document.querySelectorAll('[data-gallery]').forEach(box=>{
   const shot=box.querySelector('.shot')
   setupGroup(box,i=>{
-    for(const sel of ['.shot img','figcaption span','[data-panel]','[data-refund]']){
+    for(const sel of ['.shot img','figcaption span','[data-panel]']){
       box.querySelectorAll(sel).forEach((item,j)=>item.hidden=i!==j)
     }
   })
@@ -662,7 +700,7 @@ document.querySelectorAll('[data-gallery]').forEach(box=>{
   const expand=box.querySelector('.expand')
   if(expand)expand.onclick=shot.onclick
 })
-const receipts=JSON.parse(find('#refund-facts').textContent)
+const receipts=JSON.parse(find('#search-facts').textContent)
 const replay=find('#replay')
 const scenarios=replay.querySelector('.switch')
 const phases=replay.querySelector('.progress')
@@ -682,7 +720,7 @@ function renderReplay(){
     node.querySelector('em').textContent=phase===0?'执行中':failed?'无改动':!joined?'已完成':
       i===0?'保留补丁':conflict?'返工完成':'重试完成'
     if(i===1)node.querySelector('code').textContent=failed?'未交付文件':
-      blocked?'actions.ts + '+receipt.conflicts[0]:'actions.ts'
+      blocked?'match.ts + '+receipt.conflicts[0]:'match.ts'
     node.querySelector('small').textContent='执行 '+attempts[i]+' 次'
   })
   const session=replay.querySelector('.session')
@@ -690,27 +728,27 @@ function renderReplay(){
   session.querySelector('em').textContent=joined?'联合检查通过':!blocked?'等待交付':conflict?'合并拦截':'等待重试'
   session.querySelector('b').textContent=joined?'已合入会话':'会话未变'
   session.querySelector('small').textContent=joined?Object.keys(receipt.added).length+' 个文件':
-    !blocked?receipt.worktrees+' 个工作树':conflict?receipt.conflicts.length+' 个文件冲突':'缺少角色补丁'
+    !blocked?receipt.worktrees+' 个工作树':conflict?receipt.conflicts.length+' 个文件冲突':'缺少匹配补丁'
   let label,title,detail,next
   if(phase===0){
-    label='amount.ts  +  actions.ts'
+    label='latest.ts  +  match.ts'
     title='同一份代码，两个独立工作树'
-    detail='一条分支把用户输入的金额转换为分，另一条分支根据角色和退款状态决定可用操作。两条任务并行运行，改动留在各自的工作树里。'
+    detail='一条分支负责拦截迟到的搜索结果，另一条分支负责按字面匹配代码、记录文件和行号。两条任务并行运行，改动留在各自的工作树里。'
     next='看首轮结果 →'
   }else if(blocked && conflict){
     label=receipt.conflicts.join(', ')
     title='同一个文件，两个版本'
-    detail='两条分支都新增了金额解析文件，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让角色分支返工，保留它负责的 actions.ts。'
+    detail='两条分支都新增了请求控制模块，却用了不同的函数名。Git 合并受阻，两个补丁都没有进入会话。只让匹配分支返工，保留它负责的 match.ts。'
     next='看指定返工结果 →'
   }else if(blocked){
     label=receipt.error
-    title='角色分支没有交付代码'
-    detail='金额补丁已就绪，但角色分支没有产生文件变更。会话仍保留原版本。选中失败任务重试，金额分支无需重新执行。'
+    title='匹配分支没有交付代码'
+    detail='请求补丁已就绪，但匹配分支没有产生文件变更。会话仍保留原版本。选中失败任务重试，请求分支无需重新执行。'
     next='看局部重试结果 →'
   }else{
     label=receipt.checks.map(name=>'✓ '+name).join('  ')
-    title=conflict?'消除冲突，合入两个模块':'只重试一次，补齐角色模块'
-    detail='金额分支保留首轮补丁。角色分支在新工作树中'+(conflict?'按返工指令只提交':'补交')+' actions.ts。集成版本通过类型检查、构建和测试后，会话工作树才更新。'
+    title=conflict?'消除冲突，合入两个模块':'只重试一次，补齐匹配模块'
+    detail='请求分支保留首轮补丁。匹配分支在新工作树中'+(conflict?'按返工指令只提交':'补交')+' match.ts。集成版本通过类型检查、构建和测试后，会话工作树才更新。'
     next='从头回放 ↺'
   }
   replay.querySelector('.outcome code').textContent=label
@@ -721,7 +759,7 @@ function renderReplay(){
     '首轮状态    '+receipt.initial.join(' / '),
     '受阻原因    '+(receipt.error||'文件冲突 · '+receipt.conflicts.join(', ')),
     '受阻时会话  '+(receipt.unchanged?'提交未变，工作树干净':'已修改'),
-    '执行次数    金额 '+receipt.attempts[0]+' 次 · 角色 '+receipt.attempts[1]+' 次',
+    '执行次数    请求 '+receipt.attempts[0]+' 次 · 匹配 '+receipt.attempts[1]+' 次',
     '联合检查    '+receipt.checks.join(' / '),
     ...Object.entries(receipt.added).map(([file,count])=>'最终差异    +'+count+'  '+file)
   ].join('\n')
@@ -759,6 +797,88 @@ copy.onclick=async()=>{
   }
   setTimeout(()=>copy.textContent='复制命令',2400)
 }
+</script>
+<script type="module">
+// Compiled from examples/code-search. The browser test checks both functions against TypeScript.
+export function createGate() {
+    let version = 0;
+    return function begin() {
+        const ticket = ++version;
+        return () => ticket === version;
+    };
+}
+export function findLines(files, query) {
+    if (!query)
+        return [];
+    return Object.entries(files).flatMap(([path, source]) => source.split("\n").flatMap((line, index) => {
+        const start = line.indexOf(query);
+        if (start < 0)
+            return [];
+        return [{ path, line, number: index + 1, start }];
+    }));
+}
+
+const files={
+  'src/api.ts':'export function fetchUser(id: string) {\n  return fetch("/users/" + id)\n}',
+  'src/profile.ts':'const profile = await fetchUser(user.id)',
+  'src/cache.ts':'const cached = users[user.id]',
+  'tests/profile.ts':'expect(users[0].name).toBe("Ada")'
+}
+const lab=document.querySelector('.search-lab')
+const input=lab.querySelector('input')
+const panes=lab.querySelectorAll('.search-pane')
+const status=lab.querySelector('[role=status]')
+const begin=createGate()
+let pending
+function render(pane,query,hits,state,label){
+  const badge=pane.querySelector('.search-head span')
+  badge.textContent=label
+  badge.dataset.state=state
+  const body=pane.querySelector('.search-hits')
+  const summary=document.createElement('p')
+  summary.textContent=query?'“'+query+'” · '+hits.length+' 行匹配':'输入关键词开始搜索'
+  body.replaceChildren(summary)
+  for(const hit of hits){
+    const row=document.createElement('pre')
+    const path=document.createElement('small')
+    path.textContent=hit.path+'  :  '+hit.number
+    const mark=document.createElement('mark')
+    mark.textContent=query
+    row.append(path,hit.line.slice(0,hit.start),mark,hit.line.slice(hit.start+query.length))
+    body.append(row)
+  }
+}
+function compare(replay=false){
+  clearTimeout(pending)
+  const query=input.value
+  // In each independent comparison the older lookup resolves last.
+  const older=query==='fetch'?'user':'fetch'
+  function lookup(text){
+    const current=begin()
+    const hits=findLines(files,text)
+    return () => {
+      const stale=!current()
+      render(panes[0],text,hits,stale?'stale':'active',stale?'旧结果覆盖':'新结果已到')
+      if(!stale)render(panes[1],text,hits,'ok','保留最新输入')
+    }
+  }
+  const deliverOld=lookup(older)
+  const deliverNew=lookup(query)
+  deliverNew()
+  status.textContent='新请求先返回，等待旧请求…'
+  function finish(){
+    deliverOld()
+    status.textContent='旧请求最后返回，修复后已忽略。'
+  }
+  if(replay)pending=setTimeout(finish,900)
+  else finish()
+}
+input.addEventListener('input',()=>compare())
+lab.querySelector('#repeat-search').onclick=()=>compare(true)
+lab.querySelectorAll('.search-examples button').forEach(button=>{
+  button.onclick=()=>{input.value=button.textContent;compare()}
+})
+compare()
 </script>
 </body>
 </html>

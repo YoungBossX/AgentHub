@@ -20,7 +20,7 @@ macOS 或 Linux 使用 `.venv/bin/python examples/refund/serve.py`。打开 <htt
 4. B 切换回客服，尝试输入 570.01，确认按钮禁用。输入 570.00 后可再次申请。审核通过后，该订单不再提供申请入口。
 5. 在 AH-1047 驳回预置申请，切回客服重新提交，在历史申请里核对前一笔驳回记录。
 
-[查看三个步骤的实拍截图](https://youngbossx.github.io/AgentHub/#refund)
+[申请](../../assets/showcase/refund-apply.png) · [审核](../../assets/showcase/refund-review.png) · [结果](../../assets/showcase/refund-done.png)
 
 ## 怎样验证
 
@@ -40,14 +40,14 @@ macOS 或 Linux 使用 `.venv/bin/python examples/refund/serve.py`。打开 <htt
 
 | 场景 | 故障注入 | 验收条件 |
 | --- | --- | --- |
-| [合并冲突](https://youngbossx.github.io/AgentHub/#replay) | 角色分支也新增 `amount.ts`，将解析函数改名为 `parseRefundCents`。 | 两个任务均完成，Git 报告文件冲突。带过期冲突编号或重复提交的返工请求被拒绝，当前请求只让角色分支重新交付 `actions.ts`。 |
-| [缺少补丁](https://youngbossx.github.io/AgentHub/?case=retry#replay) | 角色分支首次退出时未修改任何文件。 | 该任务以 `TASK_RUN_NO_CHANGES` 失败，在新工作树重试一次。金额分支不重复执行。 |
+| 合并冲突 | 角色分支也新增 `amount.ts`，将解析函数改名为 `parseRefundCents`。 | 两个任务均完成，Git 报告文件冲突。带过期冲突编号或重复提交的返工请求被拒绝，当前请求只让角色分支重新交付 `actions.ts`。 |
+| 缺少补丁 | 角色分支首次退出时未修改任何文件。 | 该任务以 `TASK_RUN_NO_CHANGES` 失败，在新工作树重试一次。金额分支不重复执行。 |
 
-两种情况下，受阻前后的会话提交相同，工作树干净。恢复后，测试核对集成提交、联合检查和两个文件的完整内容。再用 Git 统计最终差异，与[主页](../../index.html)内的 `refund-facts` 对照。页面只列出可复现的字段，不发布临时路径、执行标识或原始日志。联合检查面向内置 Demo，退款业务行为由上面的接口和浏览器测试验证。
+两种情况下，受阻前后的会话提交相同，工作树干净。恢复后，测试核对集成提交、联合检查和两个文件的完整内容。主页现在展示[跨文件代码搜索](../code-search/)，这里的退款示例仅在本机运行。联合检查面向内置 Demo，退款业务行为由上面的接口和浏览器测试验证。
 
 从仓库根目录运行以下命令，单独复现这两条路径。
 
 ```powershell
 Set-Location apps/api
-..\..\.venv\Scripts\python.exe -m pytest -q tests/test_parallel_bot_groups.py -k refund_module_recovery
+..\..\.venv\Scripts\python.exe -m pytest -q tests/test_parallel_bot_groups.py -k "module_recovery and refund"
 ```

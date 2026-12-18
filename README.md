@@ -6,7 +6,7 @@
 
 **让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
 
-[协作回放](https://youngbossx.github.io/AgentHub/#replay) · [订单退款案例](#订单退款案例) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[复现搜索 Bug](https://youngbossx.github.io/AgentHub/#search) · [协作回放](https://youngbossx.github.io/AgentHub/#replay) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
@@ -16,47 +16,31 @@ AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。
 
 *真实并行任务回看 · Codex 添加清单进度条，Claude Code 改进键盘焦点样式。[查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
 
-## 订单退款案例
+## 编程案例 · 修复编辑器的跨文件搜索
 
-**两个助手都完成了，为什么还不能合并？** 退款页面需要把金额精确换算到分，也要根据角色决定谁能提交、谁能审核。我们把两个模块分给独立工作树，在离线测试里分别制造合并冲突和交付失败。
+输入 `fetch`，接着输入 `fetchUser(`。第二次搜索先返回两行匹配，第一次搜索却在稍后把结果覆盖成三行。用户明明在找函数调用，列表里又出现了普通的 `fetch`。
 
-<a href="https://youngbossx.github.io/AgentHub/#replay">
+<a href="https://youngbossx.github.io/AgentHub/#search">
   <picture>
-    <source media="(max-width: 600px)" srcset="assets/showcase/refund-replay-mobile.png" />
-    <img src="assets/showcase/refund-replay.png" width="100%" alt="两个助手均完成，但都提交了 amount.ts。AgentHub 拦截合并，会话工作树保持原样。" />
+    <source media="(max-width: 600px)" srcset="assets/showcase/code-search-mobile.png" />
+    <img src="assets/showcase/code-search.png" width="100%" alt="同一组请求按相反顺序返回。修复前显示 fetch 的三行结果，修复后只留下 fetchUser( 的两行匹配。" />
   </picture>
 </a>
 
-| 点击回放 | 首轮发生了什么 | 如何恢复 |
+[在浏览器里复现问题 →](https://youngbossx.github.io/AgentHub/#search)　也可以试试 `users[` 或 `user.id`。搜索只使用页面内置的四个示例文件。
+
+### 两个助手怎样交付这次修复？
+
+一个助手负责[控制请求顺序](examples/code-search/latest.ts)，只允许最新请求更新界面。另一个助手负责[逐行匹配代码](examples/code-search/match.ts)，把括号、方括号和点号按原文查找，返回文件名和行号。两份改动在独立工作树中并行开发。
+
+| 点击查看协作回放 | 首轮交付 | AgentHub 如何恢复 |
 | --- | --- | --- |
-| [合并冲突](https://youngbossx.github.io/AgentHub/#replay) | 两条分支都交付了代码，却各自新增了不同版本的 `amount.ts`。 | 指定角色分支返工，只交付 `actions.ts`。 |
-| [缺少补丁](https://youngbossx.github.io/AgentHub/?case=retry#replay) | 金额模块已就绪，角色分支没有产生文件改动。 | 保留金额补丁，只重试失败的角色分支。 |
+| [合并冲突](https://youngbossx.github.io/AgentHub/#replay) | 两个任务都已完成，但两条分支各自新增了不同版本的 `latest.ts`。 | 拦截合并，指定匹配分支返工，只交付 `match.ts`。 |
+| [缺少补丁](https://youngbossx.github.io/AgentHub/?case=retry#replay) | 请求控制模块已就绪，匹配分支没有产生代码变更。 | 保留首轮有效补丁，只重试匹配分支。 |
 
-两次实验中，受阻时会话都保持原样。每次金额分支执行 **1 次**，角色分支执行 **2 次**。集成版本通过类型检查、构建和测试后才合入会话。
+两个场景中，受阻时会话都保持原样。恢复后，集成版本通过类型检查、构建和测试才合入会话。回放使用预设补丁和模拟 CLI 输出，实际运行调度、Git 合并和联合检查。
 
-回放使用预设补丁和模拟 CLI 输出，实际运行 AgentHub 调度、Git 合并和联合检查。[复现回放并核对测试记录](examples/refund/#复现协作回放) · [查看真实 CLI 联调案例](#执行链路)
-
-<details>
-<summary>体验退款业务 · 实付 699 元，退差价 129 元，重复提交会多退吗？</summary>
-
-<a href="https://youngbossx.github.io/AgentHub/#refund">
-  <picture>
-    <source media="(max-width: 600px)" srcset="assets/showcase/refund-review-mobile.png" />
-    <img src="assets/showcase/refund-review.png" width="100%" alt="财务核对待审核的 129 元差价，累计已退金额为零" />
-  </picture>
-</a>
-
-| 业务风险 | 可以亲自验证的行为 |
-| --- | --- |
-| 客服重复提交 | 同一请求只建一笔申请。即使换了请求编号，待审核期间仍会拦截第二笔。 |
-| 两个窗口同时审核 | 一个窗口通过后，另一个窗口的驳回动作因版本过期被拒绝。刷新后，两边都显示已退 **129 元**，还可退 **570 元**。 |
-| 再次申请超过余额 | 金额按分计算。再申请 570.01 元时，输入框提示超限，直接调用接口也会被拒绝。 |
-
-示例使用虚构订单和模拟支付。退款业务由独立的接口与浏览器测试验证。
-
-[切换申请、审核与结果截图](https://youngbossx.github.io/AgentHub/#refund) · [本地运行与测试](examples/refund/)
-
-</details>
+[核对源码和离线测试](examples/code-search/) · [查看真实 CLI 联调记录](#执行链路)
 
 ## 实测结果
 
@@ -106,7 +90,7 @@ python3 -m venv .venv
 
 **准备并启动**
 
-只想体验退款流程时，安装上述依赖后运行 `.venv\Scripts\python.exe examples/refund/serve.py`（macOS / Linux 使用 `.venv/bin/python`），打开 <http://127.0.0.1:5186/>。无需配置模型或启动工作台。
+只想体验编程案例时，直接打开仓库根目录的 [index.html](index.html) 或[在线演示](https://youngbossx.github.io/AgentHub/#search)。无需启动工作台或配置模型。
 
 启动完整 AgentHub 工作台请运行以下命令。
 
