@@ -4,17 +4,38 @@
 
 # AgentHub
 
-**让 Codex 和 Claude Code 分头写代码，在一个工作台里合并、预览和验收。**
+**让 Codex 和 Claude Code 协作编程，在同一套检查下验证每份补丁。**
 
-[决策实录](https://youngbossx.github.io/AgentHub/#decisions) · [复现搜索 Bug](https://youngbossx.github.io/AgentHub/#search) · [快速开始](#快速开始) · [真实协作记录](#执行链路) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[仓库级实测](https://youngbossx.github.io/AgentHub/#trial) · [快速开始](#快速开始) · [工作台](https://youngbossx.github.io/AgentHub/#parallel) · [决策实录](https://youngbossx.github.io/AgentHub/#decisions) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
-AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。小改动可以直接交给一个助手。跨模块需求由主控拆分，你可以在会话里查看每个助手改了哪些文件、哪些检查通过了，以及失败后从哪里继续。
+AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。你可以让一个助手独立修复，也可以让多个助手分工、审查和返工。工作台记录每次执行的文件差异和验收结果，失败时可以只重试受影响的任务。
+
+## 代码修好了，还需要第二个助手吗？
+
+在 `d3-array` 的固定快照中注入两个缺陷。按字段计算 `[0, 2]` 的均值，零被跳过，结果变成了 2。查找 `[3, 3]` 的首个最大值，返回了第二个元素的索引 1。
+
+| [同一份补丁的交付过程](https://youngbossx.github.io/AgentHub/?task=e02#trial) | 实际观察 | 独立验收 |
+|---|---|---|
+| [复现故障](https://youngbossx.github.io/AgentHub/?task=e02&step=0#trial) | 单独修好任一模块，仍有检查失败 | 55/64 |
+| [Claude Code 修复](https://youngbossx.github.io/AgentHub/?task=e02&step=1#trial) | 在 `mean.js` 保留零值，在 `greatestIndex.js` 保留首个并列项 | **64/64** |
+| [Codex 接手](https://youngbossx.github.io/AgentHub/?task=e02&step=2#trial) | 多用 40.91 秒，未产生新补丁 | 沿用首轮 |
+
+**3 个开源仓库，12 道跨模块双故障题。** Codex 和 Claude Code 各首发 6 题，首轮 **12/12** 通过。固定接力多调用了 12 次，其中 7 次没有文件改动，5 次触发单次预算上限，均保留首轮补丁。按“验收失败才接力”离线回放，相比固定接力可少用 **51.04% Token**，与仅执行首轮的用量相同。
+
+[查看逐题补丁与成本](https://youngbossx.github.io/AgentHub/#comparison) · [核对证据和离线复现](openspec/changes/agenthub-engineering-showcase/results.md)
+
+<details>
+<summary>查看工作台截图和另一组真实并行任务</summary>
 
 [![AgentHub 工作台，中央展示两个助手的执行记录，右侧展示 Git Diff](assets/showcase/desk.png)](https://youngbossx.github.io/AgentHub/#parallel)
 
 *真实并行任务回看 · Codex 添加清单进度条，Claude Code 改进键盘焦点样式。[查看分工、补丁和合并结果 →](https://youngbossx.github.io/AgentHub/#parallel)*
+
+</details>
+
+**真实历史缺陷** · AgentHub 早期的代码审查界面曾把两行源代码误判为 Git 文件头。[重放修复前后的解析器](openspec/changes/agenthub-engineering-showcase/results.md#历史缺陷复现)，查看丢失的代码和行号。该案例独立于模型对照实验。
 
 ## 决策实录
 

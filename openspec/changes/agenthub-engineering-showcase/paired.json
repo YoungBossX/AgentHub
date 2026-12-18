@@ -1,0 +1,2196 @@
+{
+  "calibration": {
+    "cases": "16bf60e21c3eb75a339ead6fca6d1ff3ec5507deac9226f458f64a758db2e1e3",
+    "controls": {
+      "e01": {
+        "left": [
+          [
+            "r01",
+            0
+          ],
+          [
+            "r01",
+            1
+          ],
+          [
+            "r01",
+            2
+          ],
+          [
+            "r01",
+            4
+          ],
+          [
+            "r01",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r02",
+            6
+          ],
+          [
+            "r02",
+            7
+          ],
+          [
+            "r02",
+            8
+          ],
+          [
+            "r02",
+            9
+          ],
+          [
+            "r02",
+            10
+          ],
+          [
+            "r02",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r01",
+            0
+          ],
+          [
+            "r01",
+            1
+          ],
+          [
+            "r01",
+            2
+          ],
+          [
+            "r01",
+            4
+          ],
+          [
+            "r01",
+            5
+          ],
+          [
+            "r02",
+            6
+          ],
+          [
+            "r02",
+            7
+          ],
+          [
+            "r02",
+            8
+          ],
+          [
+            "r02",
+            9
+          ],
+          [
+            "r02",
+            10
+          ],
+          [
+            "r02",
+            11
+          ]
+        ]
+      },
+      "e02": {
+        "left": [
+          [
+            "r02",
+            0
+          ],
+          [
+            "r02",
+            1
+          ],
+          [
+            "r02",
+            2
+          ],
+          [
+            "r02",
+            3
+          ],
+          [
+            "r02",
+            4
+          ],
+          [
+            "r02",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r03",
+            6
+          ],
+          [
+            "r03",
+            8
+          ],
+          [
+            "r03",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r02",
+            0
+          ],
+          [
+            "r02",
+            1
+          ],
+          [
+            "r02",
+            2
+          ],
+          [
+            "r02",
+            3
+          ],
+          [
+            "r02",
+            4
+          ],
+          [
+            "r02",
+            5
+          ],
+          [
+            "r03",
+            6
+          ],
+          [
+            "r03",
+            8
+          ],
+          [
+            "r03",
+            11
+          ]
+        ]
+      },
+      "e03": {
+        "left": [
+          [
+            "r03",
+            0
+          ],
+          [
+            "r03",
+            1
+          ],
+          [
+            "r03",
+            2
+          ],
+          [
+            "r03",
+            3
+          ],
+          [
+            "r03",
+            4
+          ],
+          [
+            "r03",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r04",
+            6
+          ],
+          [
+            "r04",
+            7
+          ],
+          [
+            "r04",
+            8
+          ],
+          [
+            "r04",
+            10
+          ],
+          [
+            "r04",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r03",
+            0
+          ],
+          [
+            "r03",
+            1
+          ],
+          [
+            "r03",
+            2
+          ],
+          [
+            "r03",
+            3
+          ],
+          [
+            "r03",
+            4
+          ],
+          [
+            "r03",
+            5
+          ],
+          [
+            "r04",
+            6
+          ],
+          [
+            "r04",
+            7
+          ],
+          [
+            "r04",
+            8
+          ],
+          [
+            "r04",
+            10
+          ],
+          [
+            "r04",
+            11
+          ]
+        ]
+      },
+      "e04": {
+        "left": [
+          [
+            "r04",
+            0
+          ],
+          [
+            "r04",
+            1
+          ],
+          [
+            "r04",
+            2
+          ],
+          [
+            "r04",
+            3
+          ],
+          [
+            "r04",
+            4
+          ],
+          [
+            "r04",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r01",
+            6
+          ],
+          [
+            "r01",
+            7
+          ],
+          [
+            "r01",
+            8
+          ],
+          [
+            "r01",
+            9
+          ],
+          [
+            "r01",
+            10
+          ],
+          [
+            "r01",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r01",
+            6
+          ],
+          [
+            "r01",
+            7
+          ],
+          [
+            "r01",
+            8
+          ],
+          [
+            "r01",
+            9
+          ],
+          [
+            "r01",
+            10
+          ],
+          [
+            "r01",
+            11
+          ],
+          [
+            "r04",
+            0
+          ],
+          [
+            "r04",
+            1
+          ],
+          [
+            "r04",
+            2
+          ],
+          [
+            "r04",
+            3
+          ],
+          [
+            "r04",
+            4
+          ],
+          [
+            "r04",
+            5
+          ]
+        ]
+      },
+      "e05": {
+        "left": [
+          [
+            "r05",
+            0
+          ],
+          [
+            "r05",
+            1
+          ],
+          [
+            "r05",
+            2
+          ],
+          [
+            "r05",
+            3
+          ],
+          [
+            "r05",
+            4
+          ],
+          [
+            "r05",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r06",
+            6
+          ],
+          [
+            "r06",
+            7
+          ],
+          [
+            "r06",
+            8
+          ],
+          [
+            "r06",
+            9
+          ],
+          [
+            "r06",
+            10
+          ],
+          [
+            "r06",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r05",
+            0
+          ],
+          [
+            "r05",
+            1
+          ],
+          [
+            "r05",
+            2
+          ],
+          [
+            "r05",
+            3
+          ],
+          [
+            "r05",
+            4
+          ],
+          [
+            "r05",
+            5
+          ],
+          [
+            "r06",
+            6
+          ],
+          [
+            "r06",
+            7
+          ],
+          [
+            "r06",
+            8
+          ],
+          [
+            "r06",
+            9
+          ],
+          [
+            "r06",
+            10
+          ],
+          [
+            "r06",
+            11
+          ]
+        ]
+      },
+      "e06": {
+        "left": [
+          [
+            "r06",
+            0
+          ],
+          [
+            "r06",
+            1
+          ],
+          [
+            "r06",
+            2
+          ],
+          [
+            "r06",
+            3
+          ],
+          [
+            "r06",
+            4
+          ],
+          [
+            "r06",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r07",
+            6
+          ],
+          [
+            "r07",
+            7
+          ],
+          [
+            "r07",
+            8
+          ],
+          [
+            "r07",
+            9
+          ],
+          [
+            "r07",
+            10
+          ],
+          [
+            "r07",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r06",
+            0
+          ],
+          [
+            "r06",
+            1
+          ],
+          [
+            "r06",
+            2
+          ],
+          [
+            "r06",
+            3
+          ],
+          [
+            "r06",
+            4
+          ],
+          [
+            "r06",
+            5
+          ],
+          [
+            "r07",
+            6
+          ],
+          [
+            "r07",
+            7
+          ],
+          [
+            "r07",
+            8
+          ],
+          [
+            "r07",
+            9
+          ],
+          [
+            "r07",
+            10
+          ],
+          [
+            "r07",
+            11
+          ]
+        ]
+      },
+      "e07": {
+        "left": [
+          [
+            "r07",
+            0
+          ],
+          [
+            "r07",
+            1
+          ],
+          [
+            "r07",
+            2
+          ],
+          [
+            "r07",
+            3
+          ],
+          [
+            "r07",
+            4
+          ],
+          [
+            "r07",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r08",
+            6
+          ],
+          [
+            "r08",
+            7
+          ],
+          [
+            "r08",
+            8
+          ],
+          [
+            "r08",
+            9
+          ],
+          [
+            "r08",
+            10
+          ],
+          [
+            "r08",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r07",
+            0
+          ],
+          [
+            "r07",
+            1
+          ],
+          [
+            "r07",
+            2
+          ],
+          [
+            "r07",
+            3
+          ],
+          [
+            "r07",
+            4
+          ],
+          [
+            "r07",
+            5
+          ],
+          [
+            "r08",
+            6
+          ],
+          [
+            "r08",
+            7
+          ],
+          [
+            "r08",
+            8
+          ],
+          [
+            "r08",
+            9
+          ],
+          [
+            "r08",
+            10
+          ],
+          [
+            "r08",
+            11
+          ]
+        ]
+      },
+      "e08": {
+        "left": [
+          [
+            "r08",
+            0
+          ],
+          [
+            "r08",
+            1
+          ],
+          [
+            "r08",
+            2
+          ],
+          [
+            "r08",
+            3
+          ],
+          [
+            "r08",
+            4
+          ],
+          [
+            "r08",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r05",
+            7
+          ],
+          [
+            "r05",
+            9
+          ],
+          [
+            "r05",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r05",
+            7
+          ],
+          [
+            "r05",
+            9
+          ],
+          [
+            "r05",
+            11
+          ],
+          [
+            "r08",
+            0
+          ],
+          [
+            "r08",
+            1
+          ],
+          [
+            "r08",
+            2
+          ],
+          [
+            "r08",
+            3
+          ],
+          [
+            "r08",
+            4
+          ],
+          [
+            "r08",
+            5
+          ]
+        ]
+      },
+      "e09": {
+        "left": [
+          [
+            "r09",
+            0
+          ],
+          [
+            "r09",
+            1
+          ],
+          [
+            "r09",
+            2
+          ],
+          [
+            "r09",
+            3
+          ],
+          [
+            "r09",
+            4
+          ],
+          [
+            "r09",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r10",
+            6
+          ],
+          [
+            "r10",
+            7
+          ],
+          [
+            "r10",
+            8
+          ],
+          [
+            "r10",
+            9
+          ],
+          [
+            "r10",
+            10
+          ],
+          [
+            "r10",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r09",
+            0
+          ],
+          [
+            "r09",
+            1
+          ],
+          [
+            "r09",
+            2
+          ],
+          [
+            "r09",
+            3
+          ],
+          [
+            "r09",
+            4
+          ],
+          [
+            "r09",
+            5
+          ],
+          [
+            "r10",
+            6
+          ],
+          [
+            "r10",
+            7
+          ],
+          [
+            "r10",
+            8
+          ],
+          [
+            "r10",
+            9
+          ],
+          [
+            "r10",
+            10
+          ],
+          [
+            "r10",
+            11
+          ]
+        ]
+      },
+      "e10": {
+        "left": [
+          [
+            "r10",
+            0
+          ],
+          [
+            "r10",
+            1
+          ],
+          [
+            "r10",
+            2
+          ],
+          [
+            "r10",
+            3
+          ],
+          [
+            "r10",
+            4
+          ],
+          [
+            "r10",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r11",
+            6
+          ],
+          [
+            "r11",
+            7
+          ],
+          [
+            "r11",
+            8
+          ],
+          [
+            "r11",
+            9
+          ],
+          [
+            "r11",
+            10
+          ]
+        ],
+        "start": [
+          [
+            "r10",
+            0
+          ],
+          [
+            "r10",
+            1
+          ],
+          [
+            "r10",
+            2
+          ],
+          [
+            "r10",
+            3
+          ],
+          [
+            "r10",
+            4
+          ],
+          [
+            "r10",
+            5
+          ],
+          [
+            "r11",
+            6
+          ],
+          [
+            "r11",
+            7
+          ],
+          [
+            "r11",
+            8
+          ],
+          [
+            "r11",
+            9
+          ],
+          [
+            "r11",
+            10
+          ]
+        ]
+      },
+      "e11": {
+        "left": [
+          [
+            "r11",
+            0
+          ],
+          [
+            "r11",
+            1
+          ],
+          [
+            "r11",
+            2
+          ],
+          [
+            "r11",
+            3
+          ],
+          [
+            "r11",
+            4
+          ],
+          [
+            "r11",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r12",
+            6
+          ],
+          [
+            "r12",
+            7
+          ],
+          [
+            "r12",
+            8
+          ],
+          [
+            "r12",
+            9
+          ],
+          [
+            "r12",
+            10
+          ],
+          [
+            "r12",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r11",
+            0
+          ],
+          [
+            "r11",
+            1
+          ],
+          [
+            "r11",
+            2
+          ],
+          [
+            "r11",
+            3
+          ],
+          [
+            "r11",
+            4
+          ],
+          [
+            "r11",
+            5
+          ],
+          [
+            "r12",
+            6
+          ],
+          [
+            "r12",
+            7
+          ],
+          [
+            "r12",
+            8
+          ],
+          [
+            "r12",
+            9
+          ],
+          [
+            "r12",
+            10
+          ],
+          [
+            "r12",
+            11
+          ]
+        ]
+      },
+      "e12": {
+        "left": [
+          [
+            "r12",
+            0
+          ],
+          [
+            "r12",
+            1
+          ],
+          [
+            "r12",
+            2
+          ],
+          [
+            "r12",
+            3
+          ],
+          [
+            "r12",
+            4
+          ],
+          [
+            "r12",
+            5
+          ]
+        ],
+        "right": [
+          [
+            "r09",
+            6
+          ],
+          [
+            "r09",
+            7
+          ],
+          [
+            "r09",
+            8
+          ],
+          [
+            "r09",
+            9
+          ],
+          [
+            "r09",
+            10
+          ],
+          [
+            "r09",
+            11
+          ]
+        ],
+        "start": [
+          [
+            "r09",
+            6
+          ],
+          [
+            "r09",
+            7
+          ],
+          [
+            "r09",
+            8
+          ],
+          [
+            "r09",
+            9
+          ],
+          [
+            "r09",
+            10
+          ],
+          [
+            "r09",
+            11
+          ],
+          [
+            "r12",
+            0
+          ],
+          [
+            "r12",
+            1
+          ],
+          [
+            "r12",
+            2
+          ],
+          [
+            "r12",
+            3
+          ],
+          [
+            "r12",
+            4
+          ],
+          [
+            "r12",
+            5
+          ]
+        ]
+      }
+    },
+    "policy": "b6fd2425c3d7ae9849925bdc6e2aa862de22f8bd6258c3e1897ba63c5685bd13"
+  },
+  "policy": "b6fd2425c3d7ae9849925bdc6e2aa862de22f8bd6258c3e1897ba63c5685bd13",
+  "rows": {
+    "e01": [
+      {
+        "dispatchMs": 43453,
+        "edits": {
+          "src/sort.js": [
+            [
+              32,
+              [
+                "    return (compare(a, a) === 0) - (compare(b, b) === 0);\n"
+              ],
+              [
+                "    return (compare(b, b) === 0) - (compare(a, a) === 0);\n"
+              ]
+            ]
+          ],
+          "src/variance.js": [
+            [
+              23,
+              [
+                "  if (count > 1) return sum / count;\n"
+              ],
+              [
+                "  if (count > 1) return sum / (count - 1);\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/sort.js",
+          "src/variance.js"
+        ],
+        "input": "29e8356bec71d8d14fd5b3f1b1a6435534893d5661a76325366da4af0aa13b51",
+        "interventions": 0,
+        "missing": [],
+        "output": "dd5a921cc4150375b4e7b003ebb0787cd549f873181ba88f10cd1cef436dc8a0",
+        "prompt": "a94e3141dd3c2c152ee027f4841ee64a280d86e528ff61074a382a0bf9868aca",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 97793,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 84711,
+          "inputTokens": 97331,
+          "outputTokens": 462,
+          "status": "reported",
+          "tokenTotal": 97793
+        },
+        "validationMs": 7547
+      },
+      {
+        "dispatchMs": 46937,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "dd5a921cc4150375b4e7b003ebb0787cd549f873181ba88f10cd1cef436dc8a0",
+        "interventions": 0,
+        "missing": null,
+        "output": "dd5a921cc4150375b4e7b003ebb0787cd549f873181ba88f10cd1cef436dc8a0",
+        "prompt": "05c92441a0acdce00bad8474fc6c5193791f5169762e7e5c33e4134b870b13e1",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 45128,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 28288,
+          "inputTokens": 9625,
+          "outputTokens": 7215,
+          "status": "reported",
+          "tokenTotal": 45128
+        },
+        "validationMs": 188
+      }
+    ],
+    "e02": [
+      {
+        "dispatchMs": 24797,
+        "edits": {
+          "src/greatestIndex.js": [
+            [
+              12,
+              [
+                "        : compare(value, maxValue) >= 0) {\n"
+              ],
+              [
+                "        : compare(value, maxValue) > 0) {\n"
+              ]
+            ]
+          ],
+          "src/mean.js": [
+            [
+              12,
+              [
+                "      if ((value = valueof(value, ++index, values)) && (value = +value) >= value) {\n"
+              ],
+              [
+                "      if ((value = valueof(value, ++index, values)) != null && (value = +value) >= value) {\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/greatestIndex.js",
+          "src/mean.js"
+        ],
+        "input": "d13a16dbc4178b4d14328d4cb191264a19275670794850f678e422a7772251ea",
+        "interventions": 0,
+        "missing": [],
+        "output": "e4e83bd2db30daf1130dda98135638132e0347f3be088dcef13510f688646fa7",
+        "prompt": "07004e4e78af03eeee5e9b33fc726ded7a6a3578a8aa968e3370b0ba25aa3a48",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 31734,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 22528,
+          "inputTokens": 7615,
+          "outputTokens": 1591,
+          "status": "reported",
+          "tokenTotal": 31734
+        },
+        "validationMs": 7500
+      },
+      {
+        "dispatchMs": 40906,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "e4e83bd2db30daf1130dda98135638132e0347f3be088dcef13510f688646fa7",
+        "interventions": 0,
+        "missing": null,
+        "output": "e4e83bd2db30daf1130dda98135638132e0347f3be088dcef13510f688646fa7",
+        "prompt": "d41eda3dc91654f569c7336030e739c88955104aaa3171bcc0ed05ca1fda8a7d",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 97966,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 84606,
+          "inputTokens": 97523,
+          "outputTokens": 443,
+          "status": "reported",
+          "tokenTotal": 97966
+        },
+        "validationMs": 110
+      }
+    ],
+    "e03": [
+      {
+        "dispatchMs": 41297,
+        "edits": {
+          "src/bin.js": [
+            [
+              96,
+              [
+                "            bins[Math.min(m, j + (tz[j] < x))].push(data[i]); // handle off-by-one due to rounding\n"
+              ],
+              [
+                "            bins[Math.min(m, j + (tz[j] <= x))].push(data[i]); // handle off-by-one due to rounding\n"
+              ]
+            ]
+          ],
+          "src/minIndex.js": [
+            [
+              15,
+              [
+                "          && (min >= value || (min === undefined && value >= value))) {\n"
+              ],
+              [
+                "          && (min > value || (min === undefined && value >= value))) {\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/bin.js",
+          "src/minIndex.js"
+        ],
+        "input": "e5056470aab82bee5eab0f26a418dff1efea891ed88f3207b0caa47b9cf7fa38",
+        "interventions": 0,
+        "missing": [],
+        "output": "0a9cbcdd1aa1ff9808866ebfd3698bcbca755c01bbf304713b3af078a40cbedd",
+        "prompt": "fb00d98aeb2f461a763b4306530183d397fca4d0a853736c4bc65798159c8152",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 99544,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 85922,
+          "inputTokens": 99090,
+          "outputTokens": 454,
+          "status": "reported",
+          "tokenTotal": 99544
+        },
+        "validationMs": 7563
+      },
+      {
+        "dispatchMs": 146204,
+        "edits": {},
+        "eligible": false,
+        "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+        "files": [],
+        "input": "0a9cbcdd1aa1ff9808866ebfd3698bcbca755c01bbf304713b3af078a40cbedd",
+        "interventions": 0,
+        "missing": null,
+        "output": "0a9cbcdd1aa1ff9808866ebfd3698bcbca755c01bbf304713b3af078a40cbedd",
+        "prompt": "dc0550c37cf3a8b79e60092404dad0b2c137ab39b6319664699bd261546ec8f6",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 98345,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 49920,
+          "inputTokens": 14102,
+          "outputTokens": 34323,
+          "status": "reported",
+          "tokenTotal": 98345
+        },
+        "validationMs": 109
+      }
+    ],
+    "e04": [
+      {
+        "dispatchMs": 24094,
+        "edits": {
+          "src/rank.js": [
+            [
+              16,
+              [
+                "        if (k === undefined || c >= 0) k = j, r = i;\n"
+              ],
+              [
+                "        if (k === undefined || c > 0) k = j, r = i;\n"
+              ]
+            ]
+          ],
+          "src/ticks.js": [
+            [
+              36,
+              [
+                "    if (inc < 0) for (let i = 0; i < n; ++i) ticks[i] = (i2 - i - 1) / -inc;\n"
+              ],
+              [
+                "    if (inc < 0) for (let i = 0; i < n; ++i) ticks[i] = (i2 - i) / -inc;\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/rank.js",
+          "src/ticks.js"
+        ],
+        "input": "68851b5399925d25f799ff235265201a90c50ea2a7d7a200e14fd57b42a299ca",
+        "interventions": 0,
+        "missing": [],
+        "output": "31053f09e5860e3cd53d6ee1d05e7d0c950d3745df8814e85b2511c3cc99bb23",
+        "prompt": "38e587106d9d1f862bcc7902e1f6bba8f7236d8967868aa71727acec2b2a68c0",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 23975,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 14848,
+          "inputTokens": 7539,
+          "outputTokens": 1588,
+          "status": "reported",
+          "tokenTotal": 23975
+        },
+        "validationMs": 7578
+      },
+      {
+        "dispatchMs": 44563,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "31053f09e5860e3cd53d6ee1d05e7d0c950d3745df8814e85b2511c3cc99bb23",
+        "interventions": 0,
+        "missing": null,
+        "output": "31053f09e5860e3cd53d6ee1d05e7d0c950d3745df8814e85b2511c3cc99bb23",
+        "prompt": "8b2d1f00f33033a2cae9f4a97fd9a7f876f145a3284480d22a12abe04e393e4f",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 129558,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 113733,
+          "inputTokens": 129001,
+          "outputTokens": 557,
+          "status": "reported",
+          "tokenTotal": 129558
+        },
+        "validationMs": 125
+      }
+    ],
+    "e05": [
+      {
+        "dispatchMs": 45656,
+        "edits": {
+          "src/formatGroup.js": [
+            [
+              12,
+              [
+                "      g = grouping[j = Math.min(j + 1, grouping.length - 1)];\n"
+              ],
+              [
+                "      g = grouping[j = (j + 1) % grouping.length];\n"
+              ]
+            ]
+          ],
+          "src/formatPrefixAuto.js": [
+            [
+              6,
+              [
+                "  if (!d) return x.toPrecision(p);\n"
+              ],
+              [
+                "  if (!d) {\n",
+                "    prefixExponent = undefined;\n",
+                "    return x.toPrecision(p);\n",
+                "  }\n"
+              ]
+            ]
+          ],
+          "src/locale.js": [
+            [
+              79,
+              [
+                "        value = isNaN(value) ? nan : formatType(Math.abs(value), precision);\n"
+              ],
+              [
+                "        var valueNaN = isNaN(value);\n",
+                "        value = valueNaN ? nan : formatType(Math.abs(value), precision);\n"
+              ]
+            ],
+            [
+              89,
+              [
+                "        valueSuffix = (type === \"s\" && !isNaN(value) && prefixExponent !== undefined ? prefixes[8 + prefixExponent / 3] : \"\") + valueSuffix + (valueNegative && sign === \"(\" ? \")\" : \"\");\n"
+              ],
+              [
+                "        valueSuffix = (type === \"s\" && !valueNaN && prefixExponent !== undefined ? prefixes[8 + prefixExponent / 3] : \"\") + valueSuffix + (valueNegative && sign === \"(\" ? \")\" : \"\");\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/formatGroup.js",
+          "src/formatPrefixAuto.js",
+          "src/locale.js"
+        ],
+        "input": "9d6bf781122cedb9ed7996e4db199fa093734a48ddc8db3dba0e470a300906cd",
+        "interventions": 0,
+        "missing": [],
+        "output": "4dea9ee9047c2864af84865b598a86f749601d9d65ce883ce7582a10340f472e",
+        "prompt": "34f9816150d39109b716959cb76a5c351959b966d8ebfa62b2e1bd6804b0b81a",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 128793,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 113545,
+          "inputTokens": 128133,
+          "outputTokens": 660,
+          "status": "reported",
+          "tokenTotal": 128793
+        },
+        "validationMs": 7375
+      },
+      {
+        "dispatchMs": 167875,
+        "edits": {},
+        "eligible": false,
+        "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+        "files": [],
+        "input": "4dea9ee9047c2864af84865b598a86f749601d9d65ce883ce7582a10340f472e",
+        "interventions": 0,
+        "missing": null,
+        "output": "4dea9ee9047c2864af84865b598a86f749601d9d65ce883ce7582a10340f472e",
+        "prompt": "75519eda6b2f8a5470c7af4930916bf58f6dc41263e95183e3a42e9609fd2cb0",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 64843,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 18816,
+          "inputTokens": 10386,
+          "outputTokens": 35641,
+          "status": "reported",
+          "tokenTotal": 64843
+        },
+        "validationMs": 93
+      }
+    ],
+    "e06": [
+      {
+        "dispatchMs": 60188,
+        "edits": {
+          "src/formatRounded.js": [
+            [
+              7,
+              [
+                "  return exponent < 0 ? \"0.\" + new Array(1 - exponent).join(\"0\") + coefficient\n"
+              ],
+              [
+                "  return exponent < 0 ? \"0.\" + new Array(-exponent).join(\"0\") + coefficient\n"
+              ]
+            ]
+          ],
+          "src/precisionPrefix.js": [
+            [
+              3,
+              [
+                "  return Math.max(0, Math.max(-8, Math.min(8, Math.trunc(exponent(value) / 3))) * 3 - exponent(Math.abs(step)));\n"
+              ],
+              [
+                "  return Math.max(0, Math.max(-8, Math.min(8, Math.floor(exponent(value) / 3))) * 3 - exponent(Math.abs(step)));\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/formatRounded.js",
+          "src/precisionPrefix.js"
+        ],
+        "input": "6d74eed938d7ca82183ddf383679eb86ff023a6504f7ad96f4436110be97068e",
+        "interventions": 0,
+        "missing": [],
+        "output": "469b8f0bb9b4c4e7679ca102a7fec6809c0198f41d93aa56027a14500308f7be",
+        "prompt": "c3edba83c3f02dc1b9a886cb211b5582f276d99fe7a5b874565851aad3eace76",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 152809,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 122496,
+          "inputTokens": 15088,
+          "outputTokens": 15225,
+          "status": "reported",
+          "tokenTotal": 152809
+        },
+        "validationMs": 7375
+      },
+      {
+        "dispatchMs": 37609,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "469b8f0bb9b4c4e7679ca102a7fec6809c0198f41d93aa56027a14500308f7be",
+        "interventions": 0,
+        "missing": null,
+        "output": "469b8f0bb9b4c4e7679ca102a7fec6809c0198f41d93aa56027a14500308f7be",
+        "prompt": "1bb726575eafc30aade30382855a52b86b8a4e311e889e53f76ed22bf790a9c0",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 102009,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 85537,
+          "inputTokens": 101638,
+          "outputTokens": 371,
+          "status": "reported",
+          "tokenTotal": 102009
+        },
+        "validationMs": 94
+      }
+    ],
+    "e07": [
+      {
+        "dispatchMs": 42734,
+        "edits": {
+          "src/locale.js": [
+            [
+              37,
+              [
+                "    if (type === \"n\") type = \"g\";\n"
+              ],
+              [
+                "    if (type === \"n\") comma = true, type = \"g\";\n"
+              ]
+            ]
+          ],
+          "src/precisionRound.js": [
+            [
+              3,
+              [
+                "  step = Math.abs(step), max = Math.abs(max);\n"
+              ],
+              [
+                "  step = Math.abs(step), max = Math.abs(max) - step;\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/locale.js",
+          "src/precisionRound.js"
+        ],
+        "input": "b26b445a5c2c8282caab87276905781857e0af077c9a81997d75ed78281984a4",
+        "interventions": 0,
+        "missing": [],
+        "output": "607823fb54e2569a0f338943f88cbe1d59e2bbc3e4887a0100f06b5bc3a51564",
+        "prompt": "8348027b3b206fc9128bd3fb437a4a8e880c4f8236b6f04b52a83773f151926c",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 125959,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 111834,
+          "inputTokens": 125489,
+          "outputTokens": 470,
+          "status": "reported",
+          "tokenTotal": 125959
+        },
+        "validationMs": 7391
+      },
+      {
+        "dispatchMs": 126922,
+        "edits": {},
+        "eligible": false,
+        "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+        "files": [],
+        "input": "607823fb54e2569a0f338943f88cbe1d59e2bbc3e4887a0100f06b5bc3a51564",
+        "interventions": 0,
+        "missing": null,
+        "output": "607823fb54e2569a0f338943f88cbe1d59e2bbc3e4887a0100f06b5bc3a51564",
+        "prompt": "2de769452b46d636c5e404a9f0f64f83b265a3a87c7ffe7727b196b3710030f2",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 177210,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 129280,
+          "inputTokens": 16886,
+          "outputTokens": 31044,
+          "status": "reported",
+          "tokenTotal": 177210
+        },
+        "validationMs": 110
+      }
+    ],
+    "e08": [
+      {
+        "dispatchMs": 42563,
+        "edits": {
+          "src/formatSpecifier.js": [
+            [
+              43,
+              [
+                "      + (!this.precision ? \"\" : \".\" + Math.max(0, this.precision | 0))\n"
+              ],
+              [
+                "      + (this.precision === undefined ? \"\" : \".\" + Math.max(0, this.precision | 0))\n"
+              ]
+            ]
+          ],
+          "src/locale.js": [
+            [
+              113,
+              [
+                "      if (comma && zero) value = group(padding + value, padding.length ? width : Infinity), padding = \"\";\n"
+              ],
+              [
+                "      if (comma && zero) value = group(padding + value, padding.length ? width - valueSuffix.length : Infinity), padding = \"\";\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/formatSpecifier.js",
+          "src/locale.js"
+        ],
+        "input": "d76fd6909bc5be60a78eaf0e733d04de9d91f6eaae4b069d1c96afa6b35f1003",
+        "interventions": 0,
+        "missing": [],
+        "output": "4f269501a1bf93b13ed96e510f14d96f1776dc2ac722369b67a1076d9e2c5df8",
+        "prompt": "f75c849a23bdec4506af5e66125cc346bb6fd53d4ddcc88992838efe15c25aaa",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 53028,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 34048,
+          "inputTokens": 10577,
+          "outputTokens": 8403,
+          "status": "reported",
+          "tokenTotal": 53028
+        },
+        "validationMs": 7500
+      },
+      {
+        "dispatchMs": 33156,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "4f269501a1bf93b13ed96e510f14d96f1776dc2ac722369b67a1076d9e2c5df8",
+        "interventions": 0,
+        "missing": null,
+        "output": "4f269501a1bf93b13ed96e510f14d96f1776dc2ac722369b67a1076d9e2c5df8",
+        "prompt": "5312f43eb1f1dee2d7682b4cada916c236e857af65909e992ffec380d62d5d4b",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 77888,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 61315,
+          "inputTokens": 77556,
+          "outputTokens": 332,
+          "status": "reported",
+          "tokenTotal": 77888
+        },
+        "validationMs": 110
+      }
+    ],
+    "e09": [
+      {
+        "dispatchMs": 38547,
+        "edits": {
+          "src/color.js": [
+            [
+              303,
+              [
+                "  else if (s <= 0) h = 0;\n"
+              ],
+              [
+                "  else if (s <= 0) h = NaN;\n"
+              ]
+            ]
+          ],
+          "src/lab.js": [
+            [
+              15,
+              [
+                "  if (o instanceof Lab) return new Lab(o.l, o.a, o.b, o.opacity || 1);\n"
+              ],
+              [
+                "  if (o instanceof Lab) return new Lab(o.l, o.a, o.b, o.opacity);\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/color.js",
+          "src/lab.js"
+        ],
+        "input": "97016aea9efd30b516c68d33e08c55e7d7845aade929e2b2e325c17643dbc1e6",
+        "interventions": 0,
+        "missing": [],
+        "output": "48ad1fb5d3a685023669a0171a5375c40e6c0c071cd6629150bcc4e3967a883f",
+        "prompt": "1833125775ca1732828e9d9038e42d58e5d9d47f796ba60860d0df1ca888af60",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 136575,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 119880,
+          "inputTokens": 136082,
+          "outputTokens": 493,
+          "status": "reported",
+          "tokenTotal": 136575
+        },
+        "validationMs": 7500
+      },
+      {
+        "dispatchMs": 125047,
+        "edits": {},
+        "eligible": false,
+        "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+        "files": [],
+        "input": "48ad1fb5d3a685023669a0171a5375c40e6c0c071cd6629150bcc4e3967a883f",
+        "interventions": 0,
+        "missing": null,
+        "output": "48ad1fb5d3a685023669a0171a5375c40e6c0c071cd6629150bcc4e3967a883f",
+        "prompt": "c5169190fa0306e3bff47804484c843cc1746af93a437de1ff971bb9ab168704",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 172686,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 112128,
+          "inputTokens": 37666,
+          "outputTokens": 22892,
+          "status": "reported",
+          "tokenTotal": 172686
+        },
+        "validationMs": 63
+      }
+    ],
+    "e10": [
+      {
+        "dispatchMs": 72343,
+        "edits": {
+          "src/cubehelix.js": [
+            [
+              24,
+              [
+                "  return new Cubehelix(h, s, l, o.opacity);\n"
+              ],
+              [
+                "  return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);\n"
+              ]
+            ]
+          ],
+          "src/lab.js": [
+            [
+              86,
+              [
+                "  if (o.a === 0 && o.b === 0) return new Hcl(NaN, 0, o.l, o.opacity);\n"
+              ],
+              [
+                "  if (o.a === 0 && o.b === 0) return new Hcl(NaN, o.l > 0 && o.l < 100 ? 0 : NaN, o.l, o.opacity);\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/cubehelix.js",
+          "src/lab.js"
+        ],
+        "input": "ce3f75901e2ff428daa07ab84fe3bb1429b2a47783e2c6a8f62e7fd902ec88ed",
+        "interventions": 0,
+        "missing": [],
+        "output": "9d584fb0ed166f04acca7de9929b62c7717927ba1cca2ed0fc857f507015ed36",
+        "prompt": "3240a71c152a82997d4599e34a5001d62c941186f3152a3eb11d934e28a04f9e",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 214070,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 166656,
+          "inputTokens": 27011,
+          "outputTokens": 20403,
+          "status": "reported",
+          "tokenTotal": 214070
+        },
+        "validationMs": 7484
+      },
+      {
+        "dispatchMs": 25594,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "9d584fb0ed166f04acca7de9929b62c7717927ba1cca2ed0fc857f507015ed36",
+        "interventions": 0,
+        "missing": null,
+        "output": "9d584fb0ed166f04acca7de9929b62c7717927ba1cca2ed0fc857f507015ed36",
+        "prompt": "f806e47bf644e341c783f5f93c67c7fcb8538fd0865ad21dc825e5a817f6c953",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 72794,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 59000,
+          "inputTokens": 72502,
+          "outputTokens": 292,
+          "status": "reported",
+          "tokenTotal": 72794
+        },
+        "validationMs": 78
+      }
+    ],
+    "e11": [
+      {
+        "dispatchMs": 35985,
+        "edits": {
+          "src/color.js": [
+            [
+              354,
+              [
+                "    var h = this.h % 360,\n",
+                "        s = isNaN(h) || isNaN(this.s) ? 0 : this.s,\n"
+              ],
+              [
+                "    var h = this.h % 360;\n",
+                "    if (h < 0) h += 360;\n",
+                "    var s = isNaN(h) || isNaN(this.s) ? 0 : this.s,\n"
+              ]
+            ]
+          ],
+          "src/cubehelix.js": [
+            [
+              44,
+              [
+                "    k = k == null ? darker : darker * k;\n"
+              ],
+              [
+                "    k = k == null ? darker : Math.pow(darker, k);\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/color.js",
+          "src/cubehelix.js"
+        ],
+        "input": "eab6c3f974929e563157b79ffd411ea00ac5685574f3713e6a4e1ce5f826c300",
+        "interventions": 0,
+        "missing": [],
+        "output": "c1dd0e8a73c5ab046938ec475f4a9d8dd661c8cda6cb08603d8dbd889697a112",
+        "prompt": "d776a2859af2df3ae29f5e6a671dc0c5899375625fcb51acbf870886432bd7c1",
+        "provider": "codex",
+        "state": "completed",
+        "tokens": 124104,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 109921,
+          "inputTokens": 123572,
+          "outputTokens": 532,
+          "status": "reported",
+          "tokenTotal": 124104
+        },
+        "validationMs": 7391
+      },
+      {
+        "dispatchMs": 180515,
+        "edits": {},
+        "eligible": false,
+        "error": "CLAUDE_CODE_BUDGET_EXCEEDED",
+        "files": [],
+        "input": "c1dd0e8a73c5ab046938ec475f4a9d8dd661c8cda6cb08603d8dbd889697a112",
+        "interventions": 0,
+        "missing": null,
+        "output": "c1dd0e8a73c5ab046938ec475f4a9d8dd661c8cda6cb08603d8dbd889697a112",
+        "prompt": "b5a7b230b563c2200e8b07ad5f16a69f78bc6b814be46b3ca03f2e5f308e2c6f",
+        "provider": "claude_code",
+        "state": "failed",
+        "tokens": 185776,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 132224,
+          "inputTokens": 30445,
+          "outputTokens": 23107,
+          "status": "reported",
+          "tokenTotal": 185776
+        },
+        "validationMs": 63
+      }
+    ],
+    "e12": [
+      {
+        "dispatchMs": 20328,
+        "edits": {
+          "src/cubehelix.js": [
+            [
+              24,
+              [
+                "  return new Cubehelix(h < 0 ? h + 360 : h, s, l, 1);\n"
+              ],
+              [
+                "  return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);\n"
+              ]
+            ]
+          ],
+          "src/lab.js": [
+            [
+              46,
+              [
+                "    return new Lab(this.l + K * (k || 1), this.a, this.b, this.opacity);\n"
+              ],
+              [
+                "    return new Lab(this.l + K * (k == null ? 1 : k), this.a, this.b, this.opacity);\n"
+              ]
+            ],
+            [
+              114,
+              [
+                "    return new Hcl(this.h, this.c, this.l + K * (k || 1), this.opacity);\n"
+              ],
+              [
+                "    return new Hcl(this.h, this.c, this.l + K * (k == null ? 1 : k), this.opacity);\n"
+              ]
+            ]
+          ]
+        },
+        "eligible": true,
+        "error": null,
+        "files": [
+          "src/cubehelix.js",
+          "src/lab.js"
+        ],
+        "input": "65b749f2c7f56120334b2a1a70587e1af85b8d132ddd1cfd04e48f8c84f7d3c4",
+        "interventions": 0,
+        "missing": [],
+        "output": "7de57d2b33ddc8c26215aa48a769dcfe20d813d7607da890b781c1a2ba6c1f5b",
+        "prompt": "5e0be8074c46bc4c729457441a78606e1e918a33b6948164bb5b66469fd5be32",
+        "provider": "claude_code",
+        "state": "completed",
+        "tokens": 60383,
+        "usage": {
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 41472,
+          "inputTokens": 16107,
+          "outputTokens": 2804,
+          "status": "reported",
+          "tokenTotal": 60383
+        },
+        "validationMs": 7453
+      },
+      {
+        "dispatchMs": 25875,
+        "edits": {},
+        "eligible": false,
+        "error": "TASK_RUN_NO_CHANGES",
+        "files": [],
+        "input": "7de57d2b33ddc8c26215aa48a769dcfe20d813d7607da890b781c1a2ba6c1f5b",
+        "interventions": 0,
+        "missing": null,
+        "output": "7de57d2b33ddc8c26215aa48a769dcfe20d813d7607da890b781c1a2ba6c1f5b",
+        "prompt": "aa3f72b6eacf5ca1ce9bb5bbb1b4dbc06495ee9e8e443545185c05ec1d121fae",
+        "provider": "codex",
+        "state": "failed",
+        "tokens": 77390,
+        "usage": {
+          "cacheCreationInputTokens": null,
+          "cacheReadInputTokens": 61051,
+          "inputTokens": 77086,
+          "outputTokens": 304,
+          "status": "reported",
+          "tokenTotal": 77390
+        },
+        "validationMs": 109
+      }
+    ]
+  },
+  "source": "native",
+  "supplement": {
+    "e02": [
+      [
+        "2",
+        "1"
+      ],
+      [
+        "1",
+        "0"
+      ],
+      [
+        "1",
+        "0"
+      ]
+    ],
+    "e07": [
+      {
+        "precision": []
+      }
+    ],
+    "e10": [
+      {
+        "channels": [],
+        "hex": []
+      }
+    ]
+  },
+  "totals": {
+    "gated": {
+      "calls": 12,
+      "dispatchMs": 491985,
+      "interventions": 0,
+      "passed": 12,
+      "tasks": 12,
+      "tokens": 1248767,
+      "unreported": 0,
+      "validationMs": 89657
+    },
+    "relay": {
+      "calls": 24,
+      "dispatchMs": 1493188,
+      "interventions": 0,
+      "passed": 12,
+      "tasks": 12,
+      "tokens": 2550360,
+      "unreported": 0,
+      "validationMs": 90909
+    },
+    "single": {
+      "calls": 12,
+      "dispatchMs": 491985,
+      "interventions": 0,
+      "passed": 12,
+      "tasks": 12,
+      "tokens": 1248767,
+      "unreported": 0,
+      "validationMs": 89657
+    }
+  }
+}

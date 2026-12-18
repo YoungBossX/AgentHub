@@ -50,6 +50,12 @@ jobs:
       - name: Verify decision records and interactive timelines
         run: node scripts/check-agent-decisions.mjs
 
+      - name: Replay repository repairs and verify the comparison page offline
+        run: |
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_engineering --replay)
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.engineering_page)
+          node scripts/check-engineering.mjs
+
       - name: Verify the interactive code search example
         run: node examples/code-search/check.mjs
 

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentHub · Codex 与 Claude Code 的本地协作工作台</title>
-<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。查看模型怎样拆分任务、工作台怎样按依赖调度，以及 Claude Code 如何根据失败反馈修复代码。">
+<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。切换 12 道跨模块双故障题，查看真实补丁，比较单助手和跨模型接力的通过题数、耗时及用量。">
 <link rel="canonical" href="https://youngbossx.github.io/AgentHub/">
 <link rel="icon" href="docs/images/showcase/brand-icon.png">
-<meta property="og:title" content="AgentHub · 分头写代码，一起验收">
+<meta property="og:title" content="AgentHub · 从故障到补丁，每一步可验证">
 <meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。查看真实任务规划、执行时间线和三轮代码修复。">
 <meta property="og:image" content="https://youngbossx.github.io/AgentHub/assets/showcase/desk.png">
 <meta property="og:url" content="https://youngbossx.github.io/AgentHub/">
@@ -177,7 +177,7 @@ dialog button{font-size:21px;min-width:40px}
  .steps span{font-size:14px}
  .intro p{max-width:620px}
 }
-@media(max-width:760px){
+@media(max-width:950px){
  header .line{height:60px}
  #menu{display:block}
  nav{display:none;position:absolute;inset:60px 0 auto;background:#0b1327;border-bottom:1px solid #324165;padding:8px 5% 18px}
@@ -216,14 +216,6 @@ dialog button{font-size:21px;min-width:40px}
  footer .line{align-items:start;flex-direction:column}
  .refs{gap:10px 18px}
 }
-.highlights{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ffffff26;padding:28px 0 36px}
-.highlights a{display:grid;align-content:start;gap:5px;color:#c1cbe8;font-size:14px;padding:0 12px}
-.highlights a+a{border-left:1px solid #ffffff26}
-.highlights b{font:700 clamp(28px,3vw,40px)/1.25 "Segoe UI",system-ui,sans-serif;color:white;letter-spacing:-1px}
-.highlights em{font-style:normal}
-.highlights em:before{content:" · "}
-.highlights b span{color:#abc0ff;font-size:.75em}
-.highlights a:hover b{color:#86eddb}
 .rounds{margin:0 0 38px;background:radial-gradient(ellipse at top right,#273e88,transparent 68%),#101c3e;color:white;border-radius:18px;padding:clamp(22px,3vw,40px)}
 .rounds .switch button{color:#c4d1f7}
 .rounds .switch button[aria-pressed=true]{background:#edf2ff;color:#172858}
@@ -234,11 +226,6 @@ dialog button{font-size:21px;min-width:40px}
 .rounds a{font-weight:600;color:#afccff;font-size:15px}
 .rounds a:hover{text-decoration:underline}
 @media(max-width:760px){
- .highlights em{display:block}
- .highlights em:before{content:none}
- .highlights{padding:19px 0 25px}
- .highlights a{padding:0 5px;font-size:12px;line-height:1.55;text-wrap:balance}
- .highlights b{font-size:clamp(17px,4.9vw,26px);letter-spacing:-.5px}
  .round{grid-template-columns:1fr;gap:14px;margin:16px 0;padding-top:15px}
  .round h3{font-size:18px}
  .round p{font-size:14px}
@@ -415,6 +402,81 @@ dialog button{font-size:21px;min-width:40px}
  .route-lanes .proof-rule,.plan-trace pre,.proof-top code{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.lab{display:grid;grid-template-columns:42fr 58fr;align-items:center;gap:5%;padding:52px 0 40px;text-align:left}
+.hero .trace{opacity:.28}
+.lab .tag{margin:0}
+.lab h1 span{display:block}
+.lab h1{font-size:clamp(36px,4.35vw,65px);letter-spacing:-.045em;margin:20px 0}
+.lab .actions{justify-content:start}
+.lab .intro{padding:0}
+.lab .intro p{max-width:26em;margin:0}
+.lab .intro .lab-note{font-size:14px;color:#b8cdfb;margin-top:24px}
+#trial{background:#0d162bed;color:#eef4ff;border:1px solid #647fc580;box-shadow:0 18px 56px #020b2380;border-radius:19px;min-width:0;padding:22px 26px;scroll-margin-top:12px}
+.lab-bar,.lab-score,.lab-foot,#turns{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lab-bar label,.lab-foot{font-size:13px;color:#b6c8ed}
+#issue{font-family:inherit;font-size:14px;font-weight:600;color:#e8eeff;border:1px solid #465884;border-radius:7px;background:#172545;padding:8px;max-width:78%;cursor:pointer}
+#symptom{margin:16px 0;color:#e0e9ff;min-height:3.5em;text-wrap:pretty}
+#turns{border-bottom:1px solid #ffffff24;justify-content:start;gap:24px}
+#turns button{border-bottom:2px solid transparent;color:#a8b9df;font-size:14px;padding:6px 0;font-weight:600}
+#turns [aria-pressed=true]{color:#83efd6;border-color:currentColor}
+.lab-score{margin:17px 0 12px;font-size:14px;color:#c7d6fe}
+.lab-score strong{color:white;font-size:16px}
+#edits{background:#080f20;padding:12px 14px;border-radius:10px;min-height:210px;max-height:310px;overflow:auto;scrollbar-color:#384970 #080f20;line-height:1.6;font-size:14px;color:#c9d6f5}
+#edits b{display:block;color:#c0cef8;font:600 13px/1.65 var(--mono);margin-bottom:4px}
+#edits b:not(:first-child){margin-top:12px}
+#edits code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 var(--mono);padding:1px 5px}
+#edits .del{color:#ffaeb6;background:#fc60731a}
+#edits .add{color:#8beda9;background:#10c8851a}
+#edits p{margin:5px 0 10px}
+.lab-foot{margin-top:14px;flex-wrap:wrap}
+.lab-foot a{color:#acc3ff}
+.lab-foot a:hover{text-decoration:underline}
+#strategies{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right}
+#strategies th,#strategies td{padding:17px 15px;border-bottom:1px solid var(--line)}
+#strategies thead,.archive summary{color:var(--sub);font-size:14px}
+#strategies tbody td{font-size:clamp(17px,1.65vw,24px);font-weight:600}
+#strategies th:first-child{text-align:left}
+#strategies tbody tr:last-child{background:var(--wash);color:var(--accent)}
+#strategies small{display:block;font-weight:400;font-size:13px}
+#finding{font-weight:600;margin:24px 0 8px}
+#comparison .fine{color:var(--sub)}
+.archive{padding:0 0 28px}
+.archive summary{color:#dbe5ff;text-align:center;cursor:pointer}
+.archive[open] summary{margin-bottom:20px}
+.incident{border-block:1px solid var(--line);margin-top:32px;padding:16px 0;color:var(--sub)}
+.incident summary{font-weight:600;color:var(--ink);cursor:pointer}
+.incident p{margin:12px 0}
+.incident pre{padding:12px 18px;background:var(--faint);border-radius:8px;font:15px/1.65 var(--mono);overflow:auto}
+@media(max-width:1050px){
+ .lab{grid-template-columns:1fr;gap:28px;padding:38px 0 28px;max-width:720px;margin:auto}
+ .lab .intro{text-align:center}
+ .lab .intro p,.lab .tag{margin:auto}
+ .lab .actions{justify-content:center}
+ .lab .intro .lab-note{margin-top:12px}
+ .lab h1{font-size:clamp(33px,6vw,50px)}
+ .lab h1 span{display:inline}
+}
+@media(max-width:760px){
+ .lab h1 span{display:block}
+ .lab .btn{font-size:13px;padding:9px 11px}
+ .lab .intro .lab-note{font-size:12px}
+ .lab h1{margin:12px 0}
+ .lab .actions{margin-top:17px}
+ #trial{padding:15px}
+ #symptom{font-size:14px;min-height:0;margin:12px 0}
+ #turns{gap:0;justify-content:space-between}
+ #turns button,.lab-score,#issue{font-size:13px}
+ #edits{padding:10px;min-height:155px;max-height:370px}
+ #edits code,.lab-foot{font-size:12px}
+ #issue{max-width:73%}
+ #strategies thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #strategies tbody{display:grid;gap:14px}
+ #strategies tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;border-radius:12px;border:1px solid var(--line);padding:16px}
+ #strategies th,#strategies td{border:0;padding:0}
+ #strategies th{grid-column:1/-1}
+ #strategies small{display:inline;margin-left:10px}
+ #strategies td:before{content:attr(data-label);font-size:13px;color:var(--sub);display:block;font-weight:400}
+}
 </style>
 </head>
 <body id="top">
@@ -422,7 +484,7 @@ dialog button{font-size:21px;min-width:40px}
   <div class="wrap line">
     <a class="brand" href="#top"><img src="docs/images/showcase/brand-icon.png" width="36" height="36" alt="">AgentHub</a>
     <nav id="nav" aria-label="主导航">
-      <a href="#decisions">决策实录</a><a href="#search">编程案例</a><a href="#architecture">技术架构</a><a href="#engineering">调度实验</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
+      <a href="#comparison">仓库实测</a><a href="#decisions">决策实录</a><a href="#search">编程案例</a><a href="#architecture">技术架构</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
     </nav>
     <div class="right">
       <a href="https://github.com/YoungBossX/AgentHub" aria-label="打开 GitHub 仓库"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.13c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.69.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1.01 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.49-.29-5.11-1.25-5.11-5.55 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.42.1-2.98 0 0 .95-.3 3.06 1.15a10.77 10.77 0 0 1 5.56 0c2.12-1.45 3.06-1.15 3.06-1.15.61 1.56.22 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.04.76 2.08v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub ↗</span></a>
@@ -444,12 +506,34 @@ dialog button{font-size:21px;min-width:40px}
     </defs><use href="#wire"/><use href="#wire" transform="translate(1440 0) scale(-1 1)"/>
   </svg>
   <div class="wrap">
-    <div class="intro">
-      <div class="tag"><i></i>本地多 Agent 编程工作台</div>
-      <h1>分头写代码，<span>一起验收。</span></h1>
-      <p>让 Codex 和 Claude Code 在独立工作树中开发。<br>失败的分支单独重试，合并前一起检查。</p>
-      <div class="actions"><a class="btn primary" href="#decisions">看决策实录 <span>↓</span></a><a class="btn" href="#search">体验代码修复 <span>→</span></a></div>
+    <div class="lab">
+      <div class="intro">
+        <div class="tag"><i></i>本地多 Agent 编程工作台</div>
+        <h1>从故障到补丁，<span>每一步可验证。</span></h1>
+        <p>让 Codex 和 Claude Code 接力修复开源代码。逐行看补丁，逐题比较验收结果、耗时和用量。</p>
+        <div class="actions"><a class="btn primary" href="#comparison">单 Agent 与双 Agent <span>↓</span></a><a class="btn" href="#parallel">看工作台 <span>→</span></a></div>
+        <p class="lab-note">3 个开源仓库 · 12 道注入故障题 · 真实 CLI 执行</p>
+      </div>
+      <article id="trial" aria-label="逐题查看真实仓库修复">
+        <div class="lab-bar">
+          <label for="issue">仓库实测</label>
+          <select id="issue" aria-label="选择仓库任务"></select>
+        </div>
+        <p id="symptom"></p>
+        <div id="turns" role="group" aria-label="查看同一任务的不同阶段">
+          <button aria-pressed="false">故障复现</button>
+          <button aria-pressed="true">首轮修复</button>
+          <button aria-pressed="false">跨模型复核</button>
+        </div>
+        <div aria-live="polite">
+          <div class="lab-score"><strong></strong><span></span></div>
+          <div id="edits" tabindex="0" role="region" aria-label="代码改动与验收依据"></div>
+          <div class="lab-foot"><span></span><a href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-engineering-showcase/paired.json">原始数据 ↗</a></div>
+        </div>
+      </article>
     </div>
+    <details class="archive">
+      <summary>另一次并行任务 · 工作台、双助手分工与合并验证</summary>
     <figure id="parallel" class="stage" data-gallery>
       <div class="tools">
         <div class="switch" role="group" aria-label="切换工作台视图">
@@ -458,7 +542,7 @@ dialog button{font-size:21px;min-width:40px}
         <button class="expand" aria-label="放大当前工作台截图">放大 ↗</button>
       </div>
       <button class="shot" aria-label="查看工作台大图">
-        <img src="assets/showcase/desk.png" alt="进度条与键盘焦点任务，中央可见两个助手的执行记录，右侧为样式补丁" fetchpriority="high">
+        <img src="assets/showcase/desk.png" alt="进度条与键盘焦点任务，中央可见两个助手的执行记录，右侧为样式补丁" loading="lazy">
         <img src="assets/showcase/assistants.png" alt="Alpha 通过 Codex、Bravo 通过 Claude Code 各自隔离写入" hidden>
         <img src="assets/showcase/integrated.png" alt="两个分支均完成，集成结果通过检查、构建和测试" hidden>
       </button>
@@ -468,14 +552,34 @@ dialog button{font-size:21px;min-width:40px}
         <span hidden>两条分支合并后通过联合检查。隔离并行仅对符合条件的内置 Demo 开放。</span>
       </figcaption>
     </figure>
-    <div class="highlights" aria-label="实测亮点">
-      <a href="#evidence"><b>38<span>/38</span></b><span>前后端联调案例<em>首轮检查通过</em></span></a>
-      <a href="#engineering"><b>−16.88%</b><span>六题总耗时<em>对比双助手串行</em></span></a>
-      <a href="#repair"><b>135<span>/135</span></b><span>两道修复题<em>第三轮检查通过</em></span></a>
-    </div>
+    </details>
   </div>
 </section>
-<section class="content" id="decisions" aria-labelledby="decision-title">
+<section class="content" id="comparison" aria-labelledby="comparison-title">
+  <div class="wrap">
+    <div class="overline">仓库级对照实验 · 12 道配对任务</div>
+    <h2 id="comparison-title">每份补丁都值得再交给一个助手吗？</h2>
+    <p class="lead">在 d3-array、d3-format 和 d3-color 的固定快照中，每题向两个文件注入故障。两种 CLI 轮流首发，接手者只看题面和候选源码。每个版本独立检查 64 项行为。</p>
+    <table id="strategies">
+      <thead><tr><th scope="col">交付方式</th><th scope="col">通过题数</th><th scope="col">调用次数</th><th scope="col">派发合计</th><th scope="col">Token 合计</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="finding"></p>
+    <p class="fine"><span id="breakdown"></span> 通过题数按最终保留的补丁统计。接力没有新补丁时沿用首轮结果。按需接力只在首轮行为检查失败时计入第二次调用，属于离线回放。每题各跑一条链，派发时间包含工作台处理与模型运行，不含独立验收，按次累加。</p>
+    <div class="refs"><a class="link" href="#trial">回到逐题补丁 ↑</a><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-engineering-showcase/results.md">实验报告与复现步骤 ↗</a><a class="link" href="#engineering">并行调度实验 ↓</a></div>
+    <details class="incident" id="diff-history">
+      <summary>AgentHub 历史缺陷 · 为什么代码审查时少了两行？</summary>
+      <p>下面是同一份 Git 补丁。旧版并排视图只显示 keep，新增和删除的两行都消失了。展开补丁后才发现，原文中的两个符号加上 Git 的增删标记，刚好和文件头一样。</p>
+      <pre><code>@@ -19,2 +20,2 @@
+ keep
+---old code
++++new code</code></pre>
+      <p>修复版按区块头记录的行数解析，恢复了旧文件第 20 行的 <code>--old code</code> 和新文件第 21 行的 <code>++new code</code>。相邻文件从自己的坐标开始计数。</p>
+      <p class="fine">本地离线重放两个历史提交的实际解析函数，独立于上方模型实验。<a class="link" href="https://github.com/YoungBossX/AgentHub/commit/bf1456069d3f32f602cbd3353122adbaa17556d0">历史修复 ↗</a>　<a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/scripts/replay-diff-history.mjs">复现脚本 ↗</a></p>
+    </details>
+  </div>
+</section>
+<section class="content soft" id="decisions" aria-labelledby="decision-title">
   <div class="wrap">
     <div class="overline">决策实录 · 真实 CLI 执行</div>
     <h2 id="decision-title">Agent 为什么这样改？</h2>
@@ -556,7 +660,7 @@ dialog button{font-size:21px;min-width:40px}
     <a class="link decision-audit" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-decision-showcase/evidence.md">查看三组实测的来源与核对方法 ↗</a>
   </div>
 </section>
-<section class="content soft" id="search">
+<section class="content" id="search">
   <div class="wrap">
     <div class="overline">编程实战 · 修复编辑器的跨文件搜索</div>
     <h2>为什么代码搜索会跳回上一次的结果？</h2>
@@ -1022,6 +1126,94 @@ copy.onclick=async()=>{
     copy.textContent='已选中，请复制'
   }
   setTimeout(()=>copy.textContent='复制命令',2400)
+}
+</script>
+<script type="application/json" id="trial-data">{"cases":{"e01":{"repo":"array","title":"排序与波动","symptom":"自定义比较器排序时缺测项跑到前面，样本方差偏低。保留一次性迭代器语义。","rows":[{"provider":"codex","edits":{"src/sort.js":[[32,["    return (compare(a, a) === 0) - (compare(b, b) === 0);\n"],["    return (compare(b, b) === 0) - (compare(a, a) === 0);\n"]]],"src/variance.js":[[23,["  if (count > 1) return sum / count;\n"],["  if (count > 1) return sum / (count - 1);\n"]]]},"passed":64,"error":null,"tokens":97793,"dispatchMs":43453},{"provider":"claude_code","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":45128,"dispatchMs":46937}],"start":53,"onlyA":58,"onlyB":59},"e02":{"repo":"array","title":"均值与最大值","symptom":"按字段求均值时零读数丢失，自定义顺序定位最大记录时并列项没有选最早出现的一项。","rows":[{"provider":"claude_code","edits":{"src/greatestIndex.js":[[12,["        : compare(value, maxValue) >= 0) {\n"],["        : compare(value, maxValue) > 0) {\n"]]],"src/mean.js":[[12,["      if ((value = valueof(value, ++index, values)) && (value = +value) >= value) {\n"],["      if ((value = valueof(value, ++index, values)) != null && (value = +value) >= value) {\n"]]]},"passed":64,"error":null,"tokens":31734,"dispatchMs":24797,"example":"均值恢复为 1，并列最大值返回索引 0。"},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":97966,"dispatchMs":40906}],"start":55,"onlyA":61,"onlyB":58,"example":"按字段对 [0, 2] 求均值却得到 2。查找 [3, 3] 的首个最大值，返回了第二个元素的索引 1。"},"e03":{"repo":"array","title":"极值与分桶","symptom":"取最小值索引时并列项偏后，按自动阈值分桶时小数边界上的记录有时被分到左侧。","rows":[{"provider":"codex","edits":{"src/bin.js":[[96,["            bins[Math.min(m, j + (tz[j] \u003c x))].push(data[i]); // handle off-by-one due to rounding\n"],["            bins[Math.min(m, j + (tz[j] \u003c= x))].push(data[i]); // handle off-by-one due to rounding\n"]]],"src/minIndex.js":[[15,["          && (min >= value || (min === undefined && value >= value))) {\n"],["          && (min > value || (min === undefined && value >= value))) {\n"]]]},"passed":64,"error":null,"tokens":99544,"dispatchMs":41297},{"provider":"claude_code","edits":{},"passed":null,"error":"CLAUDE_CODE_BUDGET_EXCEEDED","tokens":98345,"dispatchMs":146204}],"start":53,"onlyA":59,"onlyB":58},"e04":{"repo":"array","title":"刻度与排名","symptom":"小数区间反向生成的刻度与正向不对称，重复成绩的名次也没有共享同一最早位置。","rows":[{"provider":"claude_code","edits":{"src/rank.js":[[16,["        if (k === undefined || c >= 0) k = j, r = i;\n"],["        if (k === undefined || c > 0) k = j, r = i;\n"]]],"src/ticks.js":[[36,["    if (inc \u003c 0) for (let i = 0; i \u003c n; ++i) ticks[i] = (i2 - i - 1) / -inc;\n"],["    if (inc \u003c 0) for (let i = 0; i \u003c n; ++i) ticks[i] = (i2 - i) / -inc;\n"]]]},"passed":64,"error":null,"tokens":23975,"dispatchMs":24094},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":129558,"dispatchMs":44563}],"start":52,"onlyA":58,"onlyB":58},"e05":{"repo":"format","title":"分组与单位","symptom":"非均匀数字分组没有循环。连续复用同一个自动单位格式器时，上次的单位还会污染后续输出。","rows":[{"provider":"codex","edits":{"src/formatGroup.js":[[12,["      g = grouping[j = Math.min(j + 1, grouping.length - 1)];\n"],["      g = grouping[j = (j + 1) % grouping.length];\n"]]],"src/formatPrefixAuto.js":[[6,["  if (!d) return x.toPrecision(p);\n"],["  if (!d) {\n","    prefixExponent = undefined;\n","    return x.toPrecision(p);\n","  }\n"]]],"src/locale.js":[[79,["        value = isNaN(value) ? nan : formatType(Math.abs(value), precision);\n"],["        var valueNaN = isNaN(value);\n","        value = valueNaN ? nan : formatType(Math.abs(value), precision);\n"]],[89,["        valueSuffix = (type === \"s\" && !isNaN(value) && prefixExponent !== undefined ? prefixes[8 + prefixExponent / 3] : \"\") + valueSuffix + (valueNegative && sign === \"(\" ? \")\" : \"\");\n"],["        valueSuffix = (type === \"s\" && !valueNaN && prefixExponent !== undefined ? prefixes[8 + prefixExponent / 3] : \"\") + valueSuffix + (valueNegative && sign === \"(\" ? \")\" : \"\");\n"]]]},"passed":64,"error":null,"tokens":128793,"dispatchMs":45656},{"provider":"claude_code","edits":{},"passed":null,"error":"CLAUDE_CODE_BUDGET_EXCEEDED","tokens":64843,"dispatchMs":167875}],"start":52,"onlyA":58,"onlyB":58},"e06":{"repo":"format","title":"读数与小数点","symptom":"很小读数使用固定单位前缀时建议精度异常，按有效位显示的小数或百分数有时小数点错位。","rows":[{"provider":"claude_code","edits":{"src/formatRounded.js":[[7,["  return exponent \u003c 0 ? \"0.\" + new Array(1 - exponent).join(\"0\") + coefficient\n"],["  return exponent \u003c 0 ? \"0.\" + new Array(-exponent).join(\"0\") + coefficient\n"]]],"src/precisionPrefix.js":[[3,["  return Math.max(0, Math.max(-8, Math.min(8, Math.trunc(exponent(value) / 3))) * 3 - exponent(Math.abs(step)));\n"],["  return Math.max(0, Math.max(-8, Math.min(8, Math.floor(exponent(value) / 3))) * 3 - exponent(Math.abs(step)));\n"]]]},"passed":64,"error":null,"tokens":152809,"dispatchMs":60188},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":102009,"dispatchMs":37609}],"start":52,"onlyA":58,"onlyB":58},"e07":{"repo":"format","title":"精度与本地化","symptom":"接近十的幂时有效位建议偏大，通用数字别名在本地化输出时没有按约定分组。","rows":[{"provider":"codex","edits":{"src/locale.js":[[37,["    if (type === \"n\") type = \"g\";\n"],["    if (type === \"n\") comma = true, type = \"g\";\n"]]],"src/precisionRound.js":[[3,["  step = Math.abs(step), max = Math.abs(max);\n"],["  step = Math.abs(step), max = Math.abs(max) - step;\n"]]]},"passed":64,"error":null,"tokens":125959,"dispatchMs":42734},{"provider":"claude_code","edits":{},"passed":null,"error":"CLAUDE_CODE_BUDGET_EXCEEDED","tokens":177210,"dispatchMs":126922}],"start":52,"onlyA":58,"onlyB":58},"e08":{"repo":"format","title":"模板与宽度","symptom":"格式模板重新序列化丢失了显式零精度，含后缀的补零输出可能超过指定宽度。","rows":[{"provider":"claude_code","edits":{"src/formatSpecifier.js":[[43,["      + (!this.precision ? \"\" : \".\" + Math.max(0, this.precision | 0))\n"],["      + (this.precision === undefined ? \"\" : \".\" + Math.max(0, this.precision | 0))\n"]]],"src/locale.js":[[113,["      if (comma && zero) value = group(padding + value, padding.length ? width : Infinity), padding = \"\";\n"],["      if (comma && zero) value = group(padding + value, padding.length ? width - valueSuffix.length : Infinity), padding = \"\";\n"]]]},"passed":64,"error":null,"tokens":53028,"dispatchMs":42563},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":77888,"dispatchMs":33156}],"start":55,"onlyA":61,"onlyB":58},"e09":{"repo":"color","title":"复制与灰阶","symptom":"复制 Lab 颜色时完全透明的颜色变得不透明。灰色转到 HSL 后出现了可以参与插值的色相。","rows":[{"provider":"codex","edits":{"src/color.js":[[303,["  else if (s \u003c= 0) h = 0;\n"],["  else if (s \u003c= 0) h = NaN;\n"]]],"src/lab.js":[[15,["  if (o instanceof Lab) return new Lab(o.l, o.a, o.b, o.opacity || 1);\n"],["  if (o instanceof Lab) return new Lab(o.l, o.a, o.b, o.opacity);\n"]]]},"passed":64,"error":null,"tokens":136575,"dispatchMs":38547},{"provider":"claude_code","edits":{},"passed":null,"error":"CLAUDE_CODE_BUDGET_EXCEEDED","tokens":172686,"dispatchMs":125047}],"start":52,"onlyA":58,"onlyB":58},"e10":{"repo":"color","title":"端点与角度","symptom":"由 Lab 亮度端点转换的无彩色多出可插值的色度，反算螺旋色彩空间时偶尔出现负色相。","rows":[{"provider":"claude_code","edits":{"src/cubehelix.js":[[24,["  return new Cubehelix(h, s, l, o.opacity);\n"],["  return new Cubehelix(h \u003c 0 ? h + 360 : h, s, l, o.opacity);\n"]]],"src/lab.js":[[86,["  if (o.a === 0 && o.b === 0) return new Hcl(NaN, 0, o.l, o.opacity);\n"],["  if (o.a === 0 && o.b === 0) return new Hcl(NaN, o.l > 0 && o.l \u003c 100 ? 0 : NaN, o.l, o.opacity);\n"]]]},"passed":64,"error":null,"tokens":214070,"dispatchMs":72343},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":72794,"dispatchMs":25594}],"start":53,"onlyA":59,"onlyB":58},"e11":{"repo":"color","title":"周期与明暗","symptom":"等价负角度的 HSL 渲染不一致。螺旋色彩空间中，分数步或多步渐暗后无法按同样步长增亮还原。","rows":[{"provider":"codex","edits":{"src/color.js":[[354,["    var h = this.h % 360,\n","        s = isNaN(h) || isNaN(this.s) ? 0 : this.s,\n"],["    var h = this.h % 360;\n","    if (h \u003c 0) h += 360;\n","    var s = isNaN(h) || isNaN(this.s) ? 0 : this.s,\n"]]],"src/cubehelix.js":[[44,["    k = k == null ? darker : darker * k;\n"],["    k = k == null ? darker : Math.pow(darker, k);\n"]]]},"passed":64,"error":null,"tokens":124104,"dispatchMs":35985},{"provider":"claude_code","edits":{},"passed":null,"error":"CLAUDE_CODE_BUDGET_EXCEEDED","tokens":185776,"dispatchMs":180515}],"start":52,"onlyA":58,"onlyB":58},"e12":{"repo":"color","title":"调色与透明度","symptom":"Lab 显式增亮零步没有保持原值。半透明颜色转换到螺旋色彩空间后透明度丢失。","rows":[{"provider":"claude_code","edits":{"src/cubehelix.js":[[24,["  return new Cubehelix(h \u003c 0 ? h + 360 : h, s, l, 1);\n"],["  return new Cubehelix(h \u003c 0 ? h + 360 : h, s, l, o.opacity);\n"]]],"src/lab.js":[[46,["    return new Lab(this.l + K * (k || 1), this.a, this.b, this.opacity);\n"],["    return new Lab(this.l + K * (k == null ? 1 : k), this.a, this.b, this.opacity);\n"]],[114,["    return new Hcl(this.h, this.c, this.l + K * (k || 1), this.opacity);\n"],["    return new Hcl(this.h, this.c, this.l + K * (k == null ? 1 : k), this.opacity);\n"]]]},"passed":64,"error":null,"tokens":60383,"dispatchMs":20328},{"provider":"codex","edits":{},"passed":null,"error":"TASK_RUN_NO_CHANGES","tokens":77390,"dispatchMs":25875}],"start":52,"onlyA":58,"onlyB":58}},"totals":{"gated":{"calls":12,"dispatchMs":491985,"interventions":0,"passed":12,"tasks":12,"tokens":1248767,"unreported":0,"validationMs":89657},"relay":{"calls":24,"dispatchMs":1493188,"interventions":0,"passed":12,"tasks":12,"tokens":2550360,"unreported":0,"validationMs":90909},"single":{"calls":12,"dispatchMs":491985,"interventions":0,"passed":12,"tasks":12,"tokens":1248767,"unreported":0,"validationMs":89657}},"finding":"12 题首轮已全部通过。按需接力回放可跳过 12 次调用，比固定接力少用 51.04% 的 Token。","breakdown":"12 次复核中，7 次未改动文件，5 次触发 Claude Code 单次预算上限，产生 0 份有效新补丁。"}</script>
+<script>
+// A compact projection of the paired receipts. Patch text is always rendered as text.
+{
+  const data=JSON.parse(find('#trial-data').textContent)
+  const issue=find('#issue'), turns=find('#turns'), edits=find('#edits')
+  const provider=id=>id==='codex'?'Codex':'Claude Code'
+  const seconds=ms=>(ms/1000).toFixed(2)+' 秒'
+  const number=n=>n.toLocaleString('en-US')
+  function add(parent,tag,text,cls){
+    const node=document.createElement(tag)
+    node.textContent=text
+    if(cls)node.className=cls
+    parent.append(node)
+    return node
+  }
+  for(const [id,c] of Object.entries(data.cases)){
+    issue.add(new Option('d3-'+c.repo+'  /  '+c.title,id))
+  }
+  const query=new URLSearchParams(location.search)
+  issue.value=Object.hasOwn(data.cases,query.get('task'))?query.get('task'):'e02'
+  function show(i){
+    const c=data.cases[issue.value], row=c.rows[i-1]
+    const first=c.rows[0]
+    const title=find('.lab-score strong'), result=find('.lab-score span')
+    find('#symptom').textContent=c.symptom
+    edits.replaceChildren()
+    if(i===0){
+      title.textContent='初始版本 · 两处故障'
+      result.textContent=c.start+' / 64 项通过'
+      add(edits,'b','d3-'+c.repo+'  /  '+issue.value)
+      add(edits,'p',c.example || '两个模块分别引入一处故障。控制实验中，只修复任一处都无法通过整组检查。')
+      add(edits,'p','仅修第一处 '+c.onlyA+'/64　·　仅修第二处 '+c.onlyB+'/64')
+      find('.lab-foot span').textContent='开源快照 · 人工注入故障'
+    }else{
+      title.textContent=row?provider(row.provider):'未接力'
+      const grade=row?.passed ?? first.passed
+      result.textContent=grade==null?'无有效交付':(row?.passed==null?'沿用 ':'')+grade+' / 64 项通过'
+      if(row?.passed!=null){
+        for(const [file,hunks] of Object.entries(row.edits)){
+          add(edits,'b',file)
+          for(const [,before,after] of hunks){
+            for(const text of before)add(edits,'code','− '+text.trim(),'del')
+            for(const text of after)add(edits,'code','+ '+text.trim(),'add')
+          }
+        }
+        if(row.example)add(edits,'p',row.example)
+      }else{
+        const unchanged=row?.error==='TASK_RUN_NO_CHANGES'
+        add(edits,'b',row?.error || '无可用补丁')
+        add(edits,'p',!row?'首轮没有可验收的补丁，未发起第二次调用。':unchanged?'没有新增文件改动，工作台将写入任务记为未完成。':'本次调用没有产出可验收的新版本。')
+        if(i===2 && row)add(edits,'p','保留 '+provider(first.provider)+' 的首轮补丁，分数沿用首轮验收。不能据此认定复核通过。')
+      }
+      find('.lab-foot span').textContent=row?'派发 '+seconds(row.dispatchMs)+' · '+(row.tokens==null?'用量未报告':number(row.tokens)+' Tokens'):'未产生调用'
+    }
+    edits.scrollTop=0
+  }
+  function activate(i){
+    turns.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+    show(i)
+  }
+  setupGroup(turns,show)
+  issue.onchange=()=>activate(1)
+  activate(['0','1','2'].includes(query.get('step'))?Number(query.get('step')):1)
+  const table=find('#strategies'), body=table.querySelector('tbody')
+  for(const [id,label,detail] of [['single','单 Agent','首轮实测'],['relay','双 Agent 接力','实际执行'],['gated','按需接力','离线回放']]){
+    const item=data.totals[id], tr=body.insertRow()
+    const header=add(tr,'th',label)
+    header.scope='row'
+    add(header,'small',detail)
+    for(const value of [item.passed+' / '+item.tasks,item.calls,seconds(item.dispatchMs),number(item.tokens)+(item.unreported?' *':'')]){
+      const td=add(tr,'td',value)
+      td.dataset.label=table.tHead.rows[0].cells[td.cellIndex].textContent
+    }
+  }
+  find('#finding').textContent=data.finding
+  find('#breakdown').textContent=data.breakdown
+  const archive=find('.archive')
+  function reveal(){
+    if(location.hash==='#parallel'){
+      archive.open=true
+      find('#parallel').scrollIntoView({behavior:'instant'})
+    }
+  }
+  window.addEventListener('hashchange',reveal)
+  reveal()
 }
 </script>
 <script type="module">
