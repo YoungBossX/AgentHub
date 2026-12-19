@@ -35,7 +35,7 @@ function supportsParallel(bots: AgentContact[], modes: Selection) {
   return bots.filter(bot => ["frontend", "backend"].includes(modes[bot.id] ?? bot.role)).length >= 2
 }
 
-export type NativeChoice = { botId: string; target: string; mode: "new" | "resume" }
+export type NativeChoice = { botId: string; target: string; mode: "new" | "resume"; continuous?: boolean }
 
 function nativeRecipient(bots: AgentContact[], modes: Selection) {
   if (bots.length !== 1) return null
@@ -132,18 +132,21 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
     <div className="flex flex-wrap items-center gap-2">
       {recipient && onNative && <label className="inline-flex items-center gap-1">原生会话
         <select aria-label="原生会话" className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1"
-          value={mode} onChange={e => {
+          value={mode && native?.continuous ? "continuous" : mode} onChange={e => {
             const value = e.target.value
-            onNative(value === "new" || value === "resume" ? { ...recipient, mode: value } : null)
+            onNative(value === "continuous" ? { ...recipient, mode: "new", continuous: true } :
+              value === "new" || value === "resume" ? { ...recipient, mode: value } : null)
           }}>
           <option value="">临时会话（默认）</option>
+          <option value="continuous">连续对话</option>
           <option value="new">新建并保留</option>
           <option value="resume">续接上次</option>
         </select>
       </label>}
       {mode && <p className="w-full text-[var(--text-muted)]">
         本次对话会保存在本机 CLI。仅支持无附件、未启用 MCP 的内置 Demo 或独立项目。
-        {mode === "resume" ? "续接同一 Bot 在当前会话、同一目标的上次保留记录。失效时请新建。" : "新建后，后续续接将使用这次记录。"}
+        {native?.continuous ? (mode === "new" ? "本次新建，后续自动续接同一助手。请等上一轮完成后再发送。" : "下一条将续接同一助手，请等上一轮完成。失效时请新建。") :
+          mode === "resume" ? "续接同一 Bot 在当前会话、同一目标的上次保留记录。失效时请新建。" : "新建后，后续续接将使用这次记录。"}
       </p>}
       {group && <button type="button" aria-expanded={open} onClick={toggle}
         className="rounded-md border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-muted)]">常用群组</button>}

@@ -1,5 +1,7 @@
 "use client"
 import { WorkspaceActivity } from "./workspace-activity"
+import { BotHome } from "./bot-home"
+import { BotRooms } from "./bot-rooms"
 import { WorkspaceCommands } from "./workspace-commands"
 
 import { CodeEditProvider } from "./user-code-edit-context"
@@ -149,6 +151,7 @@ export function WorkspaceShell({
   const [codingSelection, setCodingSelection] = useState<{ sessionId: string; scope: string } | null>(null)
   const codingScope = codingSelection?.sessionId === selectedSessionId ? codingSelection.scope : "auto"
   const [groupSessions, setGroupSessions] = useState<Set<string>>(() => new Set())
+  const [autoSession, setAutoSession] = useState<string | null>(null)
   const conversationMode = selectedSessionId && groupSessions.has(selectedSessionId) ? "group" : "direct"
   function setConversationMode(mode: "direct" | "group") {
     if (!selectedSessionId) return
@@ -321,6 +324,15 @@ export function WorkspaceShell({
     params.delete("focusTask")
     params.set("session", sessionId)
     router.replace(`${pathname}?${params.toString()}`)
+  }
+
+  function openTask(session: string, task: string) {
+    if (!sessions.some(item => item.id === session)) {
+      router.push("/?" + new URLSearchParams({ session, focusTask: task }))
+      return
+    }
+    setJump({ session, task })
+    selectSession(session)
   }
 
   function handleSessionDeleted(deleted: WorkspaceSession) {
@@ -500,7 +512,10 @@ export function WorkspaceShell({
     }
 
     const content = visibleDraft.trim()
+    if (/^@[A-Za-z][A-Za-z0-9_-]*$/.test(content)) return
     const sessionId = selectedSessionId
+    const recipients = botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId, nativeChoice)
+    const follow = nativeChoice?.continuous && "nativeSession" in recipients ? nativeChoice : null
     const attachmentIds = attachments.ids
     runClientAction(async () => {
       let created: ChatMessage
@@ -511,10 +526,11 @@ export function WorkspaceShell({
         fetch,
         { ...buildComposerMessageContext(activeContextItems),
           ...(defaultAssistantActive ? { codingAssistant: codingScope } : {}),
-          ...botContext(initialAgents, content, botModes, conversationMode === "group" && dialogueSession === sessionId, conversationMode === "group" && parallelSession === sessionId, nativeChoice), ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
+          ...recipients, ...(repairDraft?.sessionId === sessionId ? { reviewRepair: repairDraft.draft.selection } : {}) },
         attachmentIds,
         skillOverride.sessionId === sessionId ? skillOverride.ids : null,
         conversationMode === "direct" ? "direct" : "coordinated",
+        conversationMode === "direct" && autoSession === sessionId,
       ) } catch (error) {
         // Planning can fail after persistence; recover the immutable binding.
         if (attachmentIds.length) {
@@ -535,11 +551,13 @@ export function WorkspaceShell({
       setCodingSelection(current => current?.sessionId === sessionId ? null : current)
       if (selectedSessionIdRef.current === sessionId) setRepairDraft(current => current === repairDraft ? null : current)
       if (selectedSessionIdRef.current === sessionId) setSkillOverride({ sessionId, ids: null })
-      setNativeSelection(current => current?.sessionId === sessionId ? null : current)
+      setNativeSelection(current => current?.sessionId !== sessionId ? current : follow
+        ? { sessionId, choice: { ...follow, mode: "resume" } } : null)
       setParallelSession(current => current === sessionId ? null : current)
       setDialogueSession(current => current === sessionId ? null : current)
-      if (selectedSessionIdRef.current === sessionId) setBotScopes({ session: sessionId, modes: {} })
-      if (selectedSessionIdRef.current === sessionId) setDraft((current) => current.trim() === content ? "" : current)
+      if (selectedSessionIdRef.current === sessionId && !follow) setBotScopes({ session: sessionId, modes: {} })
+      if (selectedSessionIdRef.current === sessionId) setDraft((current) => current.trim() === content
+        ? follow ? content.split(/\s+/)[0] + " " : "" : current)
       const [page, nextTasks] = await Promise.all([
         listMessagePage(backendUrl, selectedSessionId),
         listSessionTasks(backendUrl, selectedSessionId),
@@ -640,6 +658,11 @@ export function WorkspaceShell({
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
+            rooms={selectedSession && <BotRooms key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id}
+              onChange={(updatedAt, transferred) => {
+                setSessions(current => current.map(item => item.id === selectedSession.id ? { ...item, updatedAt } : item))
+                if (transferred && selectedSessionIdRef.current === selectedSession.id) void refreshSelectedTasks()
+              }} />}
             activity={<><WorkspaceCommands key={selectedSessionId} workspaceId={workspace.id} sessions={sessions}
               current={selectedSessionId} tasks={visibleTasks} go={selectSession}
               jump={task => { if (selectedSessionId) setJump({ session: selectedSessionId, task }) }}
@@ -648,15 +671,10 @@ export function WorkspaceShell({
                 const tabs = Array.from(new Set([...panes.layout.tabs, first, second]))
                 panes.update({ tabs, active: first, tree: { axis: split, first, second, ratio: 0.5 } })
               }} />
+              <BotHome key={"home-" + workspace.id} backendUrl={backendUrl} workspaceId={workspace.id} agents={initialAgents}
+                sessionId={selectedSession?.id} go={openTask} />
               <WorkspaceActivity key={workspace.id} backendUrl={backendUrl} workspaceId={workspace.id}
-              go={(session, task) => {
-                if (!sessions.some(item => item.id === session)) {
-                  router.push("/?" + new URLSearchParams({ session, focusTask: task }))
-                  return
-                }
-                setJump({ session, task })
-                selectSession(session)
-              }} /></>}
+                go={openTask} /></>}
             selectedSessionTitle={selectedSession?.title ?? "未选择会话"} taskCount={visibleTasks.length} stages={stages}
             panes={panes} artifactCount={artifactItems.length}
             onReviewDiff={reviewDiff ? () => {
@@ -806,6 +824,13 @@ export function WorkspaceShell({
                     {codingRoles.includes("qa") && <option value="qa">代码检查</option>}
                   </select>
                 </label> : conversationMode === "direct" ? "单 Bot · 指派一位助手" : "主控协作 · 主控负责规划与调度，可 @ 指定参与的 Bot"}
+                {conversationMode === "direct" && <label className="inline-flex items-center gap-1">
+                  <input type="checkbox" disabled={isPending} checked={autoSession === selectedSession.id}
+                    onChange={event => setAutoSession(event.target.checked ? selectedSession.id : null)} />
+                  发送后自动执行
+                </label>}
+                {conversationMode === "direct" && autoSession === selectedSession.id &&
+                  <span>仅本会话符合条件的编码任务，可能消耗模型额度。审批照常。</span>}
                 <span className="ml-auto hidden text-[10px] sm:inline">Enter 发送 · Shift + Enter 换行</span>
               </div></div> : null}
         </main>

@@ -42,7 +42,7 @@ export function SessionDeleteDialog({ backendUrl, session, onCancel, onDeleted }
         <p className="mt-1 text-xs text-[var(--muted-foreground)]">创建于 <LocalTime value={session.createdAt} /></p>
       </div>
       <p id="delete-scope" className="text-sm leading-6">
-        消息、附件、任务、运行记录、相关产物和会话专属记忆快照将被永久删除，无法恢复。项目文件和 Git 工作树会保留。
+        消息、附件、任务、运行记录、群聊及其发言、相关产物和会话专属记忆快照将被永久删除，无法恢复。项目文件和 Git 工作树会保留。
       </p>
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       <div className="mt-5 flex justify-end gap-2 text-sm">

@@ -11,6 +11,35 @@ from migration_fixtures import feature, legacy_table, memory_engine, populate_co
 
 V1 = '0001_local_baseline'
 V2 = '0002_database_integrity'
+V3 = '0003_bot_rooms'
+V4 = '0004_bot_usage'
+
+
+def test_upgrade_v3_preserves_room_history_and_adds_empty_usage_tables():
+    engine = memory_engine()
+    frozen_v1(engine)
+    runtime = feature('app.migration_runtime')
+    contract = feature('app.schema_contract')
+    with engine.begin() as connection:
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        command.upgrade(runtime.controlled_config(connection), V3)
+        assert contract.inspect_schema(connection).state == "upgrade-required"
+        assert contract.inspect_target_schema(connection, target_revision=V3).state == "current"
+    populate_complete(engine)
+    with engine.begin() as connection:
+        sid = connection.exec_driver_sql("SELECT id FROM session LIMIT 1").scalar_one()
+        connection.exec_driver_sql("INSERT INTO botroom VALUES ('r', ?, 'room', '[]', 1, CURRENT_TIMESTAMP)", (sid,))
+        connection.exec_driver_sql("INSERT INTO botroompost VALUES ('p', 'r', 1, 'user', 'keep', '{}', CURRENT_TIMESTAMP)")
+    with engine.begin() as connection:
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        before = contract.capture_rows(connection)
+        runtime.run_schema_upgrade(connection, before=before)
+        assert contract.inspect_schema(connection).revision == V4
+        contract.assert_rows_preserved(connection, before)
+        assert connection.exec_driver_sql("SELECT body FROM botroompost where id='p'").scalar_one() == "keep"
+        for name in ("botbudget", "botservicecall"):
+            assert connection.exec_driver_sql("SELECT COUNT(*) FROM " + name).scalar_one() == 0
+        assert not connection.exec_driver_sql("PRAGMA foreign_key_check").all()
 
 
 def frozen_v1(engine):
@@ -34,6 +63,25 @@ def test_v1_is_upgrade_required_but_unknown_revision_is_refused():
         assert (report.state, report.revision, report.head) == ('upgrade-required', V1, V2)
         connection.exec_driver_sql("UPDATE alembic_version SET version_num='unknown'")
         assert contract.inspect_target_schema(connection, target_revision=V2).state == 'incompatible'
+
+
+def test_upgrade_populated_v2_preserves_all_original_rows():
+    engine = memory_engine()
+    frozen_v1(engine)
+    contract = feature('app.schema_contract')
+    runtime = feature('app.migration_runtime')
+    with engine.begin() as connection:
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        command.upgrade(runtime.controlled_config(connection), V2)
+        assert contract.inspect_schema(connection).state == 'upgrade-required'
+    populate_complete(engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        before = contract.capture_rows(connection)
+        runtime.run_schema_upgrade(connection, before=before)
+        assert contract.inspect_schema(connection).revision == V4
+        contract.assert_rows_preserved(connection, before)
+        assert not connection.exec_driver_sql('PRAGMA foreign_key_check').all()
 
 
 def test_frozen_v1_revision_still_executes_unchanged():
@@ -189,14 +237,20 @@ def offline_upgrade(path, backup):
                             repo_root=repo, api_port=port)
 
 
-def test_offline_v1_upgrade_uses_v2_and_preserves_rows(tmp_path):
+@pytest.mark.parametrize("start", [V1, V2])
+def test_offline_upgrade_to_room_schema_preserves_rows(tmp_path, start):
     from sqlalchemy import create_engine
     path = file_v1(tmp_path)
     engine = create_engine('sqlite:///' + path.as_posix())
+    if start == V2:
+        with engine.begin() as connection:
+            connection.exec_driver_sql('BEGIN IMMEDIATE')
+            command.upgrade(feature('app.migration_runtime').controlled_config(connection), V2)
     with engine.connect() as connection:
+        assert feature('app.schema_contract').inspect_schema(connection).revision == start
         before = feature('app.schema_contract').capture_rows(connection)
     result = offline_upgrade(path, tmp_path / 'backup')
-    assert result.revision == V2
+    assert result.revision == V4
     with engine.connect() as connection:
         feature('app.schema_contract').assert_rows_preserved(connection, before)
         assert feature('app.schema_contract').inspect_schema(connection).state == 'current'
@@ -215,7 +269,7 @@ def test_legacy_rebuild_disables_foreign_keys_before_begin_only(tmp_path, monkey
 
     monkeypatch.setattr(Connection, 'exec_driver_sql', trace)
     result = offline_upgrade(path, tmp_path / 'backup')
-    assert result.revision == V2
+    assert result.revision == V4
     off = [(i, row) for i, row in enumerate(statements) if row[1].upper().replace(' ', '') == 'PRAGMAFOREIGN_KEYS=OFF']
     assert off
     for index, (identity, _, in_transaction) in off:
@@ -321,5 +375,5 @@ def test_commit_acknowledgement_failure_is_uncertain_not_rollback(tmp_path, monk
         offline_upgrade(path, tmp_path / 'backup')
     assert error.value.code == 'commit-uncertain'
     with create_engine('sqlite:///' + path.as_posix()).connect() as connection:
-        assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == V2
+        assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == V4
     assert any((tmp_path / 'backup').glob('*-commit-uncertain.json'))

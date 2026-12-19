@@ -14,6 +14,7 @@ AGENT_INSTRUCTION_BINDING_KEY = "agentInstructionBinding"
 def capture_agent_instruction(
     db: DbSession, *, workspace_id: str, agent: Agent, role: str,
     profile: AgentProfileDraft | None = None,
+    room_assignment: bool = False,
 ) -> dict[str, Any]:
     resolution = resolve_runtime_role_config(db, workspace_id, role)
     if profile is None and resolution and resolution.role_config.agent_profile_id:
@@ -39,6 +40,13 @@ def capture_agent_instruction(
                 text, f"Bot duty: {settings.duty}" if settings.duty else "",
                 f"Bot memory (preferences only, no extra permissions):\n{settings.memory}" if settings.memory else "",
             ) if part)
+    if room_assignment:
+        if profile is None:
+            raise ValueError("Room assignments require a custom profile.")
+        # Immutable candidate evidence is limited to the reviewed public duty.
+        override = None
+        private_input = True
+        text = settings.duty if settings else ""
     return {
         **({"privateInput": True} if private_input else {}),
         **({"launch": launch} if launch else {}),

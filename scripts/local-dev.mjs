@@ -1,5 +1,6 @@
 import { spawn, execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { lstatSync, realpathSync } from "node:fs";
 import { access, constants } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -59,9 +60,41 @@ export function projectEnvironment(env) {
     systemKeys.has(key.toUpperCase()) || /^(NEXT_PUBLIC_|PUBLIC_|VITE_)/i.test(key)));
 }
 
-export function serviceEnvironments(options, env = process.env) {
+function nativeFile(file) {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false })?.isFile() &&
+      realpathSync.native(file).toLowerCase() === file.toLowerCase();
+  } catch { return false; }
+}
+
+function findWindowsCodex(env, { platform = process.platform, arch = process.arch, isFile = nativeFile }) {
+  if (platform !== "win32" || env.CODEX_CLI_PATH !== undefined) return;
+  const cpu = { x64: "x86_64", arm64: "aarch64" }[arch];
+  for (const entry of (env.PATH ?? env.Path ?? "").split(";")) {
+    const dir = path.win32.normalize(entry.trim().replace(/^"(.+)"$/, "$1"));
+    if (!/^[a-z]:\\/i.test(dir) || /\\(node_modules|\.worktrees)(\\|$)/i.test(dir)) continue;
+    const lower = dir.toLowerCase();
+    if ([repoRoot, process.cwd()].some(root => lower === root.toLowerCase() ||
+        lower.startsWith(root.toLowerCase() + "\\"))) continue;
+    const direct = path.win32.join(dir, "codex.exe");
+    if (isFile(direct)) return direct;
+    // A global npm shim indicates a package layout. Never execute the shim.
+    if (!cpu || !isFile(path.win32.join(dir, "codex.cmd"))) continue;
+    const pkg = path.win32.join(dir, "node_modules/@openai/codex");
+    const vendor = "vendor/" + cpu + "-pc-windows-msvc/bin/codex.exe";
+    for (const root of [path.win32.join(pkg, "node_modules/@openai/codex-win32-" + arch), pkg]) {
+      const file = path.win32.join(root, vendor);
+      if (isFile(file)) return file;
+    }
+  }
+}
+
+export function serviceEnvironments(options, env = process.env, runtime = {}) {
+  const codex = findWindowsCodex(env, runtime);
   return {
-    api: { ...env, AGENTHUB_FRONTEND_ORIGIN: `http://${host}:${options.webPort}`, AGENTHUB_MCP_GATEWAY_ORIGIN: `http://${host}:${options.apiPort}`, PYTHONIOENCODING: "utf-8" },
+    api: { ...env, ...(codex ? { CODEX_CLI_PATH: codex } : {}),
+      AGENTHUB_FRONTEND_ORIGIN: `http://${host}:${options.webPort}`,
+      AGENTHUB_MCP_GATEWAY_ORIGIN: `http://${host}:${options.apiPort}`, PYTHONIOENCODING: "utf-8" },
     web: { ...projectEnvironment(env), BACKEND_URL: `http://${host}:${options.apiPort}`, NEXT_TELEMETRY_DISABLED: "1" },
     demoApi: { ...projectEnvironment(env), PYTHONIOENCODING: "utf-8" },
   };

@@ -277,9 +277,12 @@ def _interpret(bind, job: SummaryJob) -> tuple[dict | None, dict, str | None]:
             return None, {}, "GROUP_SUMMARY_SELECTION_REVOKED"
     if job.policy["source"] == "disabled":
         return None, {"plannerSource": "deterministic", "status": "not_configured"}, None
+    from app.bot_usage import BudgetExceeded, call_service
     try:
         provider = resolve_planner_provider(get_settings(), **job.policy["providerArgs"])
-        result = provider.create_plan({"agentSystemPrompt": job.policy["prompt"], "agentToolPolicy": "planner_no_tools", "groupCompletionEvidence": job.evidence})
+        with DbSession(bind) as meter:
+            result = call_service(meter, job.evidence["sessionId"], "summary", "主控汇总", provider,
+                {"agentSystemPrompt": job.policy["prompt"], "agentToolPolicy": "planner_no_tools", "groupCompletionEvidence": job.evidence})
         metadata = {k: v for k, v in result.to_metadata().items() if k in {"providerId", "providerType", "plannerSource", "status", "durationMs", "model", "protocol", "providerPresetId", "errorCode"}}
         metadata = redact_process_evidence(metadata)
         if result.status != "succeeded" or result.planner_source == "disabled":
@@ -290,6 +293,8 @@ def _interpret(bind, job: SummaryJob) -> tuple[dict | None, dict, str | None]:
         except Exception:
             return None, metadata, "GROUP_SUMMARY_OUTPUT_INVALID"
         return filter_protected_values(redact_process_evidence(parsed)), metadata, None
+    except BudgetExceeded:
+        return None, {}, "GROUP_SUMMARY_BUDGET_EXCEEDED"
     except Exception:
         return None, {}, "GROUP_SUMMARY_PROVIDER_FAILED"
 
@@ -334,7 +339,13 @@ def _finish(bind, job: SummaryJob, result: dict | None, metadata: dict, error: s
             error = "GROUP_SUMMARY_SELECTION_REVOKED"
         public.update({"state": "failed" if error else "completed", "errorCode": error, "interpretation": result if not error else None})
         label = {"completed": "任务组执行已完成", "partial_failure": "任务组部分失败", "failed": "任务组未完成", "awaiting_action": "任务组等待继续"}[job.evidence["outcome"]]
-        message.content_md = label + ("。模型汇总失败，可重试；任务运行结果未改变。" if error else "。" + (result["summary"] if result else "未配置原生协调模型，以下为确定性执行记录。"))
+        if error == "GROUP_SUMMARY_BUDGET_EXCEEDED":
+            detail = "会话预算已暂停模型汇总。请在「用量与预算」核对后重试汇总。"
+        elif error:
+            detail = "模型汇总失败，可重试。任务运行结果未改变。"
+        else:
+            detail = result["summary"] if result else "未配置原生协调模型，以下为确定性执行记录。"
+        message.content_md = label + "。" + detail
         message.stream_state = "failed" if error else "complete"
         message.context_json = json.dumps({"groupSummary": public}, ensure_ascii=False)
         state.update({"status": public["state"], "leaseUntil": ""})

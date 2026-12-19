@@ -1,4 +1,4 @@
-"""Initial dispatch of explicitly confirmed phone and remote worker assignments."""
+"""Initial dispatch of explicitly confirmed direct assignments."""
 import json
 
 from sqlmodel import select
@@ -19,8 +19,19 @@ def eligible(db, task, plan):
     agent = db.get(Agent, task.assigned_agent_id) if task.assigned_agent_id else None
     if not session or session.archived_at or task.intent_type not in TARGETS:
         return False
-    config = options()
-    if "remoteWorker" in plan:
+    if "desktopDispatch" in plan:
+        if "remoteWorker" in plan or "mobileDispatch" in plan:
+            return False
+        from app.models import Message
+        msg = db.get(Message, task.created_by_message_id)
+        if not msg or msg.session_id != session.id or msg.sender_type != "user" or msg.message_kind != "chat":
+            return False
+        context = json.loads(msg.context_json)
+        if (context.get("_botMode") != "direct" or context.get("_directStartMessage") != msg.id
+                or context.get("_reviewRepairBinding")):
+            return False
+    elif "remoteWorker" in plan:
+        config = options()
         if not isinstance(plan["remoteWorker"], str):
             return False
         binding = config.workers.get(plan["remoteWorker"])
@@ -32,7 +43,7 @@ def eligible(db, task, plan):
             require_custom_agent(db, session.workspace_id, binding.profile)
         except ValueError:
             return False
-    elif session.id not in config.mobile:
+    elif session.id not in options().mobile:
         return False
     expected = TARGETS[task.intent_type]
     if session.session_type == "project":
@@ -50,7 +61,10 @@ def eligible(db, task, plan):
         agent and agent.enabled and task.created_by_message_id
         and agent.role == plan.get("assignedRole")
         and plan.get("targetId") == expected
-        and plan.get("planner") == "direct_assignment_v1" and plan.get("routing") == "direct_mention"
+        and plan.get("planner") == "direct_assignment_v1"
+        and (plan.get("routing") == "direct_mention" or
+             ("desktopDispatch" in plan and plan.get("routing") == "coding_assistant"
+              and plan.get("codingAssistant") == agent.role))
         and not plan.get("readOnly") and not plan.get("groupAssignment")
         and not plan.get("pmoDecision") and not plan.get("requiresApproval")
         and _should_auto_start_task(db, task, plan)
@@ -59,16 +73,17 @@ def eligible(db, task, plan):
 
 def authorized(db, task):
     plan = json.loads(task.plan_json)
-    return (task.status in WAITING and plan.get("mobileDispatch") == task.created_by_message_id
+    return (task.status in WAITING and plan.get("desktopDispatch", plan.get("mobileDispatch")) == task.created_by_message_id
             and plan.get("autoStart") is True and eligible(db, task, plan))
 
 
-def request_start(db, task, *, worker=None):
+def request_start(db, task, *, worker=None, desktop=False):
     """Called after the submitting route has confirmed the new message."""
     plan = json.loads(task.plan_json)
     if plan.get("autoStart") is not False or task.status not in WAITING:
         return None
-    plan.update(autoStart=True, mobileDispatch=task.created_by_message_id)
+    plan["autoStart"] = True
+    plan["desktopDispatch" if desktop else "mobileDispatch"] = task.created_by_message_id
     if worker:
         plan["remoteWorker"] = worker
     if not eligible(db, task, plan):
@@ -114,10 +129,8 @@ def enqueue(db, task):
 def enqueue_waiting(db):
     config = options()
     sessions = set(config.mobile) | {w.session for w in config.workers.values() if w.allowTasks}
-    if not sessions:
-        return False
-    query = (select(Task).where(Task.session_id.in_(sessions), Task.status.in_(WAITING),
-                                Task.plan_json.contains('"mobileDispatch"'),
+    scope = (Task.session_id.in_(sessions) & Task.plan_json.contains('"mobileDispatch"'))
+    query = (select(Task).where(scope | Task.plan_json.contains('"desktopDispatch"'), Task.status.in_(WAITING),
                                 ~select(TaskRun.id).where(TaskRun.task_id == Task.id).exists())
              .order_by(Task.created_at, Task.id))
     queued = False

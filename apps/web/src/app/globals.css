@@ -264,7 +264,7 @@ button:not(:disabled), summary { cursor: pointer; }
   .composer-stack[data-compact="true"][data-references-open="true"] .composer-references { min-height: 100px; }
   .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] { padding: 8px 12px 0; }
   .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] > ol,
-  .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] > div:first-child p { display: none; }
+  .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] > div:first-child p:not(dialog *) { display: none; }
   .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] h2 { margin-top: 0; font-size: 14px; line-height: 20px; }
   .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] > nav { margin-top: 4px; gap: 16px; }
   .workspace-viewport:has(.composer-stack[data-compact="true"]) [data-region="top-header"] > nav > button { padding-block: 8px; }

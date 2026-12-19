@@ -70,6 +70,8 @@ it("pins native continuation to a single direct writer and target", () => {
   const view = render(<BotRecipients {...props} group={false} draft="@alpha task" onNative={onNative} />)
   const select = screen.getByLabelText("原生会话") as HTMLSelectElement
   expect(select.value).toBe("")
+  fireEvent.change(select, { target: { value: "continuous" } })
+  expect(onNative).toHaveBeenCalledWith({ ...choice, mode: "new", continuous: true })
   fireEvent.change(select, { target: { value: "resume" } })
   expect(onNative).toHaveBeenCalledWith(choice)
   expect(botContext(agents, "@alpha task", {}, false, false, choice)).toHaveProperty("nativeSession", "resume")

@@ -174,7 +174,8 @@ class CodexAdapter(AgentAdapter):
             self._runs[run_id] = state
             return AdapterRun(adapterRunId=run_id)
 
-        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools, expected_native=request.native_session)
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_cwd=cwd, expected_image_paths=image_paths, expected_mcp_tools=request.mcp_tools, expected_native=request.native_session,
+                                              expected_discussion="codex" if request.room_discussion else None)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -259,6 +260,14 @@ class CodexAdapter(AgentAdapter):
             index += 1
             try:
                 raw_event = json.loads(line)
+                if request.room_discussion and isinstance(raw_event, dict) and "item" in raw_event:
+                    item = raw_event["item"]
+                    if not isinstance(item, dict) or item.get("type") not in {"reasoning", "agent_message"}:
+                        state.process.terminate()
+                        await _finish_process(state.process, stderr_task)
+                        yield _error_event(request.task_run_id, "DISCUSSION_SCOPE_VIOLATION",
+                                           "Unexpected tool in a text-only discussion.")
+                        return
                 if isinstance(raw_event, dict) and raw_event.get("type") == "item.completed" and not terminal_event_seen:
                     item = raw_event.get("item")
                     final_text = (item.get("text") if isinstance(item, dict)
@@ -372,6 +381,9 @@ class CodexAdapter(AgentAdapter):
             state.image_directory.cleanup()
 
     def _build_command(self, request: AgentRunRequest, cwd: Path) -> list[str]:
+        if getattr(request, "room_discussion", False):
+            from app.room_cli import build
+            return build(request, self._codex_binary, cwd)
         return [
             self._codex_binary,
             *launch_args("codex", request.permission_profile.get("launch", {})),

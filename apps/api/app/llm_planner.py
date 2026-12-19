@@ -310,8 +310,12 @@ def create_llm_conversation_outcome(
     if isinstance(selection, dict):
         session = db.get(AgentHubSession, message.session_id)
         require_custom_agent(db, session.workspace_id, selection["id"])
+    from app.bot_usage import BudgetExceeded, call_service
     try:
-        provider_result = provider.create_plan(planner_input)
+        provider_result = call_service(db, message.session_id, "planner", "规划与对话", provider, planner_input)
+    except BudgetExceeded:
+        # No call was attempted. A policy pause must not trigger rule fallback.
+        raise
     except PlannerProviderError as exc:
         from app.planner_observation import record_planner_call
         record_planner_call(planner_input, provider, error=exc)

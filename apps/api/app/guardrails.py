@@ -69,6 +69,7 @@ def evaluate_command(
     expected_mcp_tools: Sequence[str] = (),
     expected_launch: dict | None = None,
     expected_native: NativeLaunch | None = None,
+    expected_discussion: str | None = None,
 ) -> GuardrailDecision:
     parts = _command_parts(command)
     display = shlex.join(parts)
@@ -92,6 +93,14 @@ def evaluate_command(
             return _approval_decision(reason="Bot launch options do not match the selected profile.",
                                       requested_action=display, command=display)
         parts = [parts[0], *parts[1 + len(options):]]
+
+    if expected_discussion:
+        from app.room_cli import validate
+        if (not expected_native and not expected_image_paths and not expected_mcp_tools
+                and validate(parts, expected_discussion, expected_cwd)):
+            return GuardrailDecision(allowed=True)
+        return _approval_decision(reason="Invalid discussion command.",
+                                  requested_action="room discussion", command="room discussion")
 
     if expected_native:
         if (not expected_image_paths and not expected_mcp_tools

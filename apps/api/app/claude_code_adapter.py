@@ -151,7 +151,8 @@ class ClaudeCodeAdapter(AgentAdapter):
         command = self._build_command(request)
         state = ClaudeCodeRunState(request=request, command=command, cwd=cwd)
 
-        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_native=request.native_session)
+        guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_native=request.native_session,
+                                              expected_cwd=cwd, expected_discussion="claude_code" if request.room_discussion else None)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
                 guardrail_decision.approval.reason
@@ -246,6 +247,16 @@ class ClaudeCodeAdapter(AgentAdapter):
                 )
                 return
 
+            if request.room_discussion:
+                content = raw_event.get("message", {}).get("content", []) if isinstance(raw_event.get("message"), dict) else []
+                if raw_event.get("type") == "tool_use" or (isinstance(content, list) and any(
+                        isinstance(block, dict) and block.get("type") in ("tool_use", "tool_result", "server_tool_use")
+                        for block in content)):
+                    state.process.terminate()
+                    await _finish_process(state.process, stderr_task)
+                    yield _error_event(request.task_run_id, "DISCUSSION_SCOPE_VIOLATION",
+                                       "Unexpected tool in a text-only discussion.")
+                    return
             if native_evidence is not None:
                 native_evidence.observe(raw_event)
                 if native_evidence.scope_violation:
@@ -382,6 +393,9 @@ class ClaudeCodeAdapter(AgentAdapter):
         self._runs.pop(run_id, None)
 
     def _build_command(self, request: AgentRunRequest) -> list[str]:
+        if getattr(request, "room_discussion", False):
+            from app.room_cli import build
+            return build(request, self._claude_binary, Path(request.worktree_path).resolve())
         policy = request.permission_profile.get("toolPolicy")
         if policy not in {None, "claude_file_edit", "claude_read_only"}:
             raise ValueError("Unsupported Claude native tool policy.")

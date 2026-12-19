@@ -16,6 +16,8 @@ from app.models import (
     AgentRuntimeConfig,
     Artifact,
     ArtifactVersion,
+    BotRoom,
+    BotRoomPost,
     Deployment,
     Diff,
     ExternalProjectTarget,
@@ -77,6 +79,10 @@ EXPECTED_TABLES = {
     "agentruntimeconfig",
     "artifact",
     "artifactversion",
+    "botbudget",
+    "botroom",
+    "botroompost",
+    "botservicecall",
     "deployment",
     "diff",
     "externalprojecttarget",
@@ -105,6 +111,8 @@ def test_p0_model_boundary_and_required_fields() -> None:
     assert set(SQLModel.metadata.tables) == EXPECTED_TABLES
 
     expected_fields = {
+        BotRoom: {"id", "session_id", "name", "members_json", "version", "updated_at"},
+        BotRoomPost: {"id", "room_id", "sequence", "kind", "body", "metadata_json", "created_at"},
         User: {"id", "email", "name", "avatar_url", "created_at"},
         Workspace: {"id", "name", "repo_url", "root_path", "default_branch", "created_at"},
         ExternalProjectTarget: {

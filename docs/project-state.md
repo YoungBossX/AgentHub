@@ -5,6 +5,10 @@
 
 ## 当前快照
 
+2026-12-18 · [多 Bot 协作 5.5–5.9](../openspec/changes/agenthub-room-teams/acceptance.md)支持独立助手讨论、委派分析、人工介入和会话预算。受管项目可并行分工，或让多位助手独立完成同一道题。用户核对后可将兼容补丁或一个选中方案应用到会话。临时 TypeScript 项目已做 Codex 与 Claude Code 实测。用法见[本地使用指南](local-usage.md#多-bot-自主讨论)，已有数据库需[离线升级到 0004](database-migrations.md)。
+
+2026-12-18 · [单 Bot 与群聊 5.1–5.4](../openspec/changes/agenthub-bot-conversations/specs/bot-conversations/spec.md)增加可选自动执行、原生连续对话、助手主页和会话内独立群聊。群内提及只生成本地讨论记录，模型答复和任务转交分别确认。此阶段引入迁移 `0003_bot_rooms`，验收使用隔离数据库与本地协议模拟。
+
 2026-12-16 · [coding-v5 仓库级复合故障评测](../openspec/changes/agenthub-coding-v5/verification.md)包含 3 个开源项目的 12 道人工注入题。每题在两个实现文件中注入故障，用 64 项检查覆盖目标与相邻行为。24 份局部修复及 12 份带额外回归的对照均被拒绝。随后完成 [12 组真实配对](../openspec/changes/agenthub-coding-v5/paired/results.md)，Codex 12/12，Claude Code 9/12，三次 CLI 异常退出。固定检查未触发修复。[补充检查](../openspec/changes/agenthub-coding-v5/paired/diagnostics.md)发现有效位边界差异和灰阶通道变化。
 
 2026-12-16 · [coding-v4 多语言评测集](../openspec/changes/agenthub-coding-v4/verification.md)覆盖 6 个开源仓库的 30 个历史修复。父版本 89 项失败、91 项通过，上游修复 180/180 通过。另经授权完成 [30 组真实配对](../openspec/changes/agenthub-coding-v4/paired/results.md)。Codex 首轮 30/30，Claude Code 29/30，合计 59/60。唯一未通过的交付为 CLI 异常退出，未触发追加修复。该批仅覆盖源码切片，未测得真实多轮修复率。

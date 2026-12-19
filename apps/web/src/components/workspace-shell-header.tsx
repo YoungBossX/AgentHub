@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils"
 import type { WorkbenchStage } from "./session-workbench-state"
 import { WorkspaceTabs, type useWorkspacePanes } from "./workspace-panes"
 import { ThemeToggle } from "./theme-toggle"
-export function WorkspaceHeader({ activity, conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, panes, artifactCount, onToggleSidebar, onToggleInspector, onReviewDiff }: {
+export function WorkspaceHeader({ activity, rooms, conversationMode, healthSlot, onModeChange, selectedSessionTitle, taskCount, stages, panes, artifactCount, onToggleSidebar, onToggleInspector, onReviewDiff }: {
+  rooms?: ReactNode
   activity?: ReactNode; conversationMode: "direct" | "group"; healthSlot?: ReactNode; onModeChange: (mode: "direct" | "group") => void
   selectedSessionTitle: string; taskCount: number; stages: WorkbenchStage[]; panes: ReturnType<typeof useWorkspacePanes>
   artifactCount: number; onToggleSidebar: () => void; onToggleInspector: () => void; onReviewDiff?: () => void
@@ -15,7 +16,7 @@ export function WorkspaceHeader({ activity, conversationMode, healthSlot, onMode
     className="shrink-0 border-b border-[var(--border)] bg-white px-5 pt-4"
     data-region="top-header"
   >
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 max-sm:flex-wrap max-sm:gap-1">
       <div className="flex min-w-0 items-center gap-2">
         <button
           aria-label="切换会话列表"
@@ -34,11 +35,12 @@ export function WorkspaceHeader({ activity, conversationMode, healthSlot, onMode
           <h2 className="mt-1 truncate text-lg font-semibold text-slate-900">{selectedSessionTitle}</h2>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:gap-0">
         <div className="hidden xl:block">{healthSlot}</div>
         {activity}
         <ThemeToggle />
         <ConversationModeSwitch
+          rooms={rooms}
           mode={conversationMode}
           onModeChange={onModeChange}
         />
@@ -76,7 +78,7 @@ export function WorkspaceHeader({ activity, conversationMode, healthSlot, onMode
     </WorkspaceTabs>
   </header>
 }
-export function ConversationModeSwitch({ mode, onModeChange }: { mode: "direct" | "group"; onModeChange: (mode: "direct" | "group") => void }) {
+export function ConversationModeSwitch({ mode, onModeChange, rooms }: { mode: "direct" | "group"; onModeChange: (mode: "direct" | "group") => void; rooms?: ReactNode }) {
   return <div role="group" aria-label="Bot 执行模式" className="flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
     {([{ id: "direct", label: "单 Bot", icon: Bot }, { id: "group", label: "主控协作", icon: Workflow }] as const).map((item) => <button
       key={item.id}
@@ -90,5 +92,6 @@ export function ConversationModeSwitch({ mode, onModeChange }: { mode: "direct" 
       <item.icon aria-hidden="true" size={14} />
       <span className="hidden sm:inline">{item.label}</span>
     </button>)}
+    {rooms}
   </div>
 }

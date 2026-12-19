@@ -1193,7 +1193,28 @@ describe("WorkspaceShell", () => {
     const call = apiMocks.createSessionMessage.mock.calls[0]
     expect(call[2]).toBe("@frontend 更新 demo 按钮")
     expect(call[7]).toBe(mode)
+    expect(call[8]).toBe(false)
     expect(call[4]).not.toHaveProperty("codingAssistant")
+  })
+
+  it("keeps an opted-in direct conversation bound to the same Bot and requests resume next", async () => {
+    apiMocks.listSessionMessages.mockResolvedValue([])
+    apiMocks.listSessionTasks.mockResolvedValue([])
+    apiMocks.createSessionMessage.mockResolvedValue({ id: "sent", createdAt: "2026-12-13T00:00:00Z", senderType: "user", contentMd: "更新 demo 按钮" })
+    const custom = { ...initialAgents[1], id: "alpha", contactType: "custom" as const, mentionAlias: "alpha" }
+    render(<WorkspaceShell backendUrl="http://127.0.0.1:8000" initialAgents={[...initialAgents, custom]}
+      initialSessions={initialSessions} workspace={workspace} />)
+    const input = screen.getByRole("textbox", { name: "消息" }) as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: "@alpha 更新 demo 按钮" } })
+    fireEvent.change(screen.getByLabelText("原生会话"), { target: { value: "continuous" } })
+    fireEvent.click(screen.getByLabelText("发送后自动执行"))
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() => expect(input.value).toBe("@alpha "))
+    expect(apiMocks.createSessionMessage.mock.calls[0][4]).toMatchObject({ nativeSession: "new" })
+    expect(apiMocks.createSessionMessage.mock.calls[0][8]).toBe(true)
+    fireEvent.change(input, { target: { value: input.value + "再更新标题" } })
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() => expect(apiMocks.createSessionMessage.mock.calls[1]?.[4]).toMatchObject({ nativeSession: "resume" }))
   })
 
   it("stages quoted messages as composer context and clears them", async () => {

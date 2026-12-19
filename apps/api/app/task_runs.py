@@ -167,8 +167,16 @@ def create_task_run(
     automatic_group: bool = False,
     fresh_native: bool = False,
     automatic_mobile: bool = False,
+    room_batch_id: str | None = None,
 ) -> TaskRun:
     task = _task_or_raise(db, task_id)
+    from app.room_coding import PLANNER as ROOM_PLANNER
+    if _plan_json(task).get("planner") == ROOM_PLANNER or room_batch_id:
+        if (_plan_json(task).get("planner") != ROOM_PLANNER or not room_batch_id
+                or room_batch_id != task.created_by_message_id or adapter_type
+                or retry_of_run_id or fallback_from_run_id or retry_metadata
+                or db.exec(select(TaskRun.id).where(TaskRun.task_id == task.id)).first()):
+            raise TaskRunLifecycleError("本次群聊仅授权每位助手执行一次，请重新发起。")
     session = _session_or_raise(db, task.session_id)
     _require_session_target(db, session, task)
     memory_snapshot = ensure_session_memory_snapshot(db, session)
@@ -255,7 +263,7 @@ def create_task_run(
     # Retry/fallback retains its explicit lifecycle and is never auto-created.
     plan = _plan_json(task)
     group = plan.get("groupAssignment")
-    serialize_start = (automatic_group or automatic_mobile or plan.get("mobileDispatch")
+    serialize_start = (automatic_group or automatic_mobile or plan.get("mobileDispatch") or plan.get("desktopDispatch")
                        or (isinstance(group, dict) and group.get("execution") == "automatic"))
     if serialize_start and not (retry_of_run_id or fallback_from_run_id):
         db.execute(
@@ -280,7 +288,7 @@ def create_task_run(
                 raise TaskRunLifecycleError("Group automatic execution authorization changed.")
         if db.exec(select(TaskRun).where(TaskRun.task_id == task.id)).first() is not None:
             db.rollback()
-            label = "Mobile task" if plan.get("mobileDispatch") else "Group task"
+            label = "Direct task" if plan.get("desktopDispatch") else "Mobile task" if plan.get("mobileDispatch") else "Group task"
             raise TaskRunLifecycleError(f"{label} already has an attempt; use its explicit retry action.")
     _ensure_scheduler_allows_run_creation(db, task)
 
@@ -292,11 +300,25 @@ def create_task_run(
         .values(updated_at=AgentHubSession.updated_at)
         .execution_options(synchronize_session=False)
     )
+    # A manual room transfer may have won the SQLite writer lock while we
+    # resolved the original provider. Never launch that stale selection.
+    if plan.get("planner") == "direct_assignment_v1":
+        current = db.exec(select(Task.plan_json).where(Task.id == task.id)).one_or_none()
+        if current is None or json.loads(current).get("agentProfileId") != plan_profile_id:
+            db.rollback()
+            raise TaskRunLifecycleError("Task assignment changed. Refresh before starting.")
     from app.user_edit_fences import pending_user_edit
 
     if pending_user_edit(db, session.id):
         db.rollback()
         raise TaskRunLifecycleError("Resolve the interrupted user code edit before starting another run.")
+    if selected_adapter != "scripted_mock":
+        from app.bot_usage import BudgetExceeded, require_capacity
+        try:
+            require_capacity(db, session.id)
+        except BudgetExceeded as exc:
+            db.rollback()
+            raise TaskRunLifecycleError(str(exc)) from exc
     from app.execution_worktrees import parallel_writer
 
     if parallel_writer(task):
@@ -355,7 +377,7 @@ def create_task_run(
     binding = capture_agent_instruction(
         db, workspace_id=session.workspace_id, agent=agent,
         role=_role_for_runtime_config(task, agent),
-        profile=custom_profile,
+        profile=custom_profile, room_assignment=bool(room_batch_id),
     )
     if custom_profile and binding.get("launch"):
         metrics["agentSelection"]["customProfile"]["launch"] = binding["launch"]
@@ -375,11 +397,13 @@ def create_task_run(
     from app.mcp_connections import BINDING as MCP_BINDING, capture_binding as capture_mcp, receipt as mcp_receipt
 
     previous_mcp = db.get(TaskRun, retry_of_run_id or fallback_from_run_id) if retry_of_run_id or fallback_from_run_id else None
-    mcp_binding = capture_mcp(db, session.workspace_id, agent.id, _role_for_runtime_config(task, agent),
+    mcp_binding = None if room_batch_id else capture_mcp(db, session.workspace_id, agent.id, _role_for_runtime_config(task, agent),
         custom_profile.id if custom_profile else None, previous=previous_mcp)
     if mcp_binding:
         metrics[MCP_BINDING] = mcp_binding
         metrics["mcp"] = mcp_receipt(mcp_binding, selected_adapter)
+    if room_batch_id and (mcp_binding or skills["packages"]):
+        raise TaskRunLifecycleError("本次独立开发不加载技能或 MCP，请检查助手默认设置。")
     if execution_worktree is not None:
         metrics[EXECUTION_WORKTREE_KEY] = execution_worktree
         if retry_of_run_id or fallback_from_run_id:

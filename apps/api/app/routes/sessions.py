@@ -228,6 +228,11 @@ def update_session(
 
 @router.patch("/sessions/{session_id}/organization", response_model=SessionResponse)
 def organize_session(session_id: str, request: SessionOrganizationRequest, db: DbSession = Depends(get_db)) -> AgentHubSession:
+    if request.archived:
+        from app.room_teams import require_inactive
+        from app.user_code_edits import _reserve
+        _reserve(db, session_id)
+        require_inactive(db, session_id)
     session = get_session(db, session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")

@@ -94,11 +94,14 @@ def suggest(db, session, worktrees, request):
     if reviewed != fingerprint:
         raise GitConflict(EXPIRED)
     db.rollback()
+    from app.bot_usage import BudgetExceeded, call_service
     try:
-        result = provider.create_plan(payload)
+        result = call_service(db, session_id, "commit", "提交说明", provider, payload)
         if result.status != "succeeded" or result.planner_source != "real_llm":
             raise ValueError
         message = _subject(result.raw_output)
+    except BudgetExceeded as exc:
+        raise HTTPException(409, str(exc)) from exc
     except Exception as exc:
         raise HTTPException(502, "生成失败或返回内容不可用，请检查 Planner 或手动填写。") from exc
     if _prepared(db, db.get(Session, session_id), worktrees, request.revision)[3] != reviewed:

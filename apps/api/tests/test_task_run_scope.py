@@ -594,6 +594,25 @@ def test_snapshot_rejects_named_ads_on_git_control_surface(
     )
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows long project paths")
+def test_long_project_git_log_is_still_fingerprinted(tmp_path, monkeypatch):
+    gitdir = tmp_path / ".git"
+    gitdir.mkdir()
+    (gitdir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    _stub_git_status(monkeypatch, b"")
+    leaf = Path("\\\\?\\" + str(gitdir)) / "logs/refs/heads/codex" / ("s" * 96) / ("t" * 96)
+    leaf.parent.mkdir(parents=True)
+    assert len(str(leaf)) > 264
+    leaf.write_bytes(b"baseline")
+    first = capture_worktree_scope_snapshot(tmp_path, control_key="scope-test-key")
+    assert first.available
+    leaf.write_bytes(b"modified")
+    second = capture_worktree_scope_snapshot(tmp_path, control_key="scope-test-key")
+    assert second.available and first.protected_control_digest != second.protected_control_digest
+    _write_named_ads(leaf, stream_name="agenthub_long_gitdir", content="protected")
+    assert not capture_worktree_scope_snapshot(tmp_path, control_key="scope-test-key").available
+
+
 class _FakeWindowsStreamApi:
     def __init__(
         self,

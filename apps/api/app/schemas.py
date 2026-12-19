@@ -503,6 +503,7 @@ class MessageRegenerateRequest(BaseModel):
 
 
 class MessageCreateRequest(BaseModel):
+    direct_start: bool = Field(default=False, alias="directStart", strict=True)
     bot_mode: Literal["direct", "coordinated"] | None = Field(default=None, alias="botMode")
     skill_ids: Optional[list[str]] = Field(default=None, alias="skillIds", max_length=3)
     attachment_ids: list[str] = Field(default_factory=list, alias="attachmentIds", max_length=4)

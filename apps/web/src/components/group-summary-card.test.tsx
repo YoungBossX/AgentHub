@@ -16,6 +16,17 @@ const receipt: GroupSummary = {
 }
 
 describe("group summary receipts", () => {
+  it("keeps the completed result visible when the summary is paused by a session budget", () => {
+    const retry = vi.fn()
+    render(<GroupSummaryCard summary={{ ...receipt, state: "failed", interpretation: null,
+      errorCode: "GROUP_SUMMARY_BUDGET_EXCEEDED" }} onRetry={retry} />)
+    expect(screen.getByText("任务组执行已完成")).toBeTruthy()
+    expect(screen.getByText(/请在「用量与预算」/)).toBeTruthy()
+    expect(screen.queryByText(/模型汇总失败/)).toBeNull()
+    expect(retry).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText("重试汇总"))
+    expect(retry).toHaveBeenCalledWith("group-1")
+  })
   it("shows interpretation, actual lineage, read-only and test boundaries", () => {
     render(<GroupSummaryCard summary={receipt} />)
     expect(screen.getByText("原生协调模型")).toBeTruthy()

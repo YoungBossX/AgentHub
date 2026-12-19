@@ -12,6 +12,31 @@ import {
   checkPort, startService, waitReady, stopServices,
 } from "./local-dev.mjs";
 
+test("Windows Codex discovery uses only a native executable and only for the API", () => {
+  const options = parseOptions([], {});
+  const env = { Path: ".;D:\\pkg\\node_modules\\.bin;\\\\server\\cli;E:\\npm" };
+  const native = path.win32.join("E:\\npm", "node_modules/@openai/codex/node_modules",
+    "@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe");
+  const probes = [];
+  const windows = { platform: "win32", arch: "x64", isFile(file) {
+    probes.push(file);
+    return file === native || file === "E:\\npm\\codex.cmd";
+  } };
+  const discovered = serviceEnvironments(options, env, windows);
+  assert.equal(discovered.api.CODEX_CLI_PATH, native);
+  assert.ok(probes.every(file => file.startsWith("E:\\npm\\")));
+  assert.equal(discovered.web.CODEX_CLI_PATH, undefined);
+  assert.equal(discovered.demoApi.CODEX_CLI_PATH, undefined);
+  assert.equal(env.CODEX_CLI_PATH, undefined);
+  const direct = { ...windows, isFile: file => file === "E:\\npm\\codex.exe" };
+  assert.equal(serviceEnvironments(options, env, direct).api.CODEX_CLI_PATH, "E:\\npm\\codex.exe");
+  const shim = { ...windows, isFile: file => file.endsWith(".cmd") };
+  assert.equal(serviceEnvironments(options, env, shim).api.CODEX_CLI_PATH, undefined);
+  const explicit = { ...env, CODEX_CLI_PATH: "C:\\tools\\codex.exe" };
+  assert.equal(serviceEnvironments(options, explicit, windows).api.CODEX_CLI_PATH, explicit.CODEX_CLI_PATH);
+  assert.equal(serviceEnvironments(options, env, { ...windows, platform: "linux" }).api.CODEX_CLI_PATH, undefined);
+});
+
 async function unusedPort() {
   const server = net.createServer();
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));

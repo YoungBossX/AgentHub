@@ -1992,6 +1992,15 @@ def _collect_tree_records(
         raise _SnapshotCaptureError
     _require_path_observations(observations)
     _append_protected_record(records, audit, category, "directory", label, "")
+    # A local Git reflog can exceed MAX_PATH even when the checkout is short.
+    # Use the extended spelling only for an already observed Git directory.
+    # Keep the original ancestor checks and prove both names refer to the same object.
+    if (os.name == "nt" and category == ".git" and path.is_absolute()
+            and re.fullmatch(r"[a-zA-Z]:", path.drive) and ".." not in path.parts):
+        path = Path("\\\\?\\" + str(path))
+        observations, alias = _extend_path_observations(observations, path)
+        if alias != observations[-2][1:]:
+            raise _SnapshotCaptureError
     for child in _stable_scandir(path, observations):
         _, child_observations = _stable_dir_entry_observations(
             child,

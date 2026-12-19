@@ -21,8 +21,8 @@ def test_fixed_revision_initializes_empty():
     apply(engine)
     with engine.connect() as connection:
         assert feature('app.schema_contract').inspect_schema(connection).state == 'current'
-        assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == '0002_database_integrity'
-    assert len(inspect(engine).get_table_names()) == 27
+        assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == '0004_bot_usage'
+    assert len(inspect(engine).get_table_names()) == 31
 
 
 def test_frozen_history_ignores_runtime_model_changes(monkeypatch):
@@ -83,7 +83,7 @@ def test_baseline_downgrade_does_not_drop_tables():
     with engine.begin() as connection:
         with pytest.raises(ValueError, match='downgrade'):
             command.downgrade(runtime.controlled_config(connection), 'base')
-        assert len(inspect(connection).get_table_names()) == 27
+        assert len(inspect(connection).get_table_names()) == 31
 
 
 def test_failed_ddl_rolls_back_revision_and_can_retry(monkeypatch):

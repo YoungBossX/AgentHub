@@ -292,6 +292,9 @@ class WorkerAction(BaseModel):
 
 def worker_output(request, text, environment=None):
     """Only called for a successful CLI exit with a terminal model answer."""
+    if getattr(request, "room_discussion", False):
+        from app.room_cli import output
+        return output(text, environment)
     if not request.worker_dialogue or not isinstance(text, str) or not text.strip().startswith(PREFIX):
         return {}
     body = text.strip()[len(PREFIX):]

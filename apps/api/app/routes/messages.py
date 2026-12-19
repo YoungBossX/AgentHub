@@ -221,6 +221,9 @@ def create_message(
         stream_state=request.stream_state,
         context_json=json.dumps(request.context, separators=(",", ":")),
     )
+    if request.direct_start and (request.bot_mode != "direct" or request.sender_type != "user"
+                                 or request.message_kind != "chat" or session.archived_at):
+        raise HTTPException(400, "仅当前会话的单 Bot 消息可以选择自动执行。")
     if "codingAssistant" in request.context and request.bot_mode != "direct":
         raise HTTPException(400, "编程助手仅支持单 Bot 模式。")
     if "nativeSession" in request.context and (request.bot_mode != "direct" or request.attachment_ids):
@@ -239,6 +242,9 @@ def create_message(
     context.pop("_plannerContextBudget", None)
     context.pop("_intentDecision", None)
     context.pop("_botMode", None)
+    context.pop("_directStartMessage", None)
+    if request.direct_start:
+        context["_directStartMessage"] = message.id
     context.pop("codingAssistant", None)
     context.pop("_codingAssistant", None)
     context.pop("_workerDialogue", None)
@@ -263,11 +269,15 @@ def create_message(
     message.context_json = json.dumps(context, separators=(",", ":"))
     bind_message_attachments(db, message, request.attachment_ids)
     created = create_session_message(db, session, message)
-    dispatch_message(db, created, background_tasks)
+    if request.direct_start:
+        dispatch_message(db, created, background_tasks, direct_start=True)
+    else:
+        dispatch_message(db, created, background_tasks)
     return message_response(db, created, preview=True)
 
 
-def dispatch_message(db: DbSession, created: Message, background_tasks: BackgroundTasks) -> None:
+def dispatch_message(db: DbSession, created: Message, background_tasks: BackgroundTasks,
+                     *, direct_start: bool = False) -> None:
     if created.sender_type == "user":
         try:
             # Reconcile persisted advisory reports before planning another change.
@@ -275,7 +285,12 @@ def dispatch_message(db: DbSession, created: Message, background_tasks: Backgrou
             planned_tasks = plan_for_message(db, created, created.content_md)
             complete_synthetic_planning_tasks(db, planned_tasks)
             refresh_session_scheduler_state(db, created.session_id)
-            auto_start_safe_tasks(db, planned_tasks, background_tasks)
+            if direct_start and len(planned_tasks) == 1 and planned_tasks[0].created_by_message_id == created.id:
+                from app.mobile_dispatch import request_start
+                if request_start(db, planned_tasks[0], desktop=True) == "queued":
+                    schedule_task_run_execution(background_tasks)
+            else:
+                auto_start_safe_tasks(db, planned_tasks, background_tasks)
         except MentionParseError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

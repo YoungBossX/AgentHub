@@ -561,7 +561,8 @@ def agent_run_request_for(
         workspace_id=session.workspace_id,
     )
     merged_plan_context["memorySnapshot"] = memory_snapshot_metadata(memory_snapshot)
-    context_pack = build_session_context_pack(
+    candidate = task_plan.get("planner") == "room_candidates_v1"
+    context_pack = {"providerVisibleContext": {"canonicalContext": {"source": "room_assignment"}}} if candidate else build_session_context_pack(
         db,
         task,
         plan_context=merged_plan_context,
@@ -616,14 +617,14 @@ def agent_run_request_for(
         worker_dialogue=bool(turn),
         images=attachment_images,
         has_attachments=bool(attachment_context),
-        private_input=bool(turn or rework or instruction_binding.get("privateInput")),
+        private_input=bool(candidate or turn or rework or instruction_binding.get("privateInput")),
         taskRunId=task_run.id,
         sessionId=session.id,
         workspaceId=session.workspace_id,
         worktreePath=task_run.worktree_path,
         agentId=task_run.agent_id,
         adapterType=adapter_type,
-        instruction=build_role_instruction(
+        instruction="" if candidate else build_role_instruction(
             task,
             agent,
             context_pack,
@@ -636,6 +637,12 @@ def agent_run_request_for(
         demoMode=True,
         fallbackPolicy="scripted_mock" if adapter_type == "scripted_mock" else "none",
     )
+    if candidate:
+        from app.room_coding import instruction
+        try:
+            request.instruction = instruction(db, task, session, task_run)
+        except ValueError as exc:
+            raise TaskRunLifecycleError("群聊编码的成员或项目范围已变化。") from exc
     if rework:
         request.instruction += (
             "\nRebuild only your isolated branch from its clean original baseline. "
@@ -1294,6 +1301,14 @@ async def _launch_adapter_at_final_execution_boundary(
             db, request.workspace_id, internal_metrics_for_run(current_run), request.adapter_type,
         ) != request.permission_profile:
             raise _execution_access_capabilities_error()
+        if request.plan_context.get("planner") == "room_candidates_v1":
+            from app.room_coding import instruction
+            try:
+                if request.instruction != instruction(db, db.get(Task, current_run.task_id),
+                        db.get(AgentHubSession, request.session_id), current_run):
+                    raise _execution_access_capabilities_error()
+            except ValueError as exc:
+                raise _execution_access_capabilities_error() from exc
         if isinstance(native_binding, dict) and internal_metrics_for_run(current_run).get(NATIVE_REVIEW_BINDING_KEY) != native_binding:
             raise _execution_lease_ownership_error()
         boundary_verified = True

@@ -62,6 +62,7 @@ class AgentRunRequest(AdapterModel):
     images: tuple[ImageInput, ...] = Field(default=(), exclude=True, repr=False)
     has_attachments: bool = Field(default=False, exclude=True)
     worker_dialogue: bool = Field(default=False, exclude=True)
+    room_discussion: bool = Field(default=False, exclude=True)
     private_input: bool = Field(default=False, exclude=True)
     native_session: NativeLaunch | None = Field(default=None, exclude=True, repr=False)
 

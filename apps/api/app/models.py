@@ -111,6 +111,43 @@ class Session(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utc_now)
 
 
+class BotBudget(SQLModel, table=True):
+    id: str = Field(primary_key=True, foreign_key="session.id")
+    limits_json: str = "{}"
+    version: int = 1
+
+
+class BotServiceCall(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    session_id: str = Field(foreign_key="session.id", index=True)
+    kind: str
+    actor: str
+    state: str = "running"
+    usage_json: str = "{}"
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class BotRoom(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    session_id: str = Field(foreign_key="session.id", index=True)
+    name: str
+    members_json: str
+    version: int = 1
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class BotRoomPost(SQLModel, table=True):
+    __table_args__ = (Index("ix_botroompost_sequence", "room_id", "sequence", unique=True),)
+    id: str = Field(default_factory=new_id, primary_key=True)
+    room_id: str = Field(foreign_key="botroom.id")
+    sequence: int
+    kind: str
+    body: str
+    metadata_json: str = "{}"
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class Message(SQLModel, table=True):
     __table_args__ = (Index("ix_message_session_order", "session_id", "created_at", "id"),
                       Index("ix_message_session_pins", "session_id", "pinned_at", "created_at", "id"))

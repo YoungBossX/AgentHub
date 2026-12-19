@@ -318,10 +318,17 @@ def plan_for_message(
         raise MentionParseError("编程助手的项目目标已变更，请重新确认。")
     decision = recognize_intent(content, roles=tuple(parsed.roles))
     _record_intent_decision(db, message, decision)
-    tasks = _plan_for_message(
-        db, message, content, parsed=parsed, decision=decision,
-        demo_selected=assistant == {"role": "frontend", "targetId": DEMO_FRONTEND_TARGET_ID},
-    )
+    from app.bot_usage import BudgetExceeded
+    try:
+        tasks = _plan_for_message(
+            db, message, content, parsed=parsed, decision=decision,
+            demo_selected=assistant == {"role": "frontend", "targetId": DEMO_FRONTEND_TARGET_ID},
+        )
+    except BudgetExceeded as exc:
+        _create_orchestrator_boundary_message(
+            db, message, f"{exc}未启动模型规划，请在「用量与预算」核对后重新发送。"
+        )
+        return []
     if tasks:
         first_plan = json.loads(tasks[0].plan_json)
         group = first_plan.get("groupAssignment", {})
@@ -360,7 +367,11 @@ def _plan_for_message(
     db: DbSession, message: Message, content: str, *,
     parsed: ParsedMentions, decision: IntentDecision, demo_selected: bool = False,
 ) -> list[Task]:
-    existing_tasks = list_session_tasks(db, message.session_id)
+    # Room experiments have no automatic integration. Never use one candidate
+    # as a dependency for a later regular assignment on the canonical tree.
+    from app.run_pipeline import plan_json_for_task
+    existing_tasks = [task for task in list_session_tasks(db, message.session_id)
+                      if plan_json_for_task(task).get("planner") != "room_candidates_v1"]
     active_tasks = _active_planning_tasks(existing_tasks)
     routed_role = parsed.roles[0] if parsed.roles else "orchestrator"
     if routed_role == "orchestrator":

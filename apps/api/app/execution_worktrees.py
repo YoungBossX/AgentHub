@@ -67,10 +67,18 @@ def _paths(session: Session, run_id: str) -> tuple[Path, Path, str]:
     source = Path(session.worktree_path).absolute()
     root = source.parent / f".executions-{session.id}"
     destination = root / run_id
+    branch = f"codex/agenthub-execution/{session.id}/{run_id}"
+    if session.session_type == "project":
+        # Git for Windows also embeds the leaf name in .git/worktrees.
+        # Preserve the full UUID without exhausting its GIT_DIR limit.
+        key = UUID(run_id).hex
+        root = source.parent / ".runs" / key[:24]
+        destination = root / key[24:]
+        branch = f"codex/r/{key}"
     for path in (source, root, destination):
         if path.resolve() != path:
             raise ExecutionWorktreeError("Execution worktree paths must not traverse links.")
-    return source, destination, f"codex/agenthub-execution/{session.id}/{run_id}"
+    return source, destination, branch
 
 
 def _repository_identity(source: Path) -> tuple[str, Path]:
@@ -96,6 +104,12 @@ def parallel_baseline(session: Session) -> str:
 
 def parallel_group(task: Task) -> dict:
     plan = _object(task.plan_json)
+    if plan.get("planner") == "room_candidates_v1":
+        batch = plan.get("roomBatch")
+        if (isinstance(batch, dict) and batch.get("id") == task.created_by_message_id
+                and batch.get("joinId") is None and task.id in batch.get("writers", [])):
+            return batch
+        return {}
     group = plan.get("groupAssignment")
     if (not isinstance(group, dict) or group.get("id") != task.created_by_message_id
             or plan.get("planner") != "explicit_group_v1"):
@@ -124,6 +138,26 @@ def parallel_siblings(first: Task, second: Task) -> bool:
             and parallel_group(first) == parallel_group(second))
 
 
+def _supported_target(db, task, session, target_id):
+    if _object(task.plan_json).get("planner") != "room_candidates_v1":
+        return target_id in BUILTIN_WRITE_TARGETS and session.session_type != "project"
+    from app.managed_projects import metadata, project_target
+    from app.agent_creation import _digest
+    from app.session_repository import branch_prefix, run_git
+    try:
+        target = project_target(db, session)
+        group = parallel_group(task)
+        root = Path(session.worktree_path)
+        branch = run_git(root, "symbolic-ref", "HEAD").decode().strip()
+        prefix = "refs/heads/" + branch_prefix(session)
+        identity = root.stat()
+        return (target.target_id == target_id and parallel_writer(task) and branch.startswith(prefix)
+                and group["project"] == _digest([metadata(session, target), group["base"],
+                    branch[len(prefix):], identity.st_dev, identity.st_ino]))
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError):
+        return False
+
+
 def allocate_execution_worktree(
     db: DbSession, *, task: Task, session: Session, run_id: str,
     target_id: Optional[str], access_mode: str, previous_run_id: Optional[str] = None,
@@ -141,9 +175,9 @@ def allocate_execution_worktree(
     if not isolation_requested(task) and not retry_isolated:
         return None, None
     try:
-        if (access_mode != "write" or target_id not in BUILTIN_WRITE_TARGETS
+        if (access_mode != "write" or not _supported_target(db, task, session, target_id)
                 or task.intent_type not in {"frontend_change", "backend_change"}):
-            raise ExecutionWorktreeError("Isolation supports built-in demo write targets only.")
+            raise ExecutionWorktreeError("Isolation requires built-in demo writes or a verified project batch.")
         source, destination, branch = _paths(session, run_id)
         base, _ = _repository_identity(source)
         if _git(source, "status", "--porcelain", "--untracked-files=all"):
@@ -157,7 +191,7 @@ def allocate_execution_worktree(
         if destination.exists():
             raise ExecutionWorktreeError("Execution worktree destination already exists.")
     except ExecutionWorktreeError as exc:
-        if retry_isolated or parallel_writer(task):
+        if retry_isolated or parallel_writer(task) or _object(task.plan_json).get("planner") == "room_candidates_v1":
             raise
         return None, str(exc)
 
@@ -193,7 +227,7 @@ def validate_execution_worktree(db: DbSession, run: TaskRun) -> dict:
         "sessionWorktreePath": str(source), "worktreePath": str(destination),
         "branch": branch, "baseCommit": run.base_ref,
     }
-    if (target_id not in BUILTIN_WRITE_TARGETS
+    if (not _supported_target(db, task, session, target_id)
             or run.worktree_path != str(destination)
             or any(binding.get(key) != value for key, value in expected.items())):
         raise ExecutionWorktreeError("Execution worktree binding does not match its owner.")

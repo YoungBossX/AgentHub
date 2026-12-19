@@ -1191,6 +1191,7 @@ export async function createSessionMessage(
   attachmentIds: string[] = [],
   skillIds: string[] | null = null,
   botMode?: BotExecutionMode,
+  directStart = false,
 ): Promise<ChatMessage> {
   const body: Record<string, unknown> = {
     contentMd,
@@ -1202,6 +1203,7 @@ export async function createSessionMessage(
   if (attachmentIds.length) body.attachmentIds = attachmentIds
   if (skillIds !== null) body.skillIds = skillIds
   if (botMode) body.botMode = botMode
+  if (directStart && botMode === "direct") body.directStart = true
   const response = await controlledRequest(fetcher, apiUrl(backendUrl, `/sessions/${sessionId}/messages`), {
     body: JSON.stringify(body),
     headers: { "Content-Type": "application/json" },

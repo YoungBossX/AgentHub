@@ -43,7 +43,7 @@ def _idle(db, session_id):
         raise UserPatchConflict("Session has pending execution or held locks; wait before editing files.")
 
 
-def _owner(db, session_id, source_id):
+def _owner(db, session_id, source_id, *, room_proof=None):
     source = db.get(Artifact, source_id)
     run = db.get(TaskRun, source.task_run_id) if source else None
     task = db.get(Task, run.task_id) if run else None
@@ -70,7 +70,7 @@ def _owner(db, session_id, source_id):
             try:
                 _, head, _ = managed_head(session, service)
                 if (project_target(db, session).target_id != target.target_id
-                        or _sources(db, session).get(target.target_id) != source.id):
+                        or (not room_proof and _sources(db, session).get(target.target_id) != source.id)):
                     raise ValueError("Stale project evidence")
             except (ValueError, subprocess.SubprocessError) as exc:
                 raise UserPatchError("Invalid project or Diff binding.") from exc
@@ -82,7 +82,12 @@ def _owner(db, session_id, source_id):
             registered = _git(service.repo_root, "worktree", "list", "--porcelain").splitlines()
             if not any(line.startswith("worktree ") and Path(line[9:]).resolve() == root for line in registered):
                 raise UserPatchError("Session worktree is not registered.")
-        if requires_integration(run):
+        if room_proof:
+            if (session.session_type != "project" or not requires_integration(run)
+                    or task.created_by_message_id != room_proof["batchId"] or run.id not in room_proof["runIds"]
+                    or source.id != room_proof["sources"][0]):
+                raise UserPatchError("Room selection does not own this source.")
+        elif requires_integration(run):
             from app.dag_integration import integration_for_run
             if integration_for_run(db, run) is None:
                 raise UserPatchConflict("Isolated output must be integrated before editing canonical files.")
@@ -174,12 +179,14 @@ def _state(db, artifact, state, reason):
 
 
 def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=None, content=None,
-                 expected_sha256=None, expected_binding=None, expected_changes=None, file_guard=None):
+                 expected_sha256=None, expected_binding=None, expected_changes=None, file_guard=None, room_proof=None):
     if str(UUID(operation_id)) != operation_id:
         raise UserPatchError("An operation requires a canonical UUID.")
     identity = [session_id, source_id, patch, path, content, expected_sha256, expected_binding]
     if file_guard is not None:
         identity.append(file_guard)
+    if room_proof:
+        identity.append(room_proof)
     request_hash = _hash(identity)
     _reserve(db, session_id)
     existing = db.get(Artifact, operation_id)
@@ -191,7 +198,10 @@ def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=No
     if pending_user_edit(db, session_id):
         raise UserPatchConflict("An earlier user edit still needs reconciliation.")
     _idle(db, session_id)
-    root, target, binding, head = _owner(db, session_id, source_id)
+    root, target, binding, head = _owner(db, session_id, source_id, room_proof=room_proof)
+    if room_proof:
+        from app.room_delivery import verify
+        verify(db, db.get(Session, session_id), source_id, room_proof, patch)
     with UserEditFiles(root) as files:
         if patch is None:
             validate_path(path)
@@ -214,6 +224,8 @@ def prepare_edit(db, session_id, source_id, operation_id, *, patch=None, path=No
                       "mode": stat.S_IMODE((root / item.path).stat().st_mode) if item.before is not None else 0o644}
                      for item in changes]
     evidence = {"binding": binding, "changes": snapshots}
+    if room_proof:
+        evidence["roomProof"] = room_proof
     if file_guard is not None:
         evidence["fileGuard"] = file_guard
     snapshot = json.dumps(evidence, ensure_ascii=True)
@@ -250,7 +262,11 @@ def apply_edit(db, session_id, operation_id):
     metadata = json.loads(artifact.meta_json)
     snapshot = _snapshot(db, artifact)
     try:
-        root, target, binding, _ = _owner(db, session_id, metadata["sourceArtifactId"])
+        proof = snapshot.get("roomProof")
+        root, target, binding, _ = _owner(db, session_id, metadata["sourceArtifactId"], room_proof=proof)
+        if proof:
+            from app.room_delivery import verify
+            verify(db, db.get(Session, session_id), metadata["sourceArtifactId"], proof, render_text_patch(_changes(snapshot)))
         if binding != snapshot["binding"]:
             raise UserPatchConflict("Target or repository version changed.")
         changes = _changes(snapshot)
@@ -304,7 +320,7 @@ def reconcile_edit(db, session_id, operation_id, *, keep_current=False, startup=
     try:
         metadata = json.loads(artifact.meta_json)
         snapshot = _snapshot(db, artifact)
-        root, target, binding, _ = _owner(db, session_id, metadata["sourceArtifactId"])
+        root, target, binding, _ = _owner(db, session_id, metadata["sourceArtifactId"], room_proof=snapshot.get("roomProof"))
         if binding != snapshot["binding"]:
             raise UserPatchConflict("Ownership changed.")
         changes = _changes(snapshot)

@@ -23,7 +23,10 @@ export function GroupSummaryCard({ summary, onRetry }: { summary: GroupSummary; 
       </div>
       {summary.state === "calling" ? <p role="status">协调 Agent 正在根据执行证据汇总…</p> : null}
       {summary.state === "superseded" ? <p>输入已过期，请查看最新运行或后续汇总。</p> : null}
-      {summary.state === "failed" ? <div className="rounded border border-amber-300 p-2"><p>模型汇总失败；任务运行结果未改变。</p><code className="text-xs">{summary.errorCode}</code>
+      {summary.state === "failed" ? <div className="rounded border border-amber-300 p-2">
+        {summary.errorCode === "GROUP_SUMMARY_BUDGET_EXCEEDED"
+          ? <p>会话预算已暂停模型汇总。请在「用量与预算」核对后重试汇总。</p>
+          : <><p>模型汇总失败。任务运行结果未改变。</p><code className="text-xs">{summary.errorCode}</code></>}
         {summary.current && onRetry ? <button type="button" onClick={() => onRetry(summary.groupId)} className="ml-3 rounded border border-[var(--border)] px-2 py-1 text-xs">重试汇总</button> : null}
       </div> : null}
       {summary.state === "completed" ? <p className="whitespace-pre-wrap">{summary.interpretation?.summary ?? "未配置原生协调模型，以下为确定性执行记录。"}</p> : null}

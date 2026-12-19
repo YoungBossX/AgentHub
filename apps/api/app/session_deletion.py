@@ -8,7 +8,7 @@ from sqlmodel import Session as DbSession, select
 from app.message_regeneration import regeneration_view
 from app.models import (
     Artifact, ArtifactVersion, Deployment, Diff, ExternalProjectTarget, MemorySnapshot, Message, MessageAttachment,
-    Preview, PreviewDeployJob, Review, Session, SessionExecutionLedger,
+    BotRoom, BotRoomPost, Preview, PreviewDeployJob, Review, Session, SessionExecutionLedger,
     SessionQueueEntry, TargetLock, Task, TaskRun, TaskRunEvent,
 )
 from app.schemas import SessionDeleteRequest
@@ -28,6 +28,8 @@ def delete_session_records(db: DbSession, session_id: str, request: SessionDelet
             raise HTTPException(404, "会话不存在。")
         if session.title != request.expected_title or session.updated_at != request.expected_updated_at:
             raise HTTPException(409, "会话已更新，请刷新并重新确认。")
+        from app.room_teams import require_inactive
+        require_inactive(db, session_id)
         try:
             _idle(db, session_id)
         except UserPatchConflict as exc:
@@ -55,7 +57,11 @@ def delete_session_records(db: DbSession, session_id: str, request: SessionDelet
         def remove(model, scope):
             db.execute(delete(model).where(scope).execution_options(synchronize_session=False))
 
-        for model in (SessionExecutionLedger, PreviewDeployJob, SessionQueueEntry, TargetLock, MessageAttachment):
+        from app.models import BotBudget, BotServiceCall
+        remove(BotBudget, BotBudget.id == session_id)
+        remove(BotServiceCall, BotServiceCall.session_id == session_id)
+        remove(BotRoomPost, BotRoomPost.room_id.in_(select(BotRoom.id).where(BotRoom.session_id == session_id)))
+        for model in (BotRoom, SessionExecutionLedger, PreviewDeployJob, SessionQueueEntry, TargetLock, MessageAttachment):
             remove(model, model.session_id == session_id)
         for model in (Review, Deployment, Preview, Diff, ArtifactVersion):
             remove(model, model.artifact_id.in_(artifacts))
