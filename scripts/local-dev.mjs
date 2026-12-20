@@ -133,6 +133,28 @@ export async function resolvePython(root, env = process.env) {
   throw new Error("Missing Python environment. Create .venv, activate Conda, or set AGENTHUB_PYTHON_BIN; see docs/local-usage.md.");
 }
 
+async function checkDatabase(python, root, env) {
+  // Match the API's config and relative SQLite paths. Never invoke startup or migration here.
+  const { code, output } = await new Promise(resolve => {
+    execFile(python, ["-B", "-m", "app.db_migrations", "status"], {
+      cwd: path.join(root, "apps/api"), env: { ...env, PYTHONIOENCODING: "utf-8" },
+      timeout: 15000, maxBuffer: 65536, windowsHide: true,
+    }, (error, stdout) => resolve({ code: error ? error.code : 0, output: stdout }));
+  });
+  // Never propagate raw configuration errors, SQLite paths or untrusted schema names.
+  let report;
+  try { report = JSON.parse(output); } catch { /* Fail closed below. */ }
+  if (code === 0 && report?.state === "empty") return "empty";
+  if (code === 0 && report?.state === "current" && report.head && report.head === report.revision) return "current";
+  if (code === 2 && ["legacy-compatible", "upgrade-required"].includes(report?.state)) {
+    throw new Error("数据库需要升级。请先运行 pnpm db:status，停止服务后按 docs/database-migrations.md 使用 pnpm db:migrate --backup-dir <新的外部目录> 离线备份并升级。");
+  }
+  if (code === 1 && report?.state === "incompatible") {
+    throw new Error("数据库结构不兼容。请运行 pnpm db:status 核对结构和备份，保留原库。");
+  }
+  throw new Error("无法核验数据库。请检查 API 配置、文件访问权限和依赖，运行 pnpm db:status 查看详情。");
+}
+
 export async function preflight(options, root = repoRoot, env = process.env) {
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (!((major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major >= 24)) {
@@ -157,7 +179,8 @@ export async function preflight(options, root = repoRoot, env = process.env) {
   await checkPort(options.apiPort, "API", { launchOptions: options });
   await checkPort(options.webPort, "Web", { launchOptions: options });
   if (options.demoApi) await checkPort(5174, "Demo API", { launchOptions: options });
-  return { python, nextCli, pythonVersion: version };
+  const databaseState = await checkDatabase(python, root, env);
+  return { python, nextCli, pythonVersion: version, databaseState };
 }
 
 export function startService(spec, { quiet = false } = {}) {
@@ -262,7 +285,8 @@ export function launchLocal(options, env = process.env, { nodeExecutable = proce
 
   const ready = (async () => {
     const installed = await preflight(options, repoRoot, env);
-    console.log(`[local] Dependencies and ports OK: Node ${process.versions.node}, Python ${installed.pythonVersion}.`);
+    const database = installed.databaseState === "current" ? "数据库版本已就绪" : "空库，首次启动时初始化";
+    console.log(`[local] 依赖和端口检查通过，Node ${process.versions.node}，Python ${installed.pythonVersion}，${database}。`);
     if (options.doctor) return;
     if (stopping) throw new Error("Startup cancelled.");
     const environments = serviceEnvironments(options, env);

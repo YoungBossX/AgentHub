@@ -149,6 +149,7 @@ def initial(db, session, room, data, topic, members):
         postId=data.postId,
         members=members,
         maxTurns=data.maxTurns,
+        sources=[r.model_dump() for r in data.sources],
         approval=_digest([session.id, room.id, data.postId, data.maxTurns, topic, members]),
         nextId=members[0]["id"],
         status="running",
@@ -208,8 +209,10 @@ def resolve_turn(state, actor, turn):
 
 
 def valid(db, session, room, state):
+    from app.room_evidence import ground
     try:
         topic, members = topic_and_members(db, session, room, state["postId"], [p["id"] for p in state["members"]])
+        topic = ground(db, session, topic, members, state.get("sources"))
     except HTTPException:
         return None
     approval = _digest([session.id, room.id, state["postId"], state["maxTurns"], topic, members])

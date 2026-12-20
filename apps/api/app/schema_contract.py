@@ -7,11 +7,13 @@ from sqlalchemy import Connection, inspect
 from migrations.baseline_v1 import HEAD as BASELINE_HEAD, SCHEMA, LEGACY_COLUMNS, LEGACY_WITHOUT_FKS
 from migrations.baseline_v2 import HEAD as INTEGRITY_HEAD, SCHEMA as INTEGRITY_SCHEMA
 from migrations.rooms_v3 import HEAD as ROOMS_HEAD, ROOM_TABLES
-from migrations.usage_v4 import HEAD, USAGE_TABLES
+from migrations.usage_v4 import HEAD as USAGE_HEAD, USAGE_TABLES
+from migrations.turns_v5 import HEAD, TURN_TABLES
 
 ROOM_SCHEMA = {**INTEGRITY_SCHEMA, **ROOM_TABLES}
-CURRENT_SCHEMA = {**ROOM_SCHEMA, **USAGE_TABLES}
-REVISIONS = (BASELINE_HEAD, INTEGRITY_HEAD, ROOMS_HEAD, HEAD)
+USAGE_SCHEMA = {**ROOM_SCHEMA, **USAGE_TABLES}
+CURRENT_SCHEMA = {**USAGE_SCHEMA, **TURN_TABLES}
+REVISIONS = (BASELINE_HEAD, INTEGRITY_HEAD, ROOMS_HEAD, USAGE_HEAD, HEAD)
 
 
 @dataclass(frozen=True)
@@ -83,8 +85,9 @@ def inspect_target_schema(connection: Connection, *, target_revision: str) -> Sc
                 or inspector.get_check_constraints('alembic_version')
                 or inspector.get_indexes('alembic_version')):
             issues.append('Invalid version table primary key or constraints')
-    strict = revision in (INTEGRITY_HEAD, ROOMS_HEAD, HEAD)
-    schema = {HEAD: CURRENT_SCHEMA, ROOMS_HEAD: ROOM_SCHEMA, INTEGRITY_HEAD: INTEGRITY_SCHEMA}.get(revision, SCHEMA)
+    strict = revision in REVISIONS[1:]
+    schema = {HEAD: CURRENT_SCHEMA, USAGE_HEAD: USAGE_SCHEMA, ROOMS_HEAD: ROOM_SCHEMA,
+              INTEGRITY_HEAD: INTEGRITY_SCHEMA}.get(revision, SCHEMA)
     unknown = tables - set(schema) - {'alembic_version'}
     issues.extend('Unexpected table: ' + name for name in sorted(unknown))
     for name, expected in schema.items():

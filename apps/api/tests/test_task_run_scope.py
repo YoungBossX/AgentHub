@@ -594,6 +594,33 @@ def test_snapshot_rejects_named_ads_on_git_control_surface(
     )
 
 
+def test_deep_linked_worktree_reads_real_git_layers_and_keeps_control_identity(tmp_path):
+    # Keep the checkout short but push its linked Git metadata past 220 characters.
+    source = tmp_path / ("s" * max(1, 148 - len(str(tmp_path))))
+    source.mkdir()
+    root = tmp_path / ("w" * 60)
+
+    def git(*args):
+        subprocess.run(["git", "-c", "core.hooksPath=", *args], cwd=source, capture_output=True, check=True)
+
+    git("init", "--template=")
+    git("config", "core.longpaths", "true")
+    (source / "example.txt").write_bytes(b"original\n")
+    git("add", "example.txt")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "base")
+    git("worktree", "add", "--detach", str(root), "HEAD")
+    control = source / ".git" / "worktrees" / root.name
+    assert len(str(control)) > 220
+    first = capture_worktree_scope_snapshot(root, control_key="scope-test-key")
+    assert first.available and Path(first._trusted_git_dir) == control
+    assert str(control) not in str(first.to_metadata())
+    (root / "example.txt").write_bytes(b"changed\n")
+    second = capture_worktree_scope_snapshot(root, control_key="scope-test-key", trusted_git_dir=control)
+    assert second.available and first.entries != second.entries
+    assert second.protected_control_digest == first.protected_control_digest
+    assert (source / "example.txt").read_bytes() == b"original\n"
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows long project paths")
 def test_long_project_git_log_is_still_fingerprinted(tmp_path, monkeypatch):
     gitdir = tmp_path / ".git"

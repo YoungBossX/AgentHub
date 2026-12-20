@@ -16,7 +16,29 @@ from app.session_push import _consume_review, _issue_review
 router = APIRouter(prefix="/sessions/{session_id}/bot-rooms/{room_id}/teams")
 
 
+class Search(Input):
+    kind: Literal["source", "diff"] = "source"
+    query: str = Field(default="", max_length=120)
+
+
+class Reference(Input):
+    kind: Literal["source", "diff"] = "source"
+    path: str = Field(min_length=1, max_length=512)
+    start: int = Field(ge=1)
+    end: int = Field(ge=1)
+    version: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+@router.post("/evidence")
+def evidence(session_id: str, room_id: str, data: Search, db: DB = Depends(get_db)):
+    from app.room_evidence import search
+    session = scope(db, session_id)
+    find_room(db, session, room_id)
+    return dict(hits=search(db, session, data.query, data.kind))
+
+
 class Start(Input):
+    sources: list[Reference] = Field(default_factory=list, max_length=4)
     version: int = Field(ge=1)
     postId: str
     members: list[str] = Field(min_length=2, max_length=6)
@@ -41,6 +63,8 @@ def start(session_id: str, room_id: str, data: Start, background: BackgroundTask
     if state and state["status"] in teams.ACTIVE:
         raise HTTPException(409, "本群已有未结束的讨论。")
     topic, members = teams.topic_and_members(db, session, room, data.postId, data.members)
+    from app.room_evidence import ground
+    topic = ground(db, session, topic, members, [r.model_dump() for r in data.sources])
     binding = ("room-team", session_id, room_id, data.postId)
     fingerprint = _digest([data.version, data.maxTurns, topic, members])
     if not data.confirm:

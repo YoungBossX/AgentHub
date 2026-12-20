@@ -10,13 +10,17 @@ const primary = "rounded-lg bg-[var(--primary)] px-3 py-2 font-medium text-[var(
 const titles: Record<string, string> = { running: "讨论中", waiting: "等你答复", completed: "讨论完成",
   stopped: "已停止", expired: "讨论中断", limited: "达到调用上限", failed: "讨论未完成" }
 
-type Scope = { version: number; postId: string; members: string[]; maxTurns: number }
-type Preview = { ticket: string; topic: { message: string; quote: string }; members: Speaker[]; maxTurns: number }
+import { RoomEvidence, type Reference } from "./room-evidence"
+
+type Scope = { version: number; postId: string; members: string[]; maxTurns: number; sources?: Reference[] }
+type Preview = { ticket: string; topic: { message: string; quote: string
+  evidence?: (Omit<Reference, "version"> & { text: string })[] }; members: Speaker[]; maxTurns: number }
 type Common = { url: string; version: number; busy: boolean; run: (action: () => Promise<void>) => void; reload: () => Promise<void> }
 
-export function StartDiscussion({ url, version, busy, run, reload, postId, speakers, close }: Common & {
-  postId: string; speakers: Speaker[]; close: () => void
+export function StartDiscussion({ url, version, busy, run, reload, postId, speakers, managed, close }: Common & {
+  postId: string; speakers: Speaker[]; managed?: boolean; close: () => void
 }) {
+  const [sources, setSources] = useState<Reference[]>([])
   const [selected, setSelected] = useState(speakers.slice(0, 2).map(m => m.id))
   const [limit, setLimit] = useState(4)
   const [approval, setApproval] = useState<{ scope: Scope; preview: Preview }>()
@@ -34,7 +38,11 @@ export function StartDiscussion({ url, version, busy, run, reload, postId, speak
           {approval.preview.topic.message}{approval.preview.topic.quote && "\n引用 · " + approval.preview.topic.quote}
         </blockquote>
         {members.map(m => <p key={m.id} className="break-all">@{m.alias} · {m.name} · {provider(m.adapter)} · {m.launch.model || "默认模型"}{m.duty && " · " + m.duty}</p>)}
-        <p className="leading-5">最多调用 {approval.preview.maxTurns} 次，可能产生费用。各助手接收上面的话题、自己的公开职责、参与者别名和这次讨论中的发言。补充指令和答复也会共享。不带项目文件、个人记忆或其他群聊，不自动改代码。</p>
+        {approval.preview.topic.evidence?.map((e, i) => <div key={i} className="min-w-0 break-all">
+          <b>{e.path} · {e.kind === "source" ? "源码" : "差异"} · {e.start}–{e.end} 行</b>
+          <pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap rounded bg-[var(--surface-muted)] p-2">{e.text}</pre>
+        </div>)}
+        <p className="leading-5">最多调用 {approval.preview.maxTurns} 次，可能产生费用。各助手接收上面的话题、自己的公开职责、参与者别名和这次讨论中的发言。补充指令和答复也会共享。{sources.length ? "所列代码片段将发给所有讨论成员，请确认可以共享。" : "不带项目文件。"}不带个人记忆或其他群聊，不自动改代码。</p>
         <div className="flex justify-end gap-2">
           <button type="button" disabled={busy} className={button} onClick={() => setApproval(undefined)}>返回调整</button>
           <button type="button" disabled={busy || approval.scope.version !== version} className={primary} onClick={() => run(async () => {
@@ -45,6 +53,7 @@ export function StartDiscussion({ url, version, busy, run, reload, postId, speak
         </div>
       </> : <>
         <p>按选择顺序发言，助手可相互提问和委派分析。请选择 2 至 6 位成员。</p>
+        {managed && <RoomEvidence url={endpoint} sources={sources} change={setSources} busy={busy} run={run} />}
         <div className="grid gap-2 sm:grid-cols-2">
           {speakers.map(m => <label key={m.id} className={field + " flex cursor-pointer items-center gap-2"}>
             <input type="checkbox" checked={selected.includes(m.id)} disabled={busy} onChange={event =>
@@ -56,7 +65,7 @@ export function StartDiscussion({ url, version, busy, run, reload, postId, speak
           <label>调用上限 <input className={field + " w-16"} type="number" min={Math.max(2, selected.length)} max={12} value={limit}
             onChange={e => setLimit(Number(e.target.value))} /> 次</label>
           <button type="button" className={primary} disabled={busy || !valid} onClick={() => run(async () => {
-            const scope = { postId, version, members: selected, maxTurns: limit }
+            const scope = { postId, version, members: selected, maxTurns: limit, ...(sources.length ? { sources } : {}) }
             const preview = await roomRequest<Preview>(endpoint, "POST", scope)
             setApproval({ scope, preview })
           })}>核对讨论范围</button>

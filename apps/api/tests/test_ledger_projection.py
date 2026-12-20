@@ -1,11 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from threading import Barrier
 
 from sqlalchemy import event, insert
-from sqlmodel import Session as DbSession, SQLModel
+from sqlmodel import Session as DbSession, SQLModel, select
 
 from app.db_engine import create_runtime_engine
 from app.ledger import active_agents_for_ledger, changed_files_for_ledger, refresh_session_ledger
-from app.models import Agent, Artifact, Message, Session, Task, TaskRun, Workspace
+from app.models import Agent, Artifact, Message, Session, SessionExecutionLedger, Task, TaskRun, Workspace
 
 
 def seed_ledger_history(engine, size):
@@ -45,6 +47,35 @@ def seed_ledger_history(engine, size):
                  created_at=timestamp, updated_at=timestamp)
             for key, run in (("diff-1", ids[0]), ("diff-2", ids[-2]), ("foreign-diff", ids[-1]))
         ])
+
+
+def test_concurrent_first_refresh_keeps_one_session_ledger(tmp_path):
+    engine = create_runtime_engine(f"sqlite:///{tmp_path / 'ledger.sqlite3'}")
+    first_write = Barrier(2, timeout=10)
+
+    def refresh():
+        with DbSession(engine) as db:
+            ledger = refresh_session_ledger(db, "main-session")
+            return ledger.id, ledger.current_goal
+
+    try:
+        SQLModel.metadata.create_all(engine)
+        seed_ledger_history(engine, size=3)
+
+        @event.listens_for(engine, "before_cursor_execute")
+        def overlap(conn, cursor, statement, parameters, context, executemany):
+            if statement.startswith("INSERT INTO sessionexecutionledger "):
+                first_write.wait()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(refresh) for _ in range(2)]
+            results = [future.result() for future in futures]
+        with DbSession(engine) as db:
+            row = db.exec(select(SessionExecutionLedger)).one()
+            assert row.session_id == "main-session"
+            assert results == [(row.id, "new goal")] * 2
+    finally:
+        engine.dispose()
 
 
 def test_ledger_selects_equivalent_session_evidence_without_hydrating_history():

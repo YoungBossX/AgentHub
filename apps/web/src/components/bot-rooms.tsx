@@ -165,7 +165,8 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
       {"postId" in coding
         ? <AssignWork {...shared} writers={thread?.writers ?? []} {...coding} version={room.version}
           url={url + "/coding"} started={async batch => { setCoding({ batch }); await reload(true) }} />
-        : <CompareWork {...shared} url={url + "/coding/" + coding.batch} backendUrl={backendUrl} updated={() => reload(true)} />}
+        : <CompareWork {...shared} writers={thread?.writers ?? []} url={url + "/coding/" + coding.batch}
+          backendUrl={backendUrl} updated={() => reload(true)} />}
     </div>
   }
   return <div className="grid min-w-0 gap-3">
@@ -229,7 +230,7 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
         </div>)}
       </div>}
       {topic && !active && <StartDiscussion key={topic + room.version} postId={topic} url={url} version={room.version}
-        speakers={thread.speakers ?? []} busy={busy} run={run} reload={reload} close={() => setTopic(undefined)} />}
+        speakers={thread.speakers ?? []} managed={!!thread.writers} busy={busy} run={run} reload={reload} close={() => setTopic(undefined)} />}
       {thread.team && !topic && <DiscussionStatus key={thread.team.id} team={thread.team} url={url}
         version={room.version} busy={busy} run={run} reload={reload} />}
       <div ref={log} className="flex h-[34dvh] flex-col-reverse overflow-y-auto rounded-xl bg-[var(--surface-muted)] p-3" role="log">

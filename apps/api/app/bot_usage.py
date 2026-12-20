@@ -132,7 +132,7 @@ def records(db, sid):
             call.id,
             usage.get("botId") or "service-" + call.kind,
             call.actor,
-            "planner",
+            usage.get("adapter", "planner"),
             call.kind,
             state,
             call.created_at.isoformat(),

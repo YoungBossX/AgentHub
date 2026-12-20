@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
 import net from "node:net";
@@ -8,7 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import {
-  parseOptions, projectEnvironment, serviceEnvironments, resolvePython,
+  parseOptions, projectEnvironment, serviceEnvironments, resolvePython, preflight,
   checkPort, startService, waitReady, stopServices,
 } from "./local-dev.mjs";
 
@@ -85,6 +85,54 @@ test("invalid explicit Python fails rather than falling back; paths with spaces 
     assert.equal(await resolvePython(root, { AGENTHUB_PYTHON_BIN: selected }), selected);
     assert.equal(await resolvePython(root, {}), selected);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("doctor reads the selected SQLite schema without creating, migrating or seeding it", async t => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "agenthub doctor 数据 "));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const python = await resolvePython(root);
+  const inspect = (file, doctor = true) => preflight({ apiPort: 0, webPort: 0, doctor }, root, {
+    ...process.env, AGENTHUB_PYTHON_BIN: python,
+    AGENTHUB_DATABASE_URL: "sqlite:///" + path.join(dir, file).replaceAll("\\", "/"),
+  });
+  const fixture = spawnSync(python, ["-B", "-c", `
+from pathlib import Path
+import sqlite3, sys
+from alembic import command
+from sqlalchemy import create_engine
+from app.migration_runtime import controlled_config
+from app.schema_contract import inspect_schema
+from migrations.baseline_v1 import frozen_metadata
+for name, version in [('old', '0002_database_integrity'), ('current', 'head'), ('legacy', None)]:
+    engine = create_engine('sqlite:///' + (Path(sys.argv[1]) / name).as_posix())
+    with engine.begin() as db:
+        if version:
+            db.exec_driver_sql('BEGIN IMMEDIATE')
+            config = controlled_config(db)
+            config.attributes['baseline_changes'] = inspect_schema(db).changes
+            command.upgrade(config, version)
+        else:
+            frozen_metadata().create_all(db)
+    engine.dispose()
+db = sqlite3.connect(Path(sys.argv[1]) / "incompatible")
+db.execute("CREATE TABLE private_fixture (id INTEGER)")
+db.close()
+`, dir], { cwd: path.join(root, "apps/api"), encoding: "utf8", windowsHide: true });
+  assert.equal(fixture.status, 0, fixture.stderr);
+  for (const file of ["old", "legacy", "current"]) {
+    const before = await readFile(path.join(dir, file));
+    if (file === "current") assert.equal((await inspect(file)).databaseState, "current");
+    else await assert.rejects(inspect(file, file === "old"), /pnpm db:migrate/);
+    assert.deepEqual(await readFile(path.join(dir, file)), before);
+  }
+  assert.equal((await inspect("missing/file")).databaseState, "empty");
+  await assert.rejects(readFile(path.join(dir, "missing")), { code: "ENOENT" });
+  await assert.rejects(inspect("incompatible"), error =>
+    /不兼容/.test(error.message) && !error.message.includes("private_fixture") && !error.message.includes("db:migrate"));
+  await writeFile(path.join(dir, "broken"), "unreadable database contents");
+  await assert.rejects(inspect("broken"), error =>
+    /pnpm db:status/.test(error.message) && !error.message.includes(dir) && !error.message.includes("db:migrate"));
 });
 
 test("occupied port detection retains the original listener", async () => {

@@ -166,7 +166,7 @@ def storage_inventory(repo, database, *, api_port=8000):
         "retained": plan["retained"]}
 
 
-def _owned_quarantine(repo, plan_id):
+def _owned_quarantine(repo, plan_id, candidates):
     base = canonical(repo / ".agenthub-maintenance")
     marker = base / "owner.json"
     expected = {"schema": "agenthub.maintenance-root.v1", "repo": str(repo)}
@@ -178,6 +178,17 @@ def _owned_quarantine(repo, plan_id):
         raise DataMaintenanceError("Maintenance directory is not owned by this checkout.")
     parent = canonical(base / "quarantine")
     parent.mkdir(exist_ok=True)
+    if os.name == "nt" and len(parent.drive) == 2:
+        # Only extend the spelling of the verified local quarantine. A moved
+        # file can exceed MAX_PATH even when its source and parent are short.
+        files = parent / plan_id / "files"
+        destinations = (files / relative(entry["path"]) / relative(item["path"])
+                        for entry in candidates for item in entry["files"])
+        if any(len(str(path).encode("utf-16-le")) // 2 >= 260 for path in destinations):
+            extended = canonical(Path("\\\\?\\" + str(parent)))
+            if not parent.samefile(extended):
+                raise DataMaintenanceError("Quarantine directory identity changed.")
+            parent = extended
     directory = canonical(parent / plan_id)
     directory.mkdir(mode=0o700)
     return directory
@@ -193,7 +204,7 @@ def apply_cleanup(repo, database, plan, *, confirm_id, api_port=8000):
             raise DataMaintenanceError("Cleanup preview is stale or tampered; regenerate it before applying.")
         if not current["candidates"]:
             return {"state": "nothing-to-quarantine", "planId": confirm_id, "moved": []}
-        directory = _owned_quarantine(repo, current["planId"])
+        directory = _owned_quarantine(repo, current["planId"], current["candidates"])
         receipt = {"schema": PLAN_SCHEMA, "planId": confirm_id, "state": "prepared", "moved": [], "pending": None}
         receipt_path = directory / "receipt.json"
         def save():

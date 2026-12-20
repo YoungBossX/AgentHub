@@ -105,8 +105,12 @@ def inspect(db, session, batch, service, *, reviewing=False):
         result["candidates"].append(
             dict(**item, state=run.state, patch="", files=[], outcome="no_patch" if no_patch else None)
         )
-    if any(c["state"] not in edits.TERMINAL for c in result["candidates"]):
+    from app.room_assistance import waiting
+    pending = [waiting(c) for c in result["candidates"]]
+    if "active" in pending or any(c["state"] not in edits.TERMINAL for c in result["candidates"]):
         return dict(**result, state="running")
+    if "user" in pending:
+        return dict(**result, state="waiting")
     try:
         target, base, _, fingerprint = project_version(db, session, service)
         if base != batch["base"] or fingerprint != batch["project"]:

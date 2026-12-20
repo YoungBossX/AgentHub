@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { BotRooms } from "./bot-rooms"
 
@@ -99,6 +99,34 @@ it("keeps mentions local, confirms model requests and transfers, and links quote
   expect(ask).toHaveBeenCalledTimes(3)
 })
 
+it("reviews exact source lines before consenting to send code to peers", async () => {
+  const speakers = bots.slice(0, 2).map(b => ({ ...b, adapter: "codex", launch: {}, duty: "" }))
+  const hit = { path: "src/query.ts", line: 7, lines: 15, version: "abc", kind: "source", sample: "return search(query)" }
+  const server = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/evidence")) return Response.json({ hits: [hit] })
+    if (url.endsWith("/teams")) {
+      const input = JSON.parse(String(options?.body))
+      return Response.json({ ticket: "once", members: speakers, maxTurns: 4,
+        topic: { message: "检索", evidence: [{ ...input.sources[0], text: "7 | return search(query)" }] } })
+    }
+    return Response.json(url.endsWith("/r") ? { room, posts: [{ ...post, kind: "user" }], speakers, writers: speakers } : { bots, rooms: [room] })
+  })
+  vi.stubGlobal("fetch", server)
+  open()
+  fireEvent.click(await screen.findByText("自主讨论"))
+  fireEvent.click(screen.getByText("引用项目代码"))
+  fireEvent.change(screen.getByLabelText("检索代码"), { target: { value: "search" } })
+  fireEvent.click(screen.getByText("查找"))
+  fireEvent.click(await screen.findByText("添加引用"))
+  fireEvent.click(screen.getByText("核对讨论范围"))
+  expect(await screen.findByText("7 | return search(query)")).toBeTruthy()
+  const preview = server.mock.calls.find(([url]) => url.endsWith("/teams"))!
+  const body = JSON.parse(String(preview[1]?.body))
+  expect(body.sources[0]).toMatchObject({ path: hit.path, start: 7, end: 7, version: "abc" })
+  expect(body.sources[0].text).toBeUndefined()
+  expect(body.confirm).toBeUndefined()
+})
+
 it("confirms independent participants, displays the active question and answers it once", async () => {
   const speakers = bots.slice(0, 2).map((b, i) => ({ ...b, adapter: i ? "claude_code" : "codex", launch: {}, duty: "" }))
   const question = { ...post, kind: "user", text: "检查旧搜索请求" }
@@ -186,8 +214,12 @@ it("reviews separate writer scopes and the exact combined patch before applying"
   fireEvent.click(await screen.findByText("并行开发"))
   fireEvent.change(screen.getByLabelText("@anna 的分工"), { target: { value: "输入" } })
   fireEvent.change(screen.getByLabelText("@ben 的分工"), { target: { value: "结果" } })
+  const help = screen.getByRole("checkbox", { name: /允许分工助手互相咨询/ })
+  expect((help as HTMLInputElement).checked).toBe(false)
+  fireEvent.click(help)
   fireEvent.click(screen.getByText("核对开发范围"))
   await screen.findByText("src/anna.ts")
+  expect(screen.getByText(/最多调用 6 次/)).toBeTruthy()
   expect(started).toBe(false)
   fireEvent.click(screen.getByText("确认并启动"))
   await screen.findByText("+return trim")
@@ -197,6 +229,108 @@ it("reviews separate writer scopes and the exact combined patch before applying"
   fireEvent.click(screen.getByText("确认应用到会话"))
   await screen.findByText("已应用到会话")
   expect(applied).toBe(true)
+})
+
+it("waits for explicit confirmation before sending an answer to a paused writer", async () => {
+  const bot = { ...bots[0], adapter: "codex", launch: {} }
+  const item = { bot, runId: "a", state:"interrupted", patch:"", files:[], assignment:"输入",
+    help:{state:"user", to:"user", question:"是否忽略空格？", kind:"ask"} }
+  const batch = { id:"pending", state:"waiting", mode:"split", base:"12345", items:[item], candidates:[item] }
+  let confirmed = false
+  vi.stubGlobal("fetch", vi.fn(async (url:string, options?: RequestInit) => {
+    if (url.endsWith("/help")) {
+      const data = JSON.parse(String(options?.body))
+      confirmed = data.action === "reply" && data.text === "是" && data.ticket === "ok" && data.confirm === true
+      return Response.json({ticket:"ok"})
+    }
+    return Response.json(url.endsWith("/pending") ? batch : url.endsWith("/r") ?
+      { room, writers:[bot], posts:[{ id:"batch", kind:"batch", batch }] } : { bots, rooms:[room] })
+  }))
+  open()
+  fireEvent.click(await screen.findByText(/查看进度与差异/))
+  await screen.findByText(/是否忽略空格/)
+  fireEvent.change(screen.getByLabelText("答复 @anna"), { target:{value:"是"} })
+  fireEvent.click(screen.getByText("核对答复"))
+  await screen.findByText("确认答复并继续")
+  expect(confirmed).toBe(false)
+  fireEvent.click(screen.getByText("确认答复并继续"))
+  await waitFor(() => expect(confirmed).toBe(true))
+})
+
+it("offers a new writer only for a failed slot and confirms the preserved files", async () => {
+  const writers = bots.map(b => ({ ...b, adapter:"codex", launch:{} }))
+  const proposals = writers.slice(0, 2).map((bot, index) => ({ bot, runId:bot.id, assignment: "原分工",
+    state: index ? "failed" : "completed", patch: index ? "" : "+ok", files: index ? [] : ["src/query.ts"] }))
+  const batch = { id:"partial", mode:"split", state:"blocked", base:"abcd", items:proposals, candidates:proposals }
+  let restarted = false
+  vi.stubGlobal("fetch", vi.fn(async (url:string, options?: RequestInit) => {
+    if (url.endsWith("/repair")) {
+      const data = JSON.parse(String(options?.body))
+      if (data.confirm) restarted = data.runId === "ben" && data.memberId === "lee" && data.assignment === "仅修改结果" && data.ticket === "restart"
+      return Response.json({ ticket:"restart", files:["src/results.ts","src/query.ts"], member:writers[2],
+        assignment:"仅修改结果", topic:{ message:"搜索" }, preserved:[{alias:"anna",files:["src/query.ts"]}], base:"abcd" })
+    }
+    return Response.json(url.endsWith("/partial") ? batch : url.endsWith("/r") ?
+      { room, writers, posts:[{ id:"post",kind:"batch",batch }] } : { bots,rooms:[room] })
+  }))
+  open()
+  fireEvent.click(await screen.findByText(/查看进度与差异/))
+  fireEvent.click(await screen.findByText("仅重做此分支"))
+  const select = screen.getByLabelText("返工负责人") as HTMLSelectElement
+  expect(Array.from(select.options).map(option => option.value)).toEqual(["ben", "lee"])
+  fireEvent.change(select, {target:{value:"lee"}})
+  fireEvent.change(screen.getByLabelText("调整分工"), {target:{value:"仅修改结果"}})
+  fireEvent.click(screen.getByText("核对返工"))
+  await screen.findByText(/保留 @anna/)
+  expect(restarted).toBe(false)
+  fireEvent.click(screen.getByText("确认重做一次"))
+  await waitFor(() => expect(restarted).toBe(true))
+})
+
+it("only offers a post-check retry on the branch that failed a behavior case", async () => {
+  const writers = bots.slice(0, 2).map(b => ({ ...b, adapter:"codex", launch:{} }))
+  const candidates = writers.map(bot => ({ bot, runId:bot.id, assignment:"修复输入",
+    state:"completed", patch:"+" + bot.id, files:["src/" + bot.id + ".ts"] }))
+  const evaluation = { profile:"search", reason:"检查合并快照", repairable:["ben"], fingerprint:"abcd",
+    results:[{runIds:["anna","ben"],status:"failed",checks:[{kind:"behavior",status:"failed",detail:"固定样例通过 7/8",files:["src/ben.ts"]}]}] }
+  const batch = { id:"checked", mode:"split", state:"ready", base:"abcd", items:candidates, candidates, evaluation }
+  vi.stubGlobal("fetch", vi.fn(async (url:string) => Response.json(url.endsWith("/checked") ? batch : url.endsWith("/r") ?
+    { room, writers, posts:[{id:"post",kind:"batch",batch}] } : { bots,rooms:[room] })))
+  open()
+  fireEvent.click(await screen.findByText(/查看进度与差异/))
+  await screen.findByText(/固定样例通过 7\/8/)
+  const retry = screen.getByText("仅重做此分支")
+  expect(retry.closest("article")?.textContent).toContain("@ben")
+})
+
+it("shows an evidence-based recommendation but never selects or applies it automatically", async () => {
+  const writers = bots.slice(0, 2).map(b => ({ ...b, adapter:"codex", launch:{} }))
+  const candidates = writers.map(bot => ({ bot, runId:bot.id, assignment:"搜索",
+    state:"completed", patch:"+" + bot.id, files:["src/query.ts"] }))
+  const batch = { id:"choice", mode:"compare", state:"ready", base:"abcdef", items:candidates, candidates }
+  let checks = 0
+  const evaluation = { profile:"query", reason:"唯一通过全部检查", recommendation:"anna", fingerprint:"a".repeat(64),
+    results: writers.map((w,i) => ({ runIds:[w.id], status:i ? "failed" : "passed",
+      checks:[{kind:"behavior",status:i ? "failed" : "passed",detail:i ? "固定样例通过 2/4" : "固定样例通过 4/4",files:[]}] })) }
+  vi.stubGlobal("fetch", vi.fn(async (url:string, options?: RequestInit) => {
+    if (url.endsWith("/evaluate")) {
+      const request = JSON.parse(String(options?.body))
+      expect(request).toEqual({profile:"query",runIds:["anna","ben"]})
+      checks++
+      return Response.json(evaluation)
+    }
+    return Response.json(url.endsWith("/choice") ? { ...batch, evaluation:checks ? evaluation : undefined } : url.endsWith("/r") ?
+      { room, writers, posts:[{ id:"post",kind:"batch",batch }] } : { bots,rooms:[room] })
+  }))
+  open()
+  fireEvent.click(await screen.findByText(/查看进度与差异/))
+  fireEvent.change(await screen.findByLabelText("验收范围"), {target:{value:"query"}})
+  fireEvent.click(screen.getByText("验收各候选"))
+  await screen.findByText(/建议选择 @anna/)
+  expect(screen.getByText(/固定样例通过 2\/4/)).toBeTruthy()
+  expect(checks).toBe(1)
+  expect((screen.getByText("核对选中方案") as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getAllByRole("radio").some(r => (r as HTMLInputElement).checked)).toBe(false)
 })
 
 it("distinguishes identical patches, missing write outputs and advisory no-change decisions", async () => {

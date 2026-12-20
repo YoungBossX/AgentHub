@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -47,7 +48,7 @@ def build_role_instruction(
     ]
     core_instruction = "\n\n".join(section for section in sections if section)
     provider_adapter = adapter_for_provider(adapter_type)
-    return provider_adapter.render(
+    rendered = provider_adapter.render(
         ProviderInstructionRequest(
             task=task,
             agent=agent,
@@ -57,6 +58,13 @@ def build_role_instruction(
             core_instruction=core_instruction,
         )
     )
+    if target.target_id.startswith("external-session-") and plan.get("botMode") == "direct":
+        # The managed CLI already starts at its assigned project root. Present
+        # the same relative root in both the role text and serialized context.
+        for path in (json.dumps(target.root, ensure_ascii=False)[1:-1], target.root, Path(target.root).as_posix()):
+            if len(path) > 3:
+                rendered = rendered.replace(path, ".")
+    return rendered
 
 
 def _role_body(

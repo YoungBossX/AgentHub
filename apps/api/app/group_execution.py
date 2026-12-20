@@ -150,7 +150,9 @@ async def group_execution_loop() -> None:
                     db.rollback()
                     logger.warning("Mobile dispatch unavailable; group scheduling continues.")
                     mobile_ready = False
-                if mobile_ready or has_pending_automatic_groups(db):
+                from app.continuous_turns import advance_waiting
+                turns_ready = await _run_sync_execution_step(lambda: advance_waiting(db))
+                if mobile_ready or turns_ready or has_pending_automatic_groups(db):
                     await BoundedRunDispatcher().run_until_idle(db)
                 else:
                     from app.group_summaries import reconcile_group_summaries

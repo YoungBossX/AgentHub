@@ -57,7 +57,8 @@ def delete_session_records(db: DbSession, session_id: str, request: SessionDelet
         def remove(model, scope):
             db.execute(delete(model).where(scope).execution_options(synchronize_session=False))
 
-        from app.models import BotBudget, BotServiceCall
+        from app.models import BotBudget, BotServiceCall, BotTurnQueue
+        remove(BotTurnQueue, BotTurnQueue.id == session_id)
         remove(BotBudget, BotBudget.id == session_id)
         remove(BotServiceCall, BotServiceCall.session_id == session_id)
         remove(BotRoomPost, BotRoomPost.room_id.in_(select(BotRoom.id).where(BotRoom.session_id == session_id)))

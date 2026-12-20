@@ -168,14 +168,23 @@ def create_task_run(
     fresh_native: bool = False,
     automatic_mobile: bool = False,
     room_batch_id: str | None = None,
+    room_previous_id: str | None = None,
 ) -> TaskRun:
     task = _task_or_raise(db, task_id)
     from app.room_coding import PLANNER as ROOM_PLANNER
-    if _plan_json(task).get("planner") == ROOM_PLANNER or room_batch_id:
+    if _plan_json(task).get("turnHandoff") and (retry_of_run_id or fallback_from_run_id or not automatic_mobile):
+        raise TaskRunLifecycleError("跨助手交接仅授权本次执行，请重新核对后交接。")
+    if _plan_json(task).get("planner") == ROOM_PLANNER or room_batch_id or room_previous_id:
+        from app.dag_integration import latest_run
+        prior = latest_run(db, task.id)
+        continuation = _plan_json(task).get("roomPrevious") or {}
         if (_plan_json(task).get("planner") != ROOM_PLANNER or not room_batch_id
                 or room_batch_id != task.created_by_message_id or adapter_type
                 or retry_of_run_id or fallback_from_run_id or retry_metadata
-                or db.exec(select(TaskRun.id).where(TaskRun.task_id == task.id)).first()):
+                or (prior.id if prior else None) != room_previous_id
+                or (prior and (continuation.get("runId") != prior.id
+                               or continuation.get("reason") not in ("consultation", "repair")))
+                or (prior and prior.state not in TERMINAL_STATES)):
             raise TaskRunLifecycleError("本次群聊仅授权每位助手执行一次，请重新发起。")
     session = _session_or_raise(db, task.session_id)
     _require_session_target(db, session, task)
@@ -340,7 +349,9 @@ def create_task_run(
             except ValueError as exc:
                 db.rollback()
                 raise TaskRunLifecycleError(str(exc)) from exc
-        elif latest and latest.state not in RETRYABLE_STATES:
+        elif latest and latest.state not in RETRYABLE_STATES and not (
+                room_previous_id and latest.id == room_previous_id and latest.state == "completed"
+                and plan["roomPrevious"]["reason"] == "repair"):
             db.rollback()
             raise TaskRunLifecycleError("仅可重试当前失败的并行分支。")
     now = utc_now()
@@ -397,7 +408,7 @@ def create_task_run(
     from app.mcp_connections import BINDING as MCP_BINDING, capture_binding as capture_mcp, receipt as mcp_receipt
 
     previous_mcp = db.get(TaskRun, retry_of_run_id or fallback_from_run_id) if retry_of_run_id or fallback_from_run_id else None
-    mcp_binding = None if room_batch_id else capture_mcp(db, session.workspace_id, agent.id, _role_for_runtime_config(task, agent),
+    mcp_binding = None if room_batch_id or plan.get("turnHandoff") else capture_mcp(db, session.workspace_id, agent.id, _role_for_runtime_config(task, agent),
         custom_profile.id if custom_profile else None, previous=previous_mcp)
     if mcp_binding:
         metrics[MCP_BINDING] = mcp_binding
@@ -2718,6 +2729,11 @@ def _task_run_has_durable_scope_decision(task_run: TaskRun) -> bool:
 def _recover_terminal_target_locks_before_run_creation(db: DbSession) -> None:
     from app.target_locks import recover_terminal_holder_target_locks
 
+    # A queue may join a caller's write transaction with a SAVEPOINT. Lock
+    # recovery rolls back and starts BEGIN IMMEDIATE, so leave that sweep to
+    # the dispatcher. Each writer still has to acquire its own target lock.
+    if db.connection().in_nested_transaction():
+        return
     recover_terminal_holder_target_locks(db)
 
 

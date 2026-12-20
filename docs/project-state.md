@@ -5,6 +5,10 @@
 
 ## 当前快照
 
+2026-12-20 · [本地启动与 Windows 验收](../openspec/changes/agenthub-local-readiness/acceptance.md)覆盖第六阶段的交付检查。`pnpm doctor:local` 和开发启动器会在启动服务前只读核验数据库，旧库需按[迁移指南](database-migrations.md)离线升级。Windows 下缩短 Git 范围检查使用的路径，无法安全分配工作树时提示缩短目录。
+
+2026-12-19 · [连续编程 6.1–6.6](../openspec/changes/agenthub-continuous-coding/acceptance.md)支持单 Bot 排队追问与跨 CLI 交接、群聊按行引用代码、并行开发时求助和局部返工。用户可对候选或合并结果运行本地固定检查，核对差异后手动采纳。临时项目实测了引用讨论、分工求助、同题择优，连续写入与接手分段验证。已有数据库需停服并[备份、演练后升级到 `0005_bot_turns`](database-migrations.md)。操作入口见[连续追问](local-usage.md#连续追问)与[候选验收](local-usage.md#验收受管项目的候选)。
+
 2026-12-18 · [多 Bot 协作 5.5–5.9](../openspec/changes/agenthub-room-teams/acceptance.md)支持独立助手讨论、委派分析、人工介入和会话预算。受管项目可并行分工，或让多位助手独立完成同一道题。用户核对后可将兼容补丁或一个选中方案应用到会话。临时 TypeScript 项目已做 Codex 与 Claude Code 实测。用法见[本地使用指南](local-usage.md#多-bot-自主讨论)，已有数据库需[离线升级到 0004](database-migrations.md)。
 
 2026-12-18 · [单 Bot 与群聊 5.1–5.4](../openspec/changes/agenthub-bot-conversations/specs/bot-conversations/spec.md)增加可选自动执行、原生连续对话、助手主页和会话内独立群聊。群内提及只生成本地讨论记录，模型答复和任务转交分别确认。此阶段引入迁移 `0003_bot_rooms`，验收使用隔离数据库与本地协议模拟。

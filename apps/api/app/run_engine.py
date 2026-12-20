@@ -369,6 +369,8 @@ class BoundedRunDispatcher:
     ) -> list[str]:
         if recover_stale:
             RunWorker(worker_id=self.dispatcher_id).recover_stale_runs(db)
+        from app.continuous_turns import advance_waiting
+        await _run_sync_execution_step(lambda: advance_waiting(db))
         await _run_sync_execution_step(lambda: _advance_ready_integrations(db))
         from app.group_execution import enqueue_ready_group_tasks
 
@@ -562,7 +564,15 @@ def agent_run_request_for(
     )
     merged_plan_context["memorySnapshot"] = memory_snapshot_metadata(memory_snapshot)
     candidate = task_plan.get("planner") == "room_candidates_v1"
-    context_pack = {"providerVisibleContext": {"canonicalContext": {"source": "room_assignment"}}} if candidate else build_session_context_pack(
+    handoff = bool(task_plan.get("turnHandoff"))
+    if task_plan.get("followupSource"):
+        from app.continuous_turns import verify_source
+        try:
+            verify_source(db, session, task_plan)
+        except (ValueError, KeyError, OSError, TaskRunScopeError) as exc:
+            raise TaskRunLifecycleError("追问所依赖的项目内容已变化，请核对工作树。") from exc
+    context_pack = {"providerVisibleContext": {"canonicalContext": {
+        "source": "direct_handoff" if handoff else "room_assignment"}}} if candidate or handoff else build_session_context_pack(
         db,
         task,
         plan_context=merged_plan_context,
@@ -614,17 +624,17 @@ def agent_run_request_for(
     rework = internal_metrics_for_run(task_run).get("_parallelRework")
     request = AgentRunRequest(
         native_session=native,
-        worker_dialogue=bool(turn),
+        worker_dialogue=bool(turn or (candidate and task_plan.get("roomInput", {}).get("peers"))),
         images=attachment_images,
         has_attachments=bool(attachment_context),
-        private_input=bool(candidate or turn or rework or instruction_binding.get("privateInput")),
+        private_input=bool(candidate or handoff or turn or rework or instruction_binding.get("privateInput")),
         taskRunId=task_run.id,
         sessionId=session.id,
         workspaceId=session.workspace_id,
         worktreePath=task_run.worktree_path,
         agentId=task_run.agent_id,
         adapterType=adapter_type,
-        instruction="" if candidate else build_role_instruction(
+        instruction="" if candidate or handoff else build_role_instruction(
             task,
             agent,
             context_pack,
@@ -637,12 +647,15 @@ def agent_run_request_for(
         demoMode=True,
         fallbackPolicy="scripted_mock" if adapter_type == "scripted_mock" else "none",
     )
-    if candidate:
-        from app.room_coding import instruction
+    if candidate or handoff:
+        if handoff:
+            from app.turn_handoff import instruction
+        else:
+            from app.room_coding import instruction
         try:
             request.instruction = instruction(db, task, session, task_run)
-        except ValueError as exc:
-            raise TaskRunLifecycleError("群聊编码的成员或项目范围已变化。") from exc
+        except (ValueError, KeyError, TaskRunScopeError) as exc:
+            raise TaskRunLifecycleError("编码的成员、交接或项目范围已变化。") from exc
     if rework:
         request.instruction += (
             "\nRebuild only your isolated branch from its clean original baseline. "
@@ -1301,8 +1314,17 @@ async def _launch_adapter_at_final_execution_boundary(
             db, request.workspace_id, internal_metrics_for_run(current_run), request.adapter_type,
         ) != request.permission_profile:
             raise _execution_access_capabilities_error()
-        if request.plan_context.get("planner") == "room_candidates_v1":
-            from app.room_coding import instruction
+        if request.plan_context.get("followupSource"):
+            from app.continuous_turns import verify_source
+            try:
+                verify_source(db, db.get(AgentHubSession, request.session_id), request.plan_context)
+            except (ValueError, KeyError, OSError, TaskRunScopeError) as exc:
+                raise _execution_access_capabilities_error() from exc
+        if request.plan_context.get("planner") == "room_candidates_v1" or request.plan_context.get("turnHandoff"):
+            if request.plan_context.get("turnHandoff"):
+                from app.turn_handoff import instruction
+            else:
+                from app.room_coding import instruction
             try:
                 if request.instruction != instruction(db, db.get(Task, current_run.task_id),
                         db.get(AgentHubSession, request.session_id), current_run):
@@ -2574,6 +2596,21 @@ def _commit_adapter_completed_task_run(
         return False
 
     _record_scope_validation_event(db, task_run, "passed", None)
+    if '"roomInput"' in task.plan_json and json.loads(task.plan_json).get("roomInput", {}).get("peers"):
+        from app.room_assistance import request_help, WAIT
+        from app.worker_dialogue import read_action
+
+        try:
+            if action := read_action(db, task_run):
+                if decision.changed_paths:
+                    return _reject_worker_action(db, task_run)
+                request_help(db, task, task_run, action)
+                transition_task_run(db, task_run.id, "interrupted", error_code=WAIT,
+                                    error_message="分工暂停，等待协作答复。")
+                refresh_session_ledger_for_task_run(db, task_run.id)
+                return False
+        except (ValueError, KeyError):
+            return _reject_worker_action(db, task_run)
     turn = internal_metrics_for_run(task_run).get("_workerTurn")
     if turn:
         from app.worker_dialogue import WAIT, handle_turn, read_action
@@ -2917,6 +2954,11 @@ async def _execute_dispatch_claim(bind: Any, claim: DispatchClaim) -> bool:
             claim.adapter_type,
             worker_id=worker_id,
         )
+        from app.worker_dialogue import WAIT
+        if (started and not received and run.error_code == WAIT
+                and '"roomBatch"' in db.get(Task, run.task_id).plan_json):
+            from app.room_assistance import drive
+            await drive(bind, claim.task_run_id)
         if received and not started:
             release_task_run_claim(
                 db, claim.task_run_id, worker_id=worker_id,

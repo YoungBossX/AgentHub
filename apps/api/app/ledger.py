@@ -2,6 +2,7 @@ import json
 from typing import Any, Optional
 
 from sqlalchemy import func
+from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session as DbSession
 from sqlmodel import select
 
@@ -24,25 +25,21 @@ def get_or_create_session_ledger(
     db: DbSession,
     session_id: str,
 ) -> SessionExecutionLedger:
-    ledger = db.exec(
-        select(SessionExecutionLedger).where(
-            SessionExecutionLedger.session_id == session_id
-        )
-    ).first()
+    query = select(SessionExecutionLedger).where(SessionExecutionLedger.session_id == session_id)
+    ledger = db.exec(query).first()
     if ledger is not None:
         return ledger
 
     now = utc_now()
-    ledger = SessionExecutionLedger(
-        session_id=session_id,
-        summary_md="No goal captured yet.",
-        created_at=now,
-        updated_at=now,
+    # Parallel writers can observe the same missing ledger. Keep the winner's
+    # identity and evidence without swallowing unrelated integrity failures.
+    db.execute(
+        insert(SessionExecutionLedger)
+        .values(session_id=session_id, summary_md="No goal captured yet.", created_at=now, updated_at=now)
+        .on_conflict_do_nothing(index_elements=["session_id"])
     )
-    db.add(ledger)
     db.commit()
-    db.refresh(ledger)
-    return ledger
+    return db.exec(query).one()
 
 
 def refresh_session_ledger(

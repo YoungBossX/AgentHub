@@ -83,6 +83,7 @@ EXPECTED_TABLES = {
     "botroom",
     "botroompost",
     "botservicecall",
+    "botturnqueue",
     "deployment",
     "diff",
     "externalprojecttarget",

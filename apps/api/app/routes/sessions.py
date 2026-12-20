@@ -233,6 +233,10 @@ def organize_session(session_id: str, request: SessionOrganizationRequest, db: D
         from app.user_code_edits import _reserve
         _reserve(db, session_id)
         require_inactive(db, session_id)
+        # Never revive old paid follow-ups on a quick archive/restore.
+        from app.models import BotTurnQueue
+        db.execute(update(BotTurnQueue).where(BotTurnQueue.id == session_id, BotTurnQueue.status == "waiting")
+                   .values(status="paused", version=BotTurnQueue.version + 1))
     session = get_session(db, session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")

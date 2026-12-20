@@ -1,6 +1,7 @@
 from fixture_database import flush_fixture_rows
 import asyncio
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -80,6 +81,23 @@ def task_for(db, session, role, *, isolated=True, dependencies=()):
     db.add(task)
     flush_fixture_rows(db); db.commit()
     return task
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows checkout length limit")
+def test_impossible_windows_checkout_rejected_before_creating_a_branch(branch_db, tmp_path):
+    db, session, source = branch_db
+    deep = tmp_path / ("a" * max(1, 178 - len(str(tmp_path)))) / "canonical"
+    deep.parent.mkdir()
+    git(source, "clone", "--no-local", "--template=", str(source), str(deep))
+    session.worktree_path = str(deep)
+    db.commit()
+    task = task_for(db, session, "frontend")
+    before = git(deep, "worktree", "list", "--porcelain")
+    with pytest.raises(TaskRunLifecycleError, match="缩短"):
+        create_task_run(db, task.id)
+    assert git(deep, "worktree", "list", "--porcelain") == before
+    assert not list(deep.parent.glob(".executions-*"))
+    assert not db.exec(select(TaskRun)).all()
 
 
 def test_branches_have_independent_baselines_patches_and_retry_history(branch_db):

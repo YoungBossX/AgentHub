@@ -111,6 +111,13 @@ class Session(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utc_now)
 
 
+class BotTurnQueue(SQLModel, table=True):
+    id: str = Field(primary_key=True, foreign_key="session.id")
+    state_json: str = "{}"
+    status: str = "empty"
+    version: int = 0
+
+
 class BotBudget(SQLModel, table=True):
     id: str = Field(primary_key=True, foreign_key="session.id")
     limits_json: str = "{}"

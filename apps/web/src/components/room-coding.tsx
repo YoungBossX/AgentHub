@@ -4,11 +4,14 @@ import { useEffect, useState } from "react"
 import { ArrowLeft, GitBranch, GitCompareArrows } from "lucide-react"
 import { apiUrl } from "@/lib/api-core"
 import { provider, roomRequest, type Speaker, type Suggestion } from "@/lib/room-client"
+import { RepairBranch } from "./room-repair"
+import { RoomEvaluation, type Evaluation } from "./room-evaluation"
 
 const border = "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
 const button = "rounded-lg px-3 py-2 font-medium hover:bg-[var(--surface-muted)] disabled:opacity-50"
 const primary = "rounded-lg bg-[var(--primary)] px-4 py-2 font-medium text-[var(--primary-foreground)] disabled:opacity-50"
 const titles: Record<string, string> = {
+  waiting: "等待你答复",
   running: "等待各分支交付", ready: "可以核对差异", applied: "已应用到会话", conflict: "存在文件冲突",
   stale: "项目或基线已变化", blocked: "未收齐可用补丁", failed: "执行失败", interrupted: "已中断",
   unresolved: "写入中断，请到文件编辑记录核对", applying: "正在写入", prepared: "已记录采纳请求，请检查编辑记录",
@@ -18,8 +21,11 @@ const titles: Record<string, string> = {
 type Common = { url: string; busy: boolean; run: (action: () => Promise<void>) => void; close: () => void }
 type Proposal = { ticket: string; members: Speaker[]; files: string[]; base: string; topic: { message: string; quote?: string } }
 type Candidate = { bot: Speaker; runId: string; state: string; files: string[]; assignment: string; patch: string
+  history?: { runId: string; bot: Speaker; assignment: string; reason: "repair" | "consultation"; state: string }[]
+  help?: { kind: string; to: string; question: string; state: string; answer?: string }
   added?: number; removed?: number; outcome?: string | null }
 type Batch = { id: string; state: string; mode: string; base: string; conflicts?: string[]; candidates: Candidate[]
+  evaluation?: Evaluation
   selected?: string[]; receipt?: { patch: string; files: { path: string }[] } }
 type Review = { ticket: string; patch: string; runIds: string[] }
 
@@ -47,9 +53,10 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
   const [instructions, setInstructions] = useState<Record<string, string>>(() =>
     Object.fromEntries((draft ?? []).map(s => [s.botId, s.text])))
   const [approval, setApproval] = useState<Proposal>()
+  const [assistance, setAssistance] = useState(false)
   const assignments = comparing ? [] : selected.map(id => instructions[id]?.trim() ?? "")
   const valid = selected.length >= 2 && selected.length <= 4 && assignments.every(Boolean)
-  const request = { mode, postId, members: selected, assignments, version }
+  const request = { mode, postId, members: selected, assignments, version, ...(!comparing && assistance ? { assistance } : {}) }
   return <section className="grid min-w-0 gap-3 text-xs leading-5" aria-label="安排开发">
     <header className="flex items-center justify-between gap-2"><strong className="flex items-center gap-1.5 text-sm">
       <GitBranch size={16} /> {comparing ? "同题择优" : "并行开发"}</strong><Back busy={busy} close={close} /></header>
@@ -63,7 +70,9 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
         <summary>受管快照 {approval.base.slice(0, 8)} · {approval.files.length} 个可见文件</summary>
         <ul className="mt-2 max-h-32 overflow-auto break-all font-mono">{approval.files.map(f => <li key={f}>{f}</li>)}</ul>
       </details>
-      <p>每位助手使用独立 Git 工作树，{comparing ? "接收相同题面，不共享答案" : "接收上方话题、自己的职责和分工"}，可读取快照中的代码。每人调用一次，共 {selected.length} 次，可能产生费用。同一服务限流时排队。不会自动采纳、更改原项目或推送。</p>
+      <p>每位助手使用独立 Git 工作树，{comparing ? "接收相同题面，不共享答案" : "接收上方话题、自己的职责和分工"}，可读取快照中的代码。
+        {assistance && !comparing ? <>最多调用 {selected.length * 3} 次，包含每人一次求助和一次续做。求助内容可能包含代码，将发给所选同伴。只有同伴答复有效时才自动续做。向你提问时等待确认。</>
+          : <>每人调用一次，共 {selected.length} 次。</>}调用可能产生费用。不会自动采纳、更改原项目或推送。</p>
       <footer className="flex justify-end gap-2">
         <button type="button" className={button} disabled={busy} onClick={() => setApproval(undefined)}>返回调整</button>
         <button type="button" className={primary} disabled={busy} onClick={() => run(async () => {
@@ -76,6 +85,9 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
       <p>{comparing ? "选择 2 至 4 位助手独立完成同一个需求。对比差异后仅可采纳一个方案。"
         : "选择 2 至 4 位助手，分配不同文件。多份补丁涉及同一文件时暂停合并。"}仅修改受管项目中已有的文本文件。</p>
       {draft && <p>已按讨论结论填入建议分工。请核对并修改，确认前不会启动。</p>}
+      {!comparing && <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-muted)] p-3">
+        <input type="checkbox" className="mt-1" disabled={busy} checked={assistance} onChange={e => setAssistance(e.target.checked)} />
+        允许分工助手互相咨询、委派分析或向我提问。每人仅可在改文件前暂停一次，同伴只能答复。</label>}
       {writers.map(m => <div className={border} key={m.id}>
         <label className="flex items-center gap-2 break-all font-medium">
           <input type="checkbox" checked={selected.includes(m.id)} disabled={busy}
@@ -92,6 +104,47 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
   </section>
 }
 
+function Consultation({ item, url, busy, run, reload }: Pick<Common, "url" | "busy" | "run"> & {
+  item: Candidate; reload: () => void
+}) {
+  const [text, setText] = useState("")
+  const [confirmation, setConfirmation] = useState<{ ticket: string; action: string }>()
+  const info = item.help
+  if (!info) return null
+  const labels: Record<string, string> = { user: "等你答复", pending: "等待同伴", asking: "同伴正在分析",
+    answered: "已答复", failed: "求助未完成", stopped: "已停止等待", expired: "求助超时" }
+  function review(action: "reply" | "stop") {
+    run(async () => {
+      const { ticket } = await roomRequest<{ ticket: string }>(url + "/help", "POST",
+        { action, runId: item.runId, text: action === "reply" ? text : "" })
+      setConfirmation({ ticket, action })
+    })
+  }
+  return <div className="my-2 grid gap-2 rounded-lg bg-[var(--surface-muted)] p-3">
+    <strong>{info.kind === "delegate" ? "委派分析" : "咨询"} {info.to === "user" ? "你" : "@" + info.to} · {labels[info.state]}</strong>
+    <p className="whitespace-pre-wrap">{info.question}</p>
+    {info.answer && <p className="whitespace-pre-wrap">答复 · {info.answer}</p>}
+    {["user", "pending", "asking"].includes(info.state) && (confirmation ? <>
+      <p className="whitespace-pre-wrap">{confirmation.action === "reply"
+        ? "以下答复将发给 @" + item.bot.alias + "，调用一次继续原分工。可能产生费用。\n" + text
+        : "停止等待后不会自动续做。已发出的调用仍可能产生费用。"}</p>
+      <div><button type="button" disabled={busy} className={button} onClick={() => setConfirmation(undefined)}>返回</button>
+        <button type="button" disabled={busy} className={primary} onClick={() => run(async () => {
+          await roomRequest(url + "/help", "POST", { ...confirmation, runId: item.runId, confirm: true,
+            text: confirmation.action === "reply" ? text : "" })
+          setConfirmation(undefined)
+          reload()
+        })}>{confirmation.action === "reply" ? "确认答复并继续" : "确认停止"}</button></div>
+    </> : <>
+      {info.state === "user" && <textarea className="rounded-md bg-[var(--surface)] p-2" maxLength={1200}
+        aria-label={"答复 @" + item.bot.alias} disabled={busy} value={text} onChange={e => setText(e.target.value)} />}
+      <div><button type="button" className={button} disabled={busy} onClick={() => review("stop")}>停止等待</button>
+        {info.state === "user" && <button type="button" className={primary} disabled={busy || !text.trim()}
+          onClick={() => review("reply")}>核对答复</button>}</div>
+    </>)}
+  </div>
+}
+
 function Patch({ text }: { text: string }) {
   return <pre className="mt-2 max-h-[36dvh] overflow-auto rounded-lg bg-[var(--surface-muted)] p-2 font-mono text-xs leading-5">
     {text.split("\n").map((line, i) => <span className={"block min-w-max " + (
@@ -101,8 +154,8 @@ function Patch({ text }: { text: string }) {
   </pre>
 }
 
-export function CompareWork({ url, busy, run, close, backendUrl, updated }: Common & {
-  backendUrl: string; updated: () => Promise<void>
+export function CompareWork({ url, busy, run, close, backendUrl, updated, writers }: Common & {
+  backendUrl: string; updated: () => Promise<void>; writers: Speaker[]
 }) {
   const [view, setView] = useState<Batch>()
   const [review, setReview] = useState<Review>()
@@ -136,8 +189,8 @@ export function CompareWork({ url, busy, run, close, backendUrl, updated }: Comm
       <Back busy={busy} close={close} />
     </header>
     {error && <p role="alert">进度同步失败，请刷新重试。</p>}
-    {view && <><p>基线 {view.base.slice(0, 8)} · 仅核对范围和文件版本。未执行项目代码或业务测试。</p>
-      {view.conflicts?.length ? <p role="alert" className="break-all">多个分支修改了 {view.conflicts.join("、")}，请重新分工。</p> : null}
+    {view && <><p>基线 {view.base.slice(0, 8)} · {view.evaluation ? "独立验收记录见下方。" : "当前仅核对范围和文件版本。"}</p>
+      {view.conflicts?.length ? <p role="alert" className="break-all">多个分支修改了 {view.conflicts.join("、")}，请调整其中一位的分工。</p> : null}
       {comparing && <MatchingPatches candidates={view.candidates} />}
       <div className={"grid min-w-0 gap-2 " + (comparing ? "sm:grid-cols-2" : "")}>
       {view.candidates.map(item => <article className={border + " min-w-0 break-all " +
@@ -152,8 +205,21 @@ export function CompareWork({ url, busy, run, close, backendUrl, updated }: Comm
             })}>中断此分支</button>}
         </div>
         <p>{comparing ? (item.bot.launch.model || "默认模型") : item.assignment}</p>
+        {item.history?.length ? <details className="my-2"><summary className="cursor-pointer">
+          之前的执行 · {item.history.length} 次</summary>
+          {item.history.map(h => <p key={h.runId} className="mt-1">@{h.bot.alias} · {h.reason === "repair"
+            ? "返工前" : "求助前"} · {titles[h.state] ?? "已结束"} · {h.runId.slice(0,8)}<br />{h.assignment}</p>)}
+        </details> : null}
+        {item.help && <Consultation url={url} busy={busy} run={run} item={item} reload={reload} />}
         {item.patch && <p className="text-[var(--text-muted)]">{item.files.length} 个文件 · +{item.added} −{item.removed}</p>}
         {item.patch && <Patch text={item.patch} />}
+        {!comparing && !error && !review && (["blocked", "conflict"].includes(view.state) || view.state === "ready")
+          && !view.candidates.some(c => c.state === "invalid")
+          && (["failed", "interrupted", "cancelled"].includes(item.state) || item.files.some(f => view.conflicts?.includes(f))
+            || view.evaluation?.repairable?.includes(item.runId))
+          && <RepairBranch url={url} busy={busy} run={run} item={item} reload={reload}
+            attempts={item.history?.filter(h => h.reason === "repair").length ?? 0}
+            writers={writers.filter(w => !view.candidates.some(c => c.runId !== item.runId && c.bot.id === w.id))} />}
         {view.state === "applied" && view.selected?.includes(item.runId) && <strong>已采纳</strong>}
         {comparing && item.patch && view.state === "ready" && <label className="mt-2 flex cursor-pointer items-center gap-2">
           <input type="radio" name="candidate" disabled={busy || !!review} checked={selection === item.runId}
@@ -161,8 +227,13 @@ export function CompareWork({ url, busy, run, close, backendUrl, updated }: Comm
       </article>)}
       </div>
       {view.receipt && <Patch text={view.receipt.patch} />}
+      {!error && (view.state === "ready" || view.evaluation) && <RoomEvaluation
+        url={url} busy={busy} run={run} enabled={view.state === "ready" && !review}
+        comparing={comparing} candidates={view.candidates} report={view.evaluation} reload={reload} />}
       {view.state === "ready" && !error && (review ? <>
         <strong>即将应用到会话的差异</strong>
+        {view.evaluation?.results.some(r => r.runIds.some(id => review.runIds.includes(id)) && r.status !== "passed") &&
+          <p role="alert" className="font-medium text-amber-700 dark:text-amber-300">所选结果有失败或未执行的检查，请核对报告后决定是否应用。</p>}
         <Patch text={review.patch} />
         <p>只写入此会话。操作会留下用户编辑记录，原仓库保持不变。</p>
         <div className="flex flex-wrap justify-end gap-2">

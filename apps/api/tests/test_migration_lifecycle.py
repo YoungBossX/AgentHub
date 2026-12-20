@@ -19,7 +19,7 @@ def test_empty_startup_initializes_then_rechecks_under_shared_lease(tmp_path):
     with database_lease(tmp_path / 'runtime.sqlite3', exclusive=False):
         migrations.require_current_schema(engine)
         migrations.prepare_database(engine)  # Current fast path needs no exclusive lease.
-    assert len(inspect(engine).get_table_names()) == 31
+    assert len(inspect(engine).get_table_names()) == 32
 
 
 def test_legacy_startup_fails_before_seed_recovery_and_workers(tmp_path, monkeypatch):

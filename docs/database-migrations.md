@@ -1,10 +1,12 @@
 # SQLite 数据库版本迁移
 
 平台保留 SQLModel 和 SQLite；结构变更由冻结的 Alembic revision 管理。
-当前 head 为 `0004_bot_usage`，保留冻结的 `0001_local_baseline`、`0002_database_integrity` 和 `0003_bot_rooms`。历史 revision 不读取未来的 ORM 定义，
+当前 head 为 `0005_bot_turns`，保留冻结的 `0001_local_baseline` 至 `0004_bot_usage`。历史 revision 不读取未来的 ORM 定义，
 也不会运行 Agent、目标源码或 seed。此功能是开发者离线维护，不是 Agent 工具。
 
 `0004_bot_usage` 增加会话预算表和服务调用回执表，保留已有群聊和消息。旧任务与讨论按已有执行记录汇总，升级前未记录的独立服务调用不补计。默认不设预算。
+
+`0005_bot_turns` 新增空的会话追问队列表。升级不会把历史消息变成待执行任务。已加入队列的内容保存在本地数据库，按会话管理并随确认删除会话一起清除。
 
 ## 新环境和已有库
 

@@ -372,7 +372,9 @@ def test_queued_member_revocation_never_launches_or_retries(runtime, tmp_path, m
     db.get(AgentProfileDraft, data["members"][0]).status = "disabled"
     db.commit()
     runs = run(db)
-    assert len(calls) <= 1 and all(not c[0] for c in calls)
+    assert len(calls) == 1 and not calls[0][0]
+    assert sorted(r.state for r in runs) == ["completed", "failed"]
+    assert all(r.error_code != "TASK_RUN_SCOPE_UNVERIFIABLE" for r in runs)
     assert client.get(endpoint).json()["state"] == "blocked"
     for attempt in runs:
         with pytest.raises(TaskRunLifecycleError):
@@ -446,11 +448,30 @@ def test_unapproved_files_in_queued_worktree_never_reach_adapter(runtime, tmp_pa
     (directory / "src" / ("extra.ts" if change == "extra" else "query.ts")).write_bytes(b"unapproved text\n")
     if change == "hidden-index":
         assert not git(directory, "status", "--porcelain")
-    run(db)
+    runs = run(db)
     assert all(cwd != directory for _, cwd, _ in launches)
+    assert len(launches) == 1 and any(r.state == "completed" for r in runs)
     assert db.get(TaskRun, first.id).state == "failed"
+    assert db.get(TaskRun, first.id).error_code != "TASK_RUN_SCOPE_UNVERIFIABLE"
     assert client.get(batch).json()["state"] == "blocked"
     assert not git(root, "status", "--porcelain")
+
+
+def test_long_execution_path_reports_a_safe_remedy_without_queueing(runtime, tmp_path, monkeypatch):
+    from app.execution_worktrees import ExecutionPathTooLong
+
+    db, client, url, data, root, _ = project_room(runtime, tmp_path, monkeypatch)
+    calls = simulate(monkeypatch)
+
+    def reject(*args, **kwargs):
+        raise ExecutionPathTooLong()
+
+    monkeypatch.setattr("app.task_runs.allocate_execution_worktree", reject)
+    response = client.post(url + "/coding", json=preview(client, url, data))
+    assert response.status_code == 409 and "缩短" in response.json()["detail"]
+    assert str(root) not in response.json()["detail"]
+    db.rollback()
+    assert not calls and not db.exec(select(TaskRun)).all() and not db.exec(select(Task)).all()
 
 
 def test_admission_is_atomic_when_second_candidate_fails(runtime, tmp_path, monkeypatch):

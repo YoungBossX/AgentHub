@@ -1,6 +1,7 @@
 """Opt-in, server-owned write branches with separately verified integration."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Optional
@@ -19,6 +20,11 @@ BUILTIN_WRITE_TARGETS = {DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID}
 
 class ExecutionWorktreeError(ValueError):
     pass
+
+
+class ExecutionPathTooLong(ExecutionWorktreeError):
+    def __init__(self):
+        super().__init__("Windows 工作树路径过长，请缩短项目或测试根目录后重试。")
 
 
 def isolation_requested(task: Task) -> bool:
@@ -179,7 +185,7 @@ def allocate_execution_worktree(
                 or task.intent_type not in {"frontend_change", "backend_change"}):
             raise ExecutionWorktreeError("Isolation requires built-in demo writes or a verified project batch.")
         source, destination, branch = _paths(session, run_id)
-        base, _ = _repository_identity(source)
+        base, common = _repository_identity(source)
         if _git(source, "status", "--porcelain", "--untracked-files=all"):
             raise ExecutionWorktreeError("Session worktree is dirty; retaining serial execution.")
         if parallel_writer(task) and base != parallel_group(task)["base"]:
@@ -195,6 +201,13 @@ def allocate_execution_worktree(
             raise
         return None, str(exc)
 
+    # Ordinary Windows checkouts and the Git index lock must be addressable
+    # before creating a branch. Never fall back to writing into the session.
+    if os.name == "nt" and any(
+        len(str(path).encode("utf-16-le")) // 2 >= 260
+        for path in (destination / ".git", common / "worktrees" / destination.name / "index.lock")
+    ):
+        raise ExecutionPathTooLong()
     destination.parent.mkdir(parents=True, exist_ok=True)
     _git(source, "worktree", "add", "-b", branch, str(destination), base)
     binding = {

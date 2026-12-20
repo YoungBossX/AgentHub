@@ -1,6 +1,10 @@
+import os
 from pathlib import Path
 import subprocess
 
+import pytest
+
+from app.managed_directory import create_private_directory
 from test_sessions import client, temp_repo, run_git
 from test_session_git import act, state
 
@@ -23,6 +27,56 @@ def register(client, tmp_path):
         "projectType": "external-frontend", "allowedPaths": ["src"], "deniedPaths": ["src/hidden.ts"]})
     assert response.status_code == 201, response.text
     return source, url + "/external-page/session"
+
+
+def test_private_creation_never_reuses_existing_directories(tmp_path):
+    old = tmp_path / "已有会话"
+    old.mkdir()
+    note = old / "keep.txt"
+    note.write_bytes(b"existing")
+    with pytest.raises(FileExistsError):
+        create_private_directory(old)
+    assert note.read_bytes() == b"existing"
+    with pytest.raises(FileNotFoundError):
+        create_private_directory(tmp_path / "missing" / "session")
+    assert not (tmp_path / "missing").exists()
+
+
+def test_new_managed_workspace_is_private_for_current_user(client, tmp_path, temp_repo):
+    _, url = register(client, tmp_path)
+    response = client.post(url, json={"confirm": True})
+    assert response.status_code == 201
+    root = Path(response.json()["worktreePath"])
+    if os.name != "nt":
+        assert root.stat().st_mode & 0o077 == 0
+        return
+    # Check the real inherited file rule as well as the directory. OWNER RIGHTS
+    # alone does not identify the user to a restricted Windows process.
+    probe = """
+$ErrorActionPreference = 'Stop'
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$root = $env:TEST_MANAGED_DIR
+$dir = [IO.Directory]::GetAccessControl($root)
+if (!$dir.AreAccessRulesProtected) { throw 'Shared directory' }
+foreach ($acl in @($dir, [IO.File]::GetAccessControl("$root/src/page.tsx"))) {
+    $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+    $ids = @($rules.IdentityReference.Value)
+    if ($ids.Count -ne 3 -or $me -notin $ids -or 'S-1-5-18' -notin $ids -or 'S-1-5-32-544' -notin $ids) {
+        throw 'Unexpected account'
+    }
+    foreach ($rule in $rules) {
+        if ($rule.AccessControlType -ne 'Allow' -or $rule.FileSystemRights -ne 'FullControl') {
+            throw 'Unexpected access rights'
+        }
+    }
+}
+"""
+    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    subprocess.run(
+        [str(shell), "-NoProfile", "-NonInteractive", "-Command", probe],
+        env={"SystemRoot": os.environ["SystemRoot"], "TEST_MANAGED_DIR": str(root)},
+        check=True, timeout=20,
+    )
 
 
 def test_project_session_uses_only_approved_committed_content(client, tmp_path, temp_repo):

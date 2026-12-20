@@ -49,6 +49,7 @@ from app.routes.bot_home import router as bot_home_router
 from app.routes.bot_rooms import router as bot_rooms_router
 from app.routes.room_teams import router as room_teams_router
 from app.routes.room_coding import router as room_coding_router
+from app.routes.continuous_turns import router as turns_router
 from app.routes.bot_usage import router as bot_usage_router
 from app.routes.skills import router as skills_router
 from app.routes.mcp import router as mcp_router
@@ -217,6 +218,7 @@ app.include_router(bot_home_router)
 app.include_router(bot_rooms_router)
 app.include_router(room_teams_router)
 app.include_router(room_coding_router)
+app.include_router(turns_router)
 app.include_router(bot_usage_router)
 app.include_router(skills_router)
 app.include_router(mcp_router)

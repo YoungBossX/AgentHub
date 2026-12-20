@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.container_exports import assert_canonical_directory
 from app.external_workspaces import _validate_root_path, get_external_project_target
+from app.managed_directory import create_private_directory
 from app.models import ExternalProjectTarget, Session, new_id, utc_now
 from app.session_repository import OBJECT_ID, run_git
 from app.target_registry import external_target_to_project
@@ -135,7 +136,7 @@ def create_project(db, service, workspace, target_id):
         raise ValueError("Invalid destination")
     for directory in (root.parent.parent, root.parent):
         assert_canonical_directory(directory, must_exist=False).mkdir(exist_ok=True)
-    root.mkdir(mode=0o700)
+    create_private_directory(root)
     assert_canonical_directory(root)
     row = ExternalProjectTarget(workspace_id=workspace.id, target_id=PREFIX + sid, name=source.name,
         root_path=str(root), project_type=source.project_type, allowed_paths_json=source.allowed_paths_json,

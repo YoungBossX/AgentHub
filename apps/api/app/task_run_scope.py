@@ -1097,6 +1097,19 @@ def _capture_scope_entries(
     return tuple(entries)
 
 
+def _git_dir_argument(root: Path, gitdir: Path) -> str:
+    """Project an already verified path for Git for Windows' bounded GIT_DIR."""
+    absolute = str(gitdir)
+    if os.name == "nt" and root.drive == gitdir.drive:
+        # cwd is the observed root. Never rediscover .git or rely on Windows
+        # case folding to identify a common ancestor in a case-sensitive tree.
+        short = os.path.relpath(absolute, root)
+        if (len(os.fsencode(short)) < len(os.fsencode(absolute))
+                and os.path.normpath(os.path.join(root, short)) == absolute):
+            return short
+    return absolute
+
+
 def _run_scope_git_command(
     root: Path,
     trusted_git_dir: Path,
@@ -1145,7 +1158,7 @@ def _run_scope_git_command(
                 "-c",
                 "core.fsmonitor=false",
                 "--git-dir",
-                str(validated_git_dir),
+                _git_dir_argument(root, validated_git_dir),
                 "--work-tree",
                 str(root),
                 *arguments,

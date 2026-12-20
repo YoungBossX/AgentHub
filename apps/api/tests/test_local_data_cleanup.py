@@ -48,6 +48,22 @@ def test_readonly_inventory_and_explicit_quarantine_keep_sources_and_sessions(da
     assert digest(repo / ".git/index") == index
 
 
+def test_deep_quarantine_verifies_each_moved_file_and_returns_readable_receipt(data_workspace):
+    repo, _, database, _, port = data_workspace
+    bytecode, _ = caches(repo)
+    long_name = "module_" + "a" * 83 + ".pyc"
+    deep = bytecode.with_name(long_name)
+    bytecode.rename(deep)
+    expected = digest(deep)
+    plan = cleanup_preview(repo, database, api_port=port)
+    result = apply_cleanup(repo, database, plan, confirm_id=plan["planId"], api_port=port)
+    receipt = Path(result["receipt"])
+    assert json.loads(receipt.read_text())["state"] == "quarantined"
+    stored = receipt.parent / "files" / deep.relative_to(repo)
+    assert len(str(stored)) > 260 and digest(stored) == expected
+    assert not deep.exists()
+
+
 @pytest.mark.parametrize("kind", ["cache-change", "database-reference", "forged-path", "active", "foreign-owner", "linked-cache"])
 def test_stale_unknown_and_unsafe_apply_are_refused(data_workspace, tmp_path, kind):
     repo, _, database, db, port = data_workspace

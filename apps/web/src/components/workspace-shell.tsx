@@ -1,6 +1,7 @@
 "use client"
 import { WorkspaceActivity } from "./workspace-activity"
 import { BotHome } from "./bot-home"
+import { ContinuousTurns } from "./continuous-turns"
 import { BotRooms } from "./bot-rooms"
 import { WorkspaceCommands } from "./workspace-commands"
 
@@ -829,6 +830,9 @@ export function WorkspaceShell({
                     onChange={event => setAutoSession(event.target.checked ? selectedSession.id : null)} />
                   发送后自动执行
                 </label>}
+                {conversationMode === "direct" && !selectedSession.archivedAt &&
+                  <ContinuousTurns key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id}
+                    changed={() => { void refreshSelectedTasks() }} />}
                 {conversationMode === "direct" && autoSession === selectedSession.id &&
                   <span>仅本会话符合条件的编码任务，可能消耗模型额度。审批照常。</span>}
                 <span className="ml-auto hidden text-[10px] sm:inline">Enter 发送 · Shift + Enter 换行</span>
