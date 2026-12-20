@@ -81,7 +81,7 @@ def validate(db, session, room, item, *, check_base=True):
     inputs = coding.validated_input(db, task, session, run)
     target = coding.project_target(db, session)
     if (
-        check_base
+        check_base and not json.loads(task.plan_json)["roomBatch"].get("working")
         and coding.checked_files(Path(session.worktree_path), target, run.base_ref) != inputs["files"]
     ):
         raise ValueError("Changed baseline")

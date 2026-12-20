@@ -14,6 +14,125 @@ function open() {
   fireEvent.click(screen.getByLabelText("群聊"))
 }
 
+it("turns a solo request into a local team draft and reviews the exact working delta before launch", async () => {
+  const writers = bots.slice(0, 2).map(b => ({ ...b, adapter: "codex", launch: {} }))
+  const server = vi.fn(async (url: string, options?: RequestInit) => {
+    const data = JSON.parse(String(options?.body ?? "{}"))
+    if (url.endsWith("/posts")) return Response.json({ room: { ...room, version: 3 },
+      post: { id: "team-question", kind: "user", text: data.text } })
+    if (url.endsWith("/coding")) return Response.json({ ticket: "review", base: "abc1234", members: writers,
+      files: ["query.ts"], working: { paths: ["query.ts"] }, workingPatch: "+ solo trim", topic: { message: "搜索" } })
+    return Response.json(url.endsWith("/r") ? { room, writers, speakers: writers, posts: [] } : { rooms: [room], bots })
+  })
+  vi.stubGlobal("fetch", server)
+  render(<BotRooms backendUrl="http://local" sessionId="s" invitation="修复搜索" />)
+  expect((await screen.findByLabelText("群聊发言") as HTMLTextAreaElement).value).toContain("修复搜索")
+  expect(server.mock.calls.filter(([, r]) => !!r?.body)).toHaveLength(0)
+  fireEvent.click(screen.getByText("带入改动分工"))
+  const input = await screen.findByLabelText("@anna 的分工")
+  fireEvent.change(input, { target: { value: "接口" } })
+  fireEvent.change(screen.getByLabelText("@ben 的分工"), { target: { value: "界面" } })
+  fireEvent.click(screen.getByText("核对开发范围"))
+  await screen.findByText("+ solo trim")
+  expect(JSON.parse(String(server.mock.calls.at(-1)?.[1]?.body))).toMatchObject({
+    includeWorking: true, postId: "team-question", version: 3, assignments: ["接口", "界面"],
+  })
+  expect(server.mock.calls.filter(([, r]) => !!r?.body)).toHaveLength(2)
+  fireEvent.click(screen.getByText("返回调整"))
+  expect(screen.queryByText("确认并启动")).toBeNull()
+})
+
+it("confirms an addressed branch, invalidates an edited preview and isolates topic history", async () => {
+  const speakers = bots.slice(0, 2).map(b => ({ ...b, adapter: "codex", launch: {} }))
+  const answer = { id: "answer", text: "旧请求晚到", kind: "turn", action: "finish", to: "all",
+    threadId: "old", sequence: 3, bot: speakers[0] }
+  let sent = false
+  const server = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/posts")) return Response.json({ room, post: {
+      id: "local", text: "本地备忘", kind: "user", sequence: 6,
+    } })
+    if (url.endsWith("/threads")) {
+      const data = JSON.parse(String(options?.body))
+      if (data.confirm) { sent = true; return Response.json({ threadId: "new" }) }
+      return Response.json({ ticket: "once", topic: { message: data.text, quote: "仅所选发言" },
+        members: speakers, starters: ["anna"], maxTurns: data.maxTurns })
+    }
+    const posts = [answer, { ...post, id: "other", kind: "user", text: "无关问题" }]
+    if (sent) posts.push({ ...answer, id: "new", threadId: "new", text: "新话题答复" })
+    return Response.json(url.endsWith("/r") ? { room, speakers, posts } : { rooms: [room], bots })
+  })
+  vi.stubGlobal("fetch", server)
+  open()
+  fireEvent.click(await screen.findByText("只看此话题"))
+  expect(screen.queryByText("无关问题")).toBeNull()
+  fireEvent.click(screen.getByText("分支讨论"))
+  const input = screen.getByLabelText("群聊发言")
+  fireEvent.change(input, { target: { value: "@anna 排查" } })
+  fireEvent.click(screen.getByLabelText(/允许 @ben 接力/))
+  fireEvent.click(screen.getByText("核对接力范围"))
+  await screen.findByText("仅所选发言")
+  expect(sent).toBe(false)
+  fireEvent.change(input, { target: { value: "@anna 检查并发" } })
+  expect(screen.queryByText("确认并接力")).toBeNull()
+  fireEvent.click(screen.getByLabelText(/允许 @ben 接力/))
+  fireEvent.change(input, { target: { value: "@anna 排查" } })
+  expect(screen.queryByText("确认并接力")).toBeNull()
+  fireEvent.click(screen.getByLabelText(/允许 @ben 接力/))
+  fireEvent.change(input, { target: { value: "@anna 检查并发" } })
+  fireEvent.click(screen.getByText("核对接力范围"))
+  fireEvent.click(await screen.findByText("确认并接力"))
+  await screen.findByText("新话题答复")
+  const calls = server.mock.calls.filter(([url]) => url.endsWith("/threads"))
+  expect(calls).toHaveLength(3)
+  expect(JSON.parse(String(calls[2][1]?.body))).toMatchObject({ text: "@anna 检查并发", members: ["anna", "ben"],
+    parentId: "answer", branch: true, ticket: "once", confirm: true })
+  expect(screen.queryByText("无关问题")).toBeNull()
+  fireEvent.click(screen.getByText("显示全部话题"))
+  expect(screen.getByText("无关问题")).toBeTruthy()
+  fireEvent.click(screen.getAllByText("只看此话题")[0])
+  fireEvent.change(screen.getByLabelText("群聊发言"), { target: { value: "本地备忘" } })
+  fireEvent.click(screen.getByText("发送"))
+  await vi.waitFor(() => expect(screen.queryByText("显示全部话题")).toBeNull())
+  expect(screen.getByText("本地备忘")).toBeTruthy()
+  expect(server.mock.calls.filter(([url]) => url.endsWith("/threads"))).toHaveLength(3)
+})
+
+it("follows a changed @ recipient while preserving explicitly opted-in peers", async () => {
+  const speakers = bots.map(b => ({ ...b, adapter: "codex", launch: {} }))
+  const server = vi.fn(async (url: string) => Response.json(url.endsWith("/r")
+    ? { room, speakers, posts: [] } : { rooms: [room], bots }))
+  vi.stubGlobal("fetch", server)
+  open()
+  const input = await screen.findByLabelText("群聊发言")
+  fireEvent.change(input, { target: { value: "@anna 检查" } })
+  fireEvent.click(screen.getByText("点名接力"))
+  const selection = (alias: string) => screen.getByLabelText("允许 @" + alias + " 接力") as HTMLInputElement
+  fireEvent.click(selection("lee"))
+  fireEvent.change(input, { target: { value: "@ben 改一下" } })
+  expect([selection("anna").checked, selection("ben").checked, selection("lee").checked]).toEqual([false, true, true])
+})
+
+it("previews the actual speaking order ahead of peers who may be invited later", async () => {
+  const speakers = bots.map(b => ({ ...b, adapter: "codex", launch: {} }))
+  const message = "@ben 和 @anna 检查搜索"
+  const server = vi.fn(async (url: string) => {
+    if (url.endsWith("/threads")) return Response.json({ ticket: "order", members: speakers,
+      starters: ["ben", "anna"], maxTurns: 4, topic: { message } })
+    return Response.json(url.endsWith("/r") ? { room, speakers, posts: [] } : { rooms: [room], bots })
+  })
+  vi.stubGlobal("fetch", server)
+  open()
+  fireEvent.change(await screen.findByLabelText("群聊发言"), { target: { value: message } })
+  fireEvent.click(screen.getByText("点名接力"))
+  fireEvent.click(screen.getByLabelText("允许 @lee 接力"))
+  fireEvent.click(screen.getByText("核对接力范围"))
+  await screen.findByText("确认并接力")
+  expect(screen.getAllByText(/^(第 \d+ 位|可接力) · @/).map(node => node.textContent)).toEqual([
+    "第 1 位 · @ben", "第 2 位 · @anna", "可接力 · @lee",
+  ])
+  expect(server.mock.calls.filter(([url]) => url.endsWith("/threads"))).toHaveLength(1)
+})
+
 it("keeps a room draft and a pending budget change separate across panel switches", async () => {
   const measure = { known: 0, unknown: 0, sum: null }
   const fetcher = vi.fn(async (url: string) => Response.json(url.endsWith("/bot-usage")

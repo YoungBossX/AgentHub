@@ -763,6 +763,13 @@ def _dirty_worktree_conflict(db: DbSession, task: Task) -> list[str]:
     safe_files = planned_files.union(
         path for path in checkpoint_dirty if isinstance(path, str)
     ).union(dependency_files)
+    if plan.get("planner") == "room_candidates_v1":
+        from app.execution_worktrees import parallel_group, parallel_writer
+        approved = parallel_group(task).get("working")
+        if parallel_writer(task) and isinstance(approved, dict):
+            # The isolated allocator must also verify every byte and the sealed
+            # Git parent. These paths may never relax a canonical writer's checks.
+            safe_files.update(p for p in approved.get("paths", []) if isinstance(p, str))
     return sorted(path for path in dirty_files if path not in safe_files)
 
 

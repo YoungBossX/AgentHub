@@ -11,7 +11,8 @@ from app.agent_creation import _digest
 from app.agent_profiles import profile_for_draft
 from app.agent_selection_policy import validate_agent_selection
 from app.agent_target_compatibility import supports_target_id
-from app.managed_projects import _snapshot, metadata, project_target
+from app import room_baseline
+from app.managed_projects import _snapshot, project_target
 from app.models import AgentProfileDraft, BotRoomPost, Message, new_id
 from app.planning_tasks import _create_direct_assignment_tasks
 from app.room_actions import source_post
@@ -25,8 +26,10 @@ from app.user_edit_fences import pending_user_edit
 PLANNER = "room_candidates_v1"
 
 
-def checked_files(root, target, base):
+def checked_files(root, target, base, working=None):
     """Check bytes too. An index can hide local edits from git status."""
+    if working:
+        return room_baseline.verified_files(root, target, base, working)
     git = _commands(root)
     if git("status", "--porcelain", "--ignored", "--untracked-files=all"):
         raise ValueError("Clean project required")
@@ -41,20 +44,20 @@ def checked_files(root, target, base):
     return names
 
 
-def project_version(db, session, service):
-    """Bind a clean registered checkout and its exact approved text tree, not a supplied path."""
+def project_version(db, session, service, *, include_working=False, batch=None):
+    """Bind an approved text tree in a registered checkout, never a supplied path."""
     target = project_target(db, session)
-    root, base, branch = managed_head(session, service)
+    root, head, branch = managed_head(session, service)
     if not branch:
         raise ValueError("Project branch required")
-    names = checked_files(root, target, base)
-    identity = root.stat()
-    return (
-        target,
-        base,
-        names,
-        _digest([metadata(session, target), base, branch, identity.st_dev, identity.st_ino]),
-    )
+    working = batch.get("working") if batch else None
+    base = batch["base"] if working else head
+    patch = None
+    if include_working:
+        working, names, patch = room_baseline.preview(root, target, head)
+    else:
+        names = checked_files(root, target, base, working)
+    return target, base, names, room_baseline.identity(session, target, head, branch, working), working, patch
 
 
 def writers(db, session, room, target):
@@ -78,7 +81,9 @@ def prepare(db, session, room, data, service):
         raise ValueError("Pending edit")
     post = source_post(db, room, data.postId)
     meta = json.loads(post.metadata_json)
-    target, base, files, fingerprint = project_version(db, session, service)
+    target, base, files, fingerprint, working, patch = project_version(
+        db, session, service, include_working=data.includeWorking
+    )
     available = writers(db, session, room, target)
     assignments = [item.strip() for item in data.assignments]
     if data.mode == "compare":
@@ -105,6 +110,8 @@ def prepare(db, session, room, data, service):
         targetId=target.target_id,
         base=base,
         project=fingerprint,
+        working=working,
+        workingPatch=patch,
         files=files,
         version=room.version,
     )
@@ -128,12 +135,15 @@ def create(db, session, room, scope):
     db.add(message)
     db.flush()
     target = project_target(db, session)
+    working = scope["working"]
+    base = room_baseline.freeze(session, target, working) if working else scope["base"]
     batch = dict(
         id=message.id,
         mode=scope["mode"],
         roomId=room.id,
         postId=scope["postId"],
-        base=scope["base"],
+        base=base,
+        working=working,
         targetId=target.target_id,
         project=scope["project"],
         editId=new_id(),
@@ -167,7 +177,8 @@ def create(db, session, room, scope):
         id=message.id,
         roomId=room.id,
         writers=[task.id for task, _ in tasks],
-        base=scope["base"],
+        base=base,
+        working=working,
         project=scope["project"],
         mode=scope["mode"],
         joinId=None,
@@ -259,14 +270,18 @@ def validated_input(db, task, session, run):
     item = next((v for v in batch["items"] if v["taskId"] == task.id and v["runId"] == run.id), None)
     inputs = plan["roomInput"]
     target = project_target(db, session)
+    working = batch.get("working")
+    head = working["head"] if working else batch["base"]
     if (
         session.archived_at
         or not item
         or batch["project"] != group["project"]
+        or working != group.get("working")
+        or batch["base"] != group["base"]
         or batch["base"] != run.base_ref
         or item["inputDigest"] != _digest(inputs)
         or task.created_by_message_id != batch["id"]
-        or _commands(Path(session.worktree_path))("rev-parse", "HEAD").decode().strip() != batch["base"]
+        or _commands(Path(session.worktree_path))("rev-parse", "HEAD").decode().strip() != head
         or batch["mode"] != group["mode"]
         or batch["targetId"] != target.target_id
         or item["bot"] != inputs["member"]
@@ -274,6 +289,8 @@ def validated_input(db, task, session, run):
         or writers(db, session, room, target).get(plan["agentProfileId"]) != item["bot"]
     ):
         raise ValueError("Candidate scope has changed")
+    if working and checked_files(Path(session.worktree_path), target, run.base_ref, working) != inputs["files"]:
+        raise ValueError("Approved working bytes changed")
     return inputs
 
 
@@ -287,13 +304,16 @@ def instruction(db, task, session, run):
             raise ValueError("Candidate file inventory changed")
         if "retained" in inputs:
             from app.room_repair import verify_retained
-            if checked_files(Path(session.worktree_path), target, run.base_ref) != inputs["files"]:
+            working = json.loads(task.plan_json)["roomBatch"].get("working")
+            if not working and checked_files(Path(session.worktree_path), target, run.base_ref) != inputs["files"]:
                 raise ValueError("Repair baseline changed")
             verify_retained(db, session, json.loads(task.plan_json)["roomBatch"], target, inputs["retained"])
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("Cannot verify candidate snapshot") from exc
     data = {k: inputs[k] for k in ("topic", "assignment", "files")}
     guidance = ""
+    if json.loads(task.plan_json)["roomBatch"].get("working"):
+        data["preserveExisting"] = "The user already edited this copy. Preserve existing work and change only your assignment."
     if "peers" in inputs:
         data["peers"] = [p["alias"] for p in inputs["peers"]]
         guidance = (

@@ -2,6 +2,7 @@
 import { WorkspaceActivity } from "./workspace-activity"
 import { BotHome } from "./bot-home"
 import { ContinuousTurns } from "./continuous-turns"
+import { ConversationForks } from "./conversation-forks"
 import { BotRooms } from "./bot-rooms"
 import { WorkspaceCommands } from "./workspace-commands"
 
@@ -126,6 +127,8 @@ export function WorkspaceShell({
   const { messages, setMessages } = history
   const [tasks, setTasks] = useState<SessionTask[]>([])
   const [drafts, setDrafts] = useState<Map<string, string>>(() => new Map())
+  const [fork, setFork] = useState<{ sessionId: string; anchor?: ChatMessage }>()
+  const [invitation, setInvitation] = useState<{ sessionId: string; text: string }>()
   const draft = drafts.get(selectedSessionId ?? "") ?? ""
   function setDraft(update: string | ((current: string) => string)) {
     const key = selectedSessionId ?? ""
@@ -310,6 +313,8 @@ export function WorkspaceShell({
   })
 
   function selectSession(sessionId: string) {
+    setInvitation(undefined)
+    setFork(undefined)
     if (sessionId === selectedSessionId) {
       setSidebarOpen(false)
       return
@@ -658,8 +663,21 @@ export function WorkspaceShell({
             selectedSessionId={selectedSessionId} sessions={sessions} taskCount={visibleTasks.length} workspace={workspace} />
         </div>
         <main className="workbench-main flex min-h-0 min-w-0 flex-col overflow-hidden bg-white" hidden={inspectorExpanded}>
+          {selectedSession && !selectedSession.archivedAt && fork?.sessionId === selectedSession.id &&
+            <ConversationForks key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id}
+              anchor={fork.anchor} onClose={() => setFork(undefined)}
+              changed={() => { void refreshSelectedTasks() }}
+              onDraft={repairDraft ? undefined : text => {
+                if (selectedSessionIdRef.current !== selectedSession.id) return
+                const quote = "分叉建议「" + text.replaceAll("」", "』") + "」"
+                setDraft(current => current.trim() ? current + "\n\n" + quote : quote)
+                setView("conversation")
+                requestAnimationFrame(() => composerRef.current?.focus())
+              }} />}
           <WorkspaceHeader conversationMode={conversationMode} healthSlot={healthSlot} onModeChange={setConversationMode}
             rooms={selectedSession && <BotRooms key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id}
+              invitation={invitation?.sessionId === selectedSession.id ? invitation.text : undefined}
+              onDismiss={() => setInvitation(undefined)}
               onChange={(updatedAt, transferred) => {
                 setSessions(current => current.map(item => item.id === selectedSession.id ? { ...item, updatedAt } : item))
                 if (transferred && selectedSessionIdRef.current === selectedSession.id) void refreshSelectedTasks()
@@ -696,6 +714,8 @@ export function WorkspaceShell({
                   <div className="mx-auto max-w-3xl">
                     {selectedSession?.archivedAt ? <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs"><span>会话已归档 · 历史保留，不中断任务</span><button type="button" disabled={isPending} onClick={() => handleOrganizeSession(selectedSession.id, { archived: false })} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1">恢复会话</button></div> : null}
                     <ChatThread backendUrl={backendUrl} agents={initialAgents} messages={visibleMessages} history={history} onQuoteMessage={handleQuoteMessage} onRetryGroupSummary={handleRetryGroupSummary} onPinMessage={handlePinMessage} onRegenerateMessage={regeneration.run} actionsPending={isPending || regeneration.pending} selectedSession={selectedSession} taskCount={visibleTasks.length}
+                      onForkMessage={selectedSession && !selectedSession.archivedAt
+                        ? anchor => setFork({ sessionId: selectedSession.id, anchor }) : undefined}
                       taskListSlot={<><SessionProgress tasks={visibleTasks} agents={initialAgents} onOpenProcess={() => setView("process")} />{artifactItems.length ? <SessionResults compact artifacts={artifactItems} tasks={visibleTasks} onSelect={selectArtifact} /> : null}</>} />
                   </div>
                 </ConversationScroll>
@@ -832,7 +852,10 @@ export function WorkspaceShell({
                 </label>}
                 {conversationMode === "direct" && !selectedSession.archivedAt &&
                   <ContinuousTurns key={selectedSession.id} backendUrl={backendUrl} sessionId={selectedSession.id}
+                    onInvite={text => setInvitation({ sessionId: selectedSession.id, text })}
                     changed={() => { void refreshSelectedTasks() }} />}
+                {!selectedSession.archivedAt && <button type="button" className="text-[var(--primary)]"
+                  onClick={() => setFork({ sessionId: selectedSession.id })}>对话分叉</button>}
                 {conversationMode === "direct" && autoSession === selectedSession.id &&
                   <span>仅本会话符合条件的编码任务，可能消耗模型额度。审批照常。</span>}
                 <span className="ml-auto hidden text-[10px] sm:inline">Enter 发送 · Shift + Enter 换行</span>

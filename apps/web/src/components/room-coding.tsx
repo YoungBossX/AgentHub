@@ -19,7 +19,8 @@ const titles: Record<string, string> = {
   streaming: "开发中", collecting_diff: "收集差异", applying_changes: "写入独立工作树", waiting_approval: "等待审批",
 }
 type Common = { url: string; busy: boolean; run: (action: () => Promise<void>) => void; close: () => void }
-type Proposal = { ticket: string; members: Speaker[]; files: string[]; base: string; topic: { message: string; quote?: string } }
+type Proposal = { ticket: string; members: Speaker[]; files: string[]; base: string; topic: { message: string; quote?: string }
+  working?: { paths: string[] }; workingPatch?: string }
 type Candidate = { bot: Speaker; runId: string; state: string; files: string[]; assignment: string; patch: string
   history?: { runId: string; bot: Speaker; assignment: string; reason: "repair" | "consultation"; state: string }[]
   help?: { kind: string; to: string; question: string; state: string; answer?: string }
@@ -44,8 +45,8 @@ function Back({ busy, close }: Pick<Common, "busy" | "close">) {
     <ArrowLeft size={14} /> 返回群聊</button>
 }
 
-export function AssignWork({ url, busy, run, close, writers, mode, postId, version, started, draft }: Common & {
-  draft?: Suggestion[]
+export function AssignWork({ url, busy, run, close, writers, mode, postId, version, started, draft, working }: Common & {
+  draft?: Suggestion[]; working?: boolean
   writers: Speaker[]; mode: "split" | "compare"; postId: string; version: number; started: (batch: string) => Promise<void>
 }) {
   const comparing = mode === "compare"
@@ -54,9 +55,11 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
     Object.fromEntries((draft ?? []).map(s => [s.botId, s.text])))
   const [approval, setApproval] = useState<Proposal>()
   const [assistance, setAssistance] = useState(false)
+  const [includeWorking, setIncludeWorking] = useState(!!working)
   const assignments = comparing ? [] : selected.map(id => instructions[id]?.trim() ?? "")
   const valid = selected.length >= 2 && selected.length <= 4 && assignments.every(Boolean)
-  const request = { mode, postId, members: selected, assignments, version, ...(!comparing && assistance ? { assistance } : {}) }
+  const request = { mode, postId, members: selected, assignments, version,
+    ...(includeWorking ? { includeWorking } : {}), ...(!comparing && assistance ? { assistance } : {}) }
   return <section className="grid min-w-0 gap-3 text-xs leading-5" aria-label="安排开发">
     <header className="flex items-center justify-between gap-2"><strong className="flex items-center gap-1.5 text-sm">
       <GitBranch size={16} /> {comparing ? "同题择优" : "并行开发"}</strong><Back busy={busy} close={close} /></header>
@@ -70,6 +73,11 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
         <summary>受管快照 {approval.base.slice(0, 8)} · {approval.files.length} 个可见文件</summary>
         <ul className="mt-2 max-h-32 overflow-auto break-all font-mono">{approval.files.map(f => <li key={f}>{f}</li>)}</ul>
       </details>
+      {approval.working && <section className={border}>
+        <strong>带入 {approval.working.paths.length} 个文件的当前改动</strong>
+        <pre className="my-2 max-h-52 overflow-auto whitespace-pre-wrap break-all">{approval.workingPatch}</pre>
+        <p>仅在独立工作树使用本次快照。当前分支和暂存区保持原样，采纳时只应用后续增量。</p>
+      </section>}
       <p>每位助手使用独立 Git 工作树，{comparing ? "接收相同题面，不共享答案" : "接收上方话题、自己的职责和分工"}，可读取快照中的代码。
         {assistance && !comparing ? <>最多调用 {selected.length * 3} 次，包含每人一次求助和一次续做。求助内容可能包含代码，将发给所选同伴。只有同伴答复有效时才自动续做。向你提问时等待确认。</>
           : <>每人调用一次，共 {selected.length} 次。</>}调用可能产生费用。不会自动采纳、更改原项目或推送。</p>
@@ -85,6 +93,9 @@ export function AssignWork({ url, busy, run, close, writers, mode, postId, versi
       <p>{comparing ? "选择 2 至 4 位助手独立完成同一个需求。对比差异后仅可采纳一个方案。"
         : "选择 2 至 4 位助手，分配不同文件。多份补丁涉及同一文件时暂停合并。"}仅修改受管项目中已有的文本文件。</p>
       {draft && <p>已按讨论结论填入建议分工。请核对并修改，确认前不会启动。</p>}
+      <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-muted)] p-3">
+        <input type="checkbox" className="mt-1" disabled={busy} checked={includeWorking} onChange={e => setIncludeWorking(e.target.checked)} />
+        带入当前未提交改动。仅限已跟踪文本的未暂存修改，开始前可核对差异。</label>
       {!comparing && <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-muted)] p-3">
         <input type="checkbox" className="mt-1" disabled={busy} checked={assistance} onChange={e => setAssistance(e.target.checked)} />
         允许分工助手互相咨询、委派分析或向我提问。每人仅可在改文件前暂停一次，同伴只能答复。</label>}

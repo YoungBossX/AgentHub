@@ -2,6 +2,7 @@ from fixture_database import flush_fixture_rows
 import asyncio
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -83,12 +84,35 @@ def task_for(db, session, role, *, isolated=True, dependencies=()):
     return task
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Git for Windows counts the child GIT_DIR in bytes")
+def test_windows_worktree_checkout_preserves_a_long_multibyte_owner(branch_db, tmp_path):
+    db, session, source = branch_db
+    padding = max(2, (165 - len(str(tmp_path).encode("utf-8"))) // 3)
+    deep = tmp_path / ("协作 " + "项" * padding) / "canonical"
+    deep.parent.mkdir()
+    git(source, "clone", "--no-local", "--template=", str(source), str(deep))
+    session.worktree_path = str(deep)
+    db.commit()
+    run = create_task_run(db, task_for(db, session, "frontend").id)
+    binding = validate_execution_worktree(db, run)
+    destination = Path(run.worktree_path)
+    pointer = str(destination / ".git")
+    assert len(pointer.encode("utf-8")) > 220 and len(pointer.encode("utf-16-le")) // 2 < 260
+    assert binding["sessionWorktreePath"] == str(deep)
+    assert destination.is_absolute() and destination.resolve() == destination
+    assert (destination / "apps/demo/src/App.tsx").read_text(encoding="utf-8") == "baseline\n"
+    assert git(deep, "status", "--porcelain") == ""
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows checkout length limit")
 def test_impossible_windows_checkout_rejected_before_creating_a_branch(branch_db, tmp_path):
     db, session, source = branch_db
     deep = tmp_path / ("a" * max(1, 178 - len(str(tmp_path)))) / "canonical"
     deep.parent.mkdir()
-    git(source, "clone", "--no-local", "--template=", str(source), str(deep))
+    # Git clone itself can fail with a long multibyte path. A standalone
+    # copy of the tiny fixture keeps this check about worktree allocation.
+    shutil.copytree(source, deep)
+    assert git(deep, "rev-parse", "HEAD") == git(source, "rev-parse", "HEAD")
     session.worktree_path = str(deep)
     db.commit()
     task = task_for(db, session, "frontend")

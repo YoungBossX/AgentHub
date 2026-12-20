@@ -112,7 +112,7 @@ def inspect(db, session, batch, service, *, reviewing=False):
     if "user" in pending:
         return dict(**result, state="waiting")
     try:
-        target, base, _, fingerprint = project_version(db, session, service)
+        target, base, _, fingerprint, _, _ = project_version(db, session, service, batch=batch)
         if base != batch["base"] or fingerprint != batch["project"]:
             raise ValueError("Stale project")
     except UNAVAILABLE:

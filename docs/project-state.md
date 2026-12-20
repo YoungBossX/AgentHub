@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-20 · [第七阶段 7.1–7.4](../openspec/changes/agenthub-in-session-collaboration/acceptance.md)为单 Bot 增加可选的 Claude Code 运行中补充、历史对话分叉与文本快照恢复。受管项目可带入原有未暂存修改，邀请团队复核、分工或择优。群内新增[点名接力和话题分支](local-usage.md#点名接力与话题分支)，普通发言只保存到本地。复用现有数据库结构。四条隔离场景的真实 CLI 验收首轮通过三条，修复分叉结束状态并单独复测后全部通过。详见[验收记录](../openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收)。
+
 2026-12-20 · [本地启动与 Windows 验收](../openspec/changes/agenthub-local-readiness/acceptance.md)覆盖第六阶段的交付检查。`pnpm doctor:local` 和开发启动器会在启动服务前只读核验数据库，旧库需按[迁移指南](database-migrations.md)离线升级。Windows 下缩短 Git 范围检查使用的路径，无法安全分配工作树时提示缩短目录。
 
 2026-12-19 · [连续编程 6.1–6.6](../openspec/changes/agenthub-continuous-coding/acceptance.md)支持单 Bot 排队追问与跨 CLI 交接、群聊按行引用代码、并行开发时求助和局部返工。用户可对候选或合并结果运行本地固定检查，核对差异后手动采纳。临时项目实测了引用讨论、分工求助、同题择优，连续写入与接手分段验证。已有数据库需停服并[备份、演练后升级到 `0005_bot_turns`](database-migrations.md)。操作入口见[连续追问](local-usage.md#连续追问)与[候选验收](local-usage.md#验收受管项目的候选)。

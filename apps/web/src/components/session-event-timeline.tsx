@@ -24,6 +24,7 @@ const labels: Record<string, string> = { "session_queue.enqueued": "进入会话
     "skills.loaded": "技能载入调用指令", "skills.skipped": "技能未载入", "mcp.connected": "MCP 连接已建立",
     "mcp.tool.completed": "MCP 工具执行结果", "artifact.diff.ready": "代码变更已生成",
     "artifact.review.ready": "评审记录已生成", "task.stale": "执行超时",
+    "turn.steer": "本轮补充已登记", "turn.received": "CLI 已确认收到补充",
 }
 
 export function eventLabel(type: string) {

@@ -15,7 +15,7 @@ async function receive() {
   return JSON.parse(value)
 }
 
-const { session, workspace, mode } = await receive()
+const { session, workspace, mode, anchor, screenshots } = await receive()
 const web = createRequire(resolve("apps/web/package.json"))
 const demo = createRequire(resolve("apps/demo/package.json"))
 const postcss = createRequire(web.resolve("@tailwindcss/postcss"))("postcss")
@@ -24,25 +24,38 @@ const from = resolve("apps/web/src/app/globals.css")
 const { css } = await postcss([
   web("@tailwindcss/postcss")({ base: resolve("apps/web"), optimize: false }),
 ]).process(readFileSync(from, "utf8"), { from })
-const code = buildSync({
+const { outputFiles } = buildSync({
+  outfile: "room-browser.js",
   stdin: {
     loader: "tsx", resolveDir: resolve("apps/web"),
     contents: [
       'import { createRoot } from "react-dom/client"',
+      'import { useState } from "react"',
       'import { BotHome } from "./src/components/bot-home"',
       'import { BotRooms } from "./src/components/bot-rooms"',
       'import { ContinuousTurns } from "./src/components/continuous-turns"',
+      'import { ConversationForks } from "./src/components/conversation-forks"',
+      'import { ChatThread } from "./src/components/chat-thread"',
       'const session = ' + JSON.stringify(session),
       'const workspace = ' + JSON.stringify(workspace),
-      'createRoot(document.getElementById("root")).render(<div className="workspace-viewport">',
+      'const anchor = ' + JSON.stringify(anchor),
+      'function App(){',
+      'const [fork, setFork] = useState(), [invitation, invite] = useState(), [draft, setDraft] = useState("")',
+      'return <div className="workspace-viewport">',
       '<div className="composer-stack" data-compact="true"/><header data-region="top-header"><div>',
       '<BotHome backendUrl="" workspaceId={workspace} sessionId={session} agents={[]} go={()=>{}}/>',
-      '<BotRooms backendUrl="" sessionId={session}/><ContinuousTurns backendUrl="" sessionId={session}/></div></header></div>)',
+      '<BotRooms backendUrl="" sessionId={session} invitation={invitation} onDismiss={()=>invite(undefined)}/>',
+      '<ContinuousTurns backendUrl="" sessionId={session} onInvite={invite}/></div></header>',
+      '{anchor && <ChatThread selectedSession={{id:session}} messages={[anchor]} taskCount={1} onForkMessage={setFork}/>}',
+      '{fork && <ConversationForks sessionId={session} backendUrl="" anchor={fork} onClose={()=>setFork(undefined)} changed={()=>{}} onDraft={setDraft}/>}',
+      '<output>{draft}</output></div>}',
+      'createRoot(document.getElementById("root")).render(<App/>)',
     ].join("\n"),
   },
   jsx: "automatic", tsconfig: "apps/web/tsconfig.json", bundle: true, write: false,
   define: { "process.env.NODE_ENV": '"production"' },
-}).outputFiles[0].text
+})
+const code = outputFiles.find(file => file.path.endsWith(".js")).text
 const browser = await chromium.launch({
   channel: process.env.AGENTHUB_VALIDATION_BROWSER_CHANNEL || (process.platform === "win32" ? "msedge" : "chrome"),
   headless: true, chromiumSandbox: true,
@@ -62,6 +75,7 @@ try {
     }
     if (!url.pathname.startsWith("/workspaces/" + workspace + "/bots/") &&
         !url.pathname.startsWith("/sessions/" + session + "/turns") &&
+        !url.pathname.startsWith("/sessions/" + session + "/forks") &&
         !url.pathname.startsWith("/sessions/" + session + "/bot-")) return route.abort()
     const control = request.headers()["x-agenthub-control"]
     const method = request.method()
@@ -71,6 +85,9 @@ try {
   })
   await page.goto(origin)
   await page.addStyleTag({ content: css })
+  for (const file of outputFiles.filter(file => file.path.endsWith(".css"))) {
+    await page.addStyleTag({ content: file.text })
+  }
   await page.addScriptTag({ content: code })
   const click = name => page.getByRole("button", { name, exact: true }).click()
   const wait = text => page.getByText(text, { exact: true }).first().waitFor()
@@ -81,6 +98,14 @@ try {
       const fits = await page.locator("dialog[open]").evaluate(dialog =>
         dialog.scrollWidth <= dialog.clientWidth && dialog.getBoundingClientRect().width <= window.innerWidth)
       assert.ok(fits, label + " overflow at " + width)
+      if (screenshots && process.env.AGENTHUB_TEST_ROOM_SHOTS === "1") {
+        for (const theme of ["light", "dark"]) {
+          await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
+          const filename = [label.replace(/[^a-z0-9]+/gi, "-"), width, theme].join("-") + ".png"
+          await page.screenshot({ path: resolve(screenshots, filename), animations: "disabled" })
+        }
+        await page.evaluate(() => { delete document.documentElement.dataset.theme })
+      }
       checks++
     }
   }
@@ -197,7 +222,98 @@ try {
     await wait("按助手统计")
     await check("bot-home")
   }
-  if (mode === "direct") await direct()
+  async function live() {
+    await click("连续追问")
+    await wait("补充到当前轮")
+    assert.match(await page.locator("dialog[open]").innerText(), /受管项目/)
+    await check("live input")
+    await page.getByLabel("追问内容").fill("保留现有接口")
+    await click("补充到当前轮")
+    await wait("本轮补充 1 · CLI 已确认收到")
+    await check("operator receipt")
+    await click("关闭")
+  }
+  async function branch() {
+    await click("从此处分叉")
+    await wait("创建分叉")
+    await check("fork")
+    await click("创建分叉")
+    await click("提取起点版本")
+    await wait("预览恢复")
+    await check("historical snapshot")
+    await click("预览恢复")
+    await page.getByText(/manually edited after snapshot/).waitFor()
+    await check("restore preview")
+    await click("确认恢复文件")
+    await wait("已按预览恢复为用户修改。请重新运行检查。")
+    await page.getByLabel("分叉问题").fill("给出一个边界建议")
+    await click("预览提问")
+    await wait("确认发送一次")
+    await check("safe question")
+    await click("确认发送一次")
+    await wait("带回主线草稿")
+    await check("side reply")
+    await click("带回主线草稿")
+    assert.equal(await page.locator("output").innerText(), "保留原始查询，提交时再去除空白")
+  }
+  async function working() {
+    await click("连续追问")
+    await click("邀请团队")
+    await wait("带入改动择优")
+    assert.match(await page.getByLabel("群聊发言").inputValue(), /fix search handling/)
+    await check("team draft")
+    await click("带入改动择优")
+    await click("核对开发范围")
+    await wait("带入 1 个文件的当前改动")
+    await page.getByText(/s\.trim\(\)/).first().waitFor()
+    await check("working bytes")
+    await click("确认并启动")
+    await wait("可以核对差异")
+    await check("incremental candidates")
+    await page.getByLabel("选择 @bravo 的方案").check()
+    await click("核对选中方案")
+    await wait("即将应用到会话的差异")
+    await check("incremental patch")
+    await click("确认应用到会话")
+    await wait("已应用到会话")
+    await check("user receipt")
+  }
+  async function relay() {
+    await click("群聊")
+    const draft = page.getByLabel("群聊发言")
+    await draft.fill("@alpha 分析结果顺序")
+    await click("点名接力")
+    await page.getByLabel("允许 @bravo 接力").check()
+    await check("members")
+    assert.ok(await page.getByLabel("切换群聊").evaluate(select => select.clientWidth >= 128))
+    await click("核对接力范围")
+    await wait("确认并接力")
+    await check("participants")
+    await click("确认并接力")
+    await wait("只显示最新结果")
+    await check("peer response")
+    const answer = page.locator("article").filter({ hasText: "只显示最新结果" }).first()
+    await answer.getByRole("button", {name: "沿此追问"}).click()
+    await draft.fill("@bravo 如何优化")
+    await click("核对接力范围")
+    await click("确认并接力")
+    await wait("取消已过期请求")
+    await check("topic followup")
+    await answer.getByRole("button", {name: "分支讨论"}).click()
+    await draft.fill("@alpha 另一个方向")
+    await click("核对接力范围")
+    await click("确认并接力")
+    await wait("单独检查边界条件")
+    assert.equal(await page.getByText("取消已过期请求", {exact:true}).count(), 0)
+    await check("branch isolation")
+    await click("显示全部话题")
+    await wait("取消已过期请求")
+  }
+  if (mode === "live") await live()
+  else if (mode === "branch") await branch()
+  else if (mode === "working") await working()
+  else if (mode === "relay") await relay()
+  else if (mode === "direct") await direct()
   else await group()
   assert.deepEqual(errors, [])
   await page.close()

@@ -49,9 +49,12 @@ def directory(db, session):
     return result
 
 
-def find_room(db, session, room_id, version=None):
+FORK_PREFIX = "fork-"
+
+
+def find_room(db, session, room_id, version=None, *, internal=False):
     room = db.get(BotRoom, room_id)
-    if not room or room.session_id != session.id:
+    if not room or room.session_id != session.id or (room.id.startswith(FORK_PREFIX) and not internal):
         raise HTTPException(404, "当前会话中没有这个群聊。")
     if version is not None and room.version != version:
         raise HTTPException(409, "群聊已有更新，请刷新后重试。")
@@ -67,13 +70,22 @@ def post_view(post):
                 createdAt=post.created_at, **json.loads(post.metadata_json))
 
 
-def append(db, session, room, kind, text, **metadata):
+def stage_post(db, session, room, kind, text, **metadata):
     room.version += 1
     room.updated_at = session.updated_at = utc_now()
     post = BotRoomPost(room_id=room.id, sequence=room.version, kind=kind, body=text,
                        metadata_json=json.dumps(metadata, ensure_ascii=False))
     db.add(post)
     db.flush()
+    return post
+
+
+def append(db, session, room, kind, text, **metadata):
+    post = stage_post(db, session, room, kind, text, **metadata)
+    return commit_post(db, session, room, post)
+
+
+def commit_post(db, session, room, post):
     result = dict(room=summary(room), post=post_view(post), sessionUpdatedAt=session.updated_at)
     db.commit()
     return result
@@ -82,7 +94,8 @@ def append(db, session, room, kind, text, **metadata):
 @router.get("")
 def list_rooms(session_id: str, db: DbSession = Depends(get_db)):
     session = scope(db, session_id)
-    rooms = db.exec(select(BotRoom).where(BotRoom.session_id == session_id).order_by(
+    rooms = db.exec(select(BotRoom).where(BotRoom.session_id == session_id,
+        ~BotRoom.id.startswith(FORK_PREFIX)).order_by(
         BotRoom.updated_at.desc(), BotRoom.id))
     return dict(rooms=[summary(r) for r in rooms], bots=list(directory(db, session).values()))
 

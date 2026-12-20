@@ -12,6 +12,18 @@ const props = { workspaceId: "test", agents, draft: "@alpha @bravo 任务", grou
   modes: {}, setModes: vi.fn(), onDraft: vi.fn() }
 afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks() })
 
+it("offers live input only for the selected native Claude writer", () => {
+  const native = { botId: "a", target: "frontend", mode: "new" as const, live: true }
+  const claude = { ...agents[0], adapterType: "claude_code", safeForWrite: true }
+  const { rerender } = render(<BotRecipients {...props} draft="@alpha 任务" group={false}
+    agents={[claude]} native={native} onNative={vi.fn()} />)
+  expect((screen.getByLabelText("允许运行中补充") as HTMLInputElement).checked).toBe(true)
+  expect(botContext([claude], "@alpha 任务", {}, false, false, native)).toHaveProperty("liveInput", true)
+  rerender(<BotRecipients {...props} draft="@alpha 任务" group={false} native={native} onNative={vi.fn()} />)
+  expect(screen.queryByLabelText("允许运行中补充")).toBeNull()
+  expect(botContext(agents, "@alpha 任务", {}, false, false, native)).not.toHaveProperty("liveInput")
+})
+
 it("binds each Bot by ID, independently scopes its target, and ignores email and quoted text", () => {
   expect(botContext(agents, "@alpha @bravo @alpha 任务", { b: "backend" })).toEqual({
     botBindings: { alpha: { profileId: "a", mode: "frontend" }, bravo: { profileId: "b", mode: "backend" } },

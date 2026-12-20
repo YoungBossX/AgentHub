@@ -1238,9 +1238,13 @@ def capture_task_run_scope_baseline(
     checkpoint["scopePolicySchemaVersion"] = EFFECTIVE_WRITE_SCOPE_SCHEMA_VERSION
     checkpoint["scopePolicyIdentity"] = scope_policy_identity
     from app.user_edit_fences import latest_session_user_revision
+    from app.execution_worktrees import execution_binding
 
     user_revision = latest_session_user_revision(db, session.id) if session and snapshot.available else None
-    if user_revision is not None:
+    # An isolated room writer already has a verified immutable Git base.
+    # Capturing the Session's user edit here would replace it with an unrelated filesystem ID.
+    isolated_room = bool(execution_binding(task_run) and task and json.loads(task.plan_json).get("planner") == "room_candidates_v1")
+    if user_revision is not None and not isolated_room:
         # Capture after acquiring execution ownership, not when a queued run was
         # created. Later Agent Diffs must exclude pre-existing manual changes.
         checkpoint["fileSnapshot"] = capture_file_snapshot_for_worktree(

@@ -4,6 +4,7 @@ export type Speaker = { id: string; alias: string; name: string; adapter: "codex
   role: string; duty: string; launch: { model?: string; effort?: string } }
 export type Suggestion = { botId: string; alias: string; text: string }
 export type Discussion = {
+  thread?: { threadId: string }
   id: string; status: string; reason: string; members: Speaker[]; nextId?: string
   question?: string; maxTurns: number; calls: { botId: string; status: string }[]
 }

@@ -87,7 +87,7 @@ export function DiscussionStatus({ url, version, busy, run, reload, team }: Comm
   })
   return <section aria-label="自主讨论进度" className="grid gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-xs">
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-semibold text-[var(--primary)]" role="status">{titles[team.status]}</span>
+      <span className="font-semibold text-[var(--primary)]" role="status">{team.thread ? "点名接力 · " : ""}{titles[team.status]}</span>
       {active && next && <span className="truncate">@{next.alias} · {provider(next.adapter)}</span>}
       <span>已派发 {team.calls.length} / {team.maxTurns} 次</span>
       {active && <button type="button" disabled={busy} onClick={() => intervene("stop")}

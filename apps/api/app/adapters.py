@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Callable
 from datetime import datetime
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 from sqlmodel import Session as DbSession
 
 from app.events import (
@@ -64,6 +64,8 @@ class AgentRunRequest(AdapterModel):
     worker_dialogue: bool = Field(default=False, exclude=True)
     room_discussion: bool = Field(default=False, exclude=True)
     private_input: bool = Field(default=False, exclude=True)
+    live_input: bool = Field(default=False, exclude=True)
+    _live_authority: Callable[[DbSession, str], bool] | None = PrivateAttr(default=None)
     native_session: NativeLaunch | None = Field(default=None, exclude=True, repr=False)
 
     @property

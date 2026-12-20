@@ -36,6 +36,7 @@ class Launch(Confirm):
     postId: str
     mode: Literal["split", "compare"]
     assistance: bool = False
+    includeWorking: bool = False
     members: list[str] = Field(min_length=2, max_length=4)
     assignments: list[Annotated[str, Field(min_length=1, max_length=1200, pattern=r"^[^\x00]+$")]] = Field(
         max_length=4
@@ -72,7 +73,7 @@ def start(
         raise HTTPException(409, str(exc)) from exc
     except ERRORS as exc:
         db.rollback()
-        raise _queue_error(exc, "请核对助手、任务分工和项目状态。仅支持干净、空闲的受管项目。") from exc
+        raise _queue_error(exc, "请核对助手、分工和空闲的受管项目。已有修改时请勾选带入改动，只支持已有受管文本的未暂存修改。") from exc
     run_engine.schedule_task_run_execution(background)
     return result
 

@@ -7,10 +7,12 @@ import { provider, roomRequest as request, type Discussion, type Speaker, type S
 import { StartDiscussion, DiscussionStatus } from "./room-discussion"
 import { AssignWork, CompareWork } from "./room-coding"
 import { BotUsage } from "./bot-usage"
+import { RoomRelay, type Relay } from "./room-relay"
 
 type Bot = { id: string; name: string; alias: string }
 type Room = { id: string; name: string; members: string[]; version: number }
 type Post = { id: string; sequence: number; kind: string; text: string; createdAt: string
+  threadId?: string; parentId?: string; branchFrom?: string
   suggestions?: Suggestion[]; noChange?: boolean
   batch?: { id: string; base: string; mode: string; items: { bot: Speaker }[] }
   quote?: { id: string; text: string }; bot?: Bot; provider?: string; mentions?: string[]; action?: string; to?: string }
@@ -18,11 +20,11 @@ type Choice = { id: string; title: string; owner: string; targets: string[]; tar
 type Preview = { provider: string; ticket: string; preview: { member: { alias: string; name: string; role: string }; message: string; quote: string } }
 type Changed = { room: Room; post: Post; sessionUpdatedAt: string }
 type OnChange = (updatedAt: string, transferred: boolean) => void
-type Draft = { text: string; quote?: Post }
+type Draft = { text: string; quote?: Post; relay?: Relay }
 type Directory = { rooms: Room[]; bots: Bot[] }
 type Thread = { room: Room; posts: Post[]; more: boolean; speakers?: Speaker[]; writers?: Speaker[] | null; team?: Discussion; sessionUpdatedAt?: string }
 
-const field = "min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+const field = "min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2"
 const button = "rounded-lg px-3 py-2 font-medium hover:bg-[var(--surface-muted)] disabled:opacity-50"
 const primary = "rounded-lg bg-[var(--primary)] px-4 py-2 font-medium text-[var(--primary-foreground)] disabled:opacity-50"
 
@@ -36,9 +38,13 @@ function author(p: Post) {
   return p.bot ? "@" + p.bot.alias + " · 规划模型 " + p.provider : "我"
 }
 
-export function BotRooms({ backendUrl, sessionId, onChange }: { backendUrl: string; sessionId: string; onChange?: OnChange }) {
+export function BotRooms({ backendUrl, sessionId, onChange, invitation, onDismiss }: {
+  backendUrl: string; sessionId: string; onChange?: OnChange; invitation?: string; onDismiss?: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState(false)
+  const [manual, setOpen] = useState(false)
+  const open = manual || !!invitation
+  useEffect(() => { if (invitation) dialog.current?.showModal?.() }, [invitation])
   const [usage, setUsage] = useState(false)
   const [last, setLast] = useState("")
   return <>
@@ -47,7 +53,7 @@ export function BotRooms({ backendUrl, sessionId, onChange }: { backendUrl: stri
       onClick={() => { setOpen(true); dialog.current?.showModal() }}>
       <MessagesSquare size={14} /><span className="hidden sm:inline">群聊</span>
     </button>
-    <dialog aria-label="会话群聊" ref={dialog} onClose={() => { setOpen(false); setUsage(false) }}
+    <dialog aria-label="会话群聊" ref={dialog} onClose={() => { setOpen(false); setUsage(false); onDismiss?.() }}
       className="m-auto max-h-[94dvh] w-[min(96vw,44rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--foreground)] shadow-xl backdrop:bg-black/40">
       <div className="mb-3 flex items-center gap-3"><h2 className="mr-auto text-base font-semibold">会话群聊</h2>
         <button type="button" className={button + " text-xs"} onClick={() => setUsage(!usage)}>{usage ? "返回群聊" : "用量与预算"}</button>
@@ -56,12 +62,13 @@ export function BotRooms({ backendUrl, sessionId, onChange }: { backendUrl: stri
         <BotUsage key={sessionId} backendUrl={backendUrl} sessionId={sessionId} active={usage} />
       </div>}
       {open && <div hidden={usage}><Rooms base={apiUrl(backendUrl, "/sessions/" + sessionId + "/bot-rooms")}
-        backendUrl={backendUrl} remember={setLast} initial={last} onChange={onChange} /></div>}
+        backendUrl={backendUrl} remember={setLast} initial={last} invitation={invitation} onChange={onChange} /></div>}
     </dialog>
   </>
 }
 
-function Rooms({ base, backendUrl, initial, remember, onChange }: {
+function Rooms({ base, backendUrl, initial, remember, onChange, invitation }: {
+  invitation?: string
   base: string; backendUrl: string; initial: string; remember: (id: string) => void; onChange?: OnChange
 }) {
   const [directory, setDirectory] = useState<Directory>({ rooms: [], bots: [] })
@@ -72,10 +79,13 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [choices, setChoices] = useState<Choice[]>()
   const [topic, setTopic] = useState<string>()
-  const [coding, setCoding] = useState<{ postId: string; mode: "split" | "compare"; draft?: Suggestion[] } | { batch: string }>()
+  const [focus, setFocus] = useState<string>()
+  const [coding, setCoding] = useState<{ postId: string; mode: "split" | "compare"; draft?: Suggestion[]; working?: boolean } | { batch: string }>()
+  const [inviting, setInviting] = useState(!!invitation)
   const log = useRef<HTMLDivElement>(null)
   const room = thread?.room
-  const draft = room && drafts[room.id] || { text: "" }
+  const draft = room && drafts[room.id] || { text: inviting && invitation
+    ? "基于当前进度继续处理「" + invitation.replaceAll("」", "』") + "」" : "" }
   function compose(changes: Partial<Draft>) {
     if (room) setDrafts(current => ({ ...current, [room.id]: { ...draft, ...changes } }))
   }
@@ -95,6 +105,7 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
   }
 
   function display({ data, history }: { data: Directory; history?: Thread }) {
+    setFocus(undefined)
     setCoding(undefined)
     setTopic(undefined)
     setChoices(undefined)
@@ -116,6 +127,7 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
   const url = base + "/" + room?.id
   const running = thread?.team?.status === "running"
   const active = running || thread?.team?.status === "waiting"
+  const canRelay = !!thread?.speakers?.length && !active
   const version = room?.version
   const announce = useEffectEvent((time: string) => onChange?.(time, false))
   useEffect(() => {
@@ -147,6 +159,24 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
     setThread(next)
     if (next.sessionUpdatedAt) onChange?.(next.sessionUpdatedAt, tasksChanged)
   }
+  async function postDraft(next?: "review" | "split" | "compare") {
+    if (!room || busy || !draft.text.trim() || draft.relay) return
+    const change = await request<Changed>(url + "/posts", "POST", {
+      version: room.version, text: draft.text, quoteId: draft.quote?.id,
+    })
+    apply(change)
+    compose({ text: "", quote: undefined })
+    setFocus(undefined)
+    setInviting(false)
+    if (next === "review") setTopic(change.post.id)
+    else if (next) setCoding({ postId: change.post.id, mode: next, working: true })
+  }
+  function beginRelay(parent?: Post, branch = false) {
+    const target = thread?.speakers?.find(b => b.id === parent?.bot?.id || parent?.mentions?.includes(b.id))
+    setTopic(undefined)
+    compose({ relay: { branch, parentId: parent?.id, parentLabel: parent?.text }, quote: undefined,
+      text: draft.text.trim() || (target ? "@" + target.alias + " " : "") })
+  }
   async function ask(post: Post, botId: string) {
     const data = { postId: post.id, botId, version: room?.version }
     const { provider, ticket, preview } = await request<Preview>(url + "/reply", "POST", data)
@@ -171,7 +201,7 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
   }
   return <div className="grid min-w-0 gap-3">
     <div className="flex flex-wrap items-center gap-1">
-      {room && <select aria-label="切换群聊" value={room.id} disabled={busy} className={field + " flex-1"}
+      {room && <select aria-label="切换群聊" value={room.id} disabled={busy} className={field + " w-full sm:w-auto sm:flex-1"}
         onChange={event => { const id = event.target.value; remember(id); void run(() => load(id)) }}>
         {directory.rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select>}
@@ -233,13 +263,18 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
         speakers={thread.speakers ?? []} managed={!!thread.writers} busy={busy} run={run} reload={reload} close={() => setTopic(undefined)} />}
       {thread.team && !topic && <DiscussionStatus key={thread.team.id} team={thread.team} url={url}
         version={room.version} busy={busy} run={run} reload={reload} />}
-      <div ref={log} className="flex h-[34dvh] flex-col-reverse overflow-y-auto rounded-xl bg-[var(--surface-muted)] p-3" role="log">
+      {focus && <div className="flex items-center justify-between gap-2 text-xs">
+        <strong>当前话题</strong>
+        <button type="button" className={button} onClick={() => setFocus(undefined)}>显示全部话题</button>
+      </div>}
+      <div ref={log} role="log" className={"flex flex-col-reverse overflow-y-auto rounded-xl bg-[var(--surface-muted)] p-3 " +
+        (draft.relay || inviting ? "h-[22dvh] sm:h-[29dvh]" : "h-[34dvh]")}>
         <div className="grid shrink-0 gap-3">
           {thread.more && <button type="button" className={button} disabled={busy} onClick={() => void run(async () => {
             const earlier = await request<Thread>(base + "/" + room.id + "?before=" + thread.posts[0].sequence)
             setThread({ ...thread, posts: [...earlier.posts, ...thread.posts], more: earlier.more })
           })}>查看更早消息</button>}
-          {thread.posts.map(p => p.batch
+          {thread.posts.filter(p => !focus || p.threadId === focus).map(p => p.batch
             ? <button type="button" className={field + " grid gap-1 text-left"} key={p.id} disabled={busy}
                 onClick={() => setCoding({ batch: p.batch!.id })}>
                 <strong>{p.batch.mode === "compare" ? "同题择优" : "并行开发"} · {p.batch.base.slice(0, 8)}</strong>
@@ -249,14 +284,18 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
             : ["settings", "transfer", "team", "status"].includes(p.kind)
             ? <p className="break-all text-center text-xs text-[var(--text-muted)]" key={p.id}>{p.text}</p>
             : <article key={p.id} className="min-w-0 break-all rounded-xl bg-[var(--surface)] p-3">
-              <p className="text-xs text-[var(--text-muted)]">{author(p)}</p>
+              <p className="text-xs text-[var(--text-muted)]">{author(p)}
+                {p.branchFrom ? " · 话题分支" : p.threadId && !p.parentId ? " · 话题起点" : ""}</p>
               {p.quote && <blockquote className="my-2 line-clamp-2 border-l-2 border-[var(--primary)] pl-2 text-xs">{p.quote.text}</blockquote>}
               <p className="my-1 whitespace-pre-wrap">{p.text}</p>
               {p.noChange && <p className="mb-1 text-xs text-[var(--text-muted)]">讨论建议保留现状 · 未执行代码</p>}
               {p.suggestions?.map(s => <p key={s.botId} className="my-1 border-l-2 border-[var(--border)] pl-2 text-xs leading-5">
                 建议 @{s.alias} · {s.text}</p>)}
               <div className="flex flex-wrap gap-3 text-xs text-[var(--primary)]">
-                <button type="button" disabled={busy} onClick={() => compose({ quote: p })}>引用</button>
+                <button type="button" disabled={busy} onClick={() => compose({ quote: p, relay: undefined })}>引用</button>
+                {p.threadId && !focus && <button type="button" onClick={() => setFocus(p.threadId)}>只看此话题</button>}
+                {canRelay && p.threadId && <button type="button" disabled={busy} onClick={() => beginRelay(p)}>沿此追问</button>}
+                {canRelay && <button type="button" disabled={busy} onClick={() => beginRelay(p, true)}>分支讨论</button>}
                 {p.kind === "user" && !active && <button type="button" disabled={busy}
                   onClick={() => setTopic(p.id)}>自主讨论</button>}
                 {thread.writers && !active && <>
@@ -265,7 +304,7 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
                     : <button type="button" disabled={busy} onClick={() => setCoding({ postId: p.id, mode: "split" })}>并行开发</button>}
                   <button type="button" disabled={busy} onClick={() => setCoding({ postId: p.id, mode: "compare" })}>同题择优</button>
                 </>}
-                {p.mentions?.filter(id => room.members.includes(id) && bots.has(id)).map(id =>
+                {!p.threadId && p.mentions?.filter(id => room.members.includes(id) && bots.has(id)).map(id =>
                   <button key={id} type="button" disabled={busy} onClick={() => void run(() => ask(p, id))}>
                     请 @{bots.get(id)?.alias} 答复 · 调用模型</button>)}
               </div>
@@ -278,18 +317,33 @@ function Rooms({ base, backendUrl, initial, remember, onChange }: {
       </div>}
       <form className="grid gap-2" onSubmit={event => {
         event.preventDefault()
-        if (busy || !draft.text.trim()) return
-        void run(async () => {
-          apply(await request<Changed>(url + "/posts", "POST", { version: room.version, text: draft.text, quoteId: draft.quote?.id }))
-          compose({ text: "", quote: undefined })
-        })
+        void run(() => postDraft())
       }}>
         <textarea rows={2} className={field} aria-label="群聊发言" placeholder="讨论方案，点击上方成员或输入 @ 提及…"
           disabled={busy} maxLength={2000} value={draft.text} onChange={e => compose({ text: e.target.value })} />
-        <div className="flex items-center justify-between gap-3">
+        {inviting && !draft.relay && <section className="space-y-1 rounded-lg bg-[var(--surface-muted)] p-2 text-xs">
+          <p>已带入单 Bot 任务草稿。先保存为本群话题，核对成员与范围后才会调用助手。复核时可选择差异片段。</p>
+          <button type="button" className={button} disabled={busy || active || !draft.text.trim()}
+            onClick={() => run(() => postDraft("review"))}>邀请复核</button>
+          <button type="button" className={button} disabled={busy || active || !draft.text.trim()}
+            onClick={() => run(() => postDraft("split"))}>带入改动分工</button>
+          <button type="button" className={button} disabled={busy || active || !draft.text.trim()}
+            onClick={() => run(() => postDraft("compare"))}>带入改动择优</button>
+        </section>}
+        {draft.relay ? <>
+          {canRelay ? <RoomRelay key={[room.id, room.version, draft.relay.parentId, draft.relay.branch].join("-")}
+            relay={draft.relay} text={draft.text} speakers={thread.speakers ?? []} url={url}
+            version={room.version} busy={busy} run={run} close={() => compose({ relay: undefined })}
+            started={async id => {
+              compose({ text: "", relay: undefined }); setInviting(false); setFocus(id); await reload()
+              if (log.current) log.current.scrollTop = 0
+            }} /> : <button type="button" onClick={() => compose({ relay: undefined })}>接力暂不可用，返回本地发言</button>}
+        </> : <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-[var(--text-muted)]">{active ? "普通发言不进入讨论，请用上方讨论区介入。" : "发言仅保存在本地。可从已发消息启动独立助手讨论。"}</p>
+          {canRelay && !draft.quote && <button type="button" disabled={busy}
+            className={button + " ml-auto text-[var(--primary)]"} onClick={() => beginRelay()}>点名接力</button>}
           <button type="submit" className={primary + " shrink-0"} disabled={busy || !draft.text.trim()}>发送</button>
-        </div>
+        </div>}
       </form>
     </>}
   </div>

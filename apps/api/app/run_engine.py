@@ -257,8 +257,8 @@ class _ExecutionLeaseController:
             return False
         return self._token_owns_current_execution(db, token)
 
+    @staticmethod
     def _token_owns_current_execution(
-        self,
         db: DbSession,
         token: _ExecutionLeaseToken,
     ) -> bool:
@@ -624,6 +624,8 @@ def agent_run_request_for(
     rework = internal_metrics_for_run(task_run).get("_parallelRework")
     request = AgentRunRequest(
         native_session=native,
+        live_input=bool(native and adapter_type == "claude_code" and task_plan.get("liveInput") is True
+                        and not handoff and not candidate and not attachment_context),
         worker_dialogue=bool(turn or (candidate and task_plan.get("roomInput", {}).get("peers"))),
         images=attachment_images,
         has_attachments=bool(attachment_context),
@@ -1345,6 +1347,11 @@ async def _launch_adapter_at_final_execution_boundary(
         if request.mcp_tools:
             from app.mcp_gateway import issue_token
             request.mcp_token = issue_token(db, current_run, internal_metrics_for_run(current_run)["mcpBinding"])
+        if request.live_input:
+            # Check the original lease with each operator transaction's own DB session.
+            request._live_authority = lambda session, adapter_id: _ExecutionLeaseController._token_owns_current_execution(
+                session, replace(token, adapter_run_id=adapter_id)
+            )
         if on_adapter_start is not None:
             on_adapter_start()
         adapter_run = await adapter.createRun(request)

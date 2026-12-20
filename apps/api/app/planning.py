@@ -271,6 +271,11 @@ def preflight_bot_message(db: DbSession, message: Message, workspace_id: str, mo
     parsed = parse_bot_recipients(db, message.content_md, workspace_id, mode, context.get("botBindings"),
                                   assistant_role=assistant_role)
     if "nativeSession" in context:
+        if context.get("liveInput") and parsed.recipients[0][1]:
+            from app.custom_agents import require_custom_agent
+
+            if require_custom_agent(db, workspace_id, parsed.recipients[0][1]).tool_policy != "claude_file_edit":
+                raise MentionParseError("当前助手不支持运行中补充，请改用追问队列。")
         if (mode != "direct" or context["nativeSession"] not in ("new", "resume")
                 or parsed.recipients[0][0] not in ("frontend", "backend") or not parsed.recipients[0][1]
                 or context.get("parallelGroup") or context.get("interactiveGroup")):
@@ -583,6 +588,8 @@ def _plan_for_message(
                 context = json.loads(message.context_json)
                 if context.get("_botMode") == "direct" and "nativeSession" in context:
                     plan["nativeSession"] = context["nativeSession"]
+                    if context.get("liveInput") is True:
+                        plan["liveInput"] = True
                 if profile.tool_policy == "claude_read_only":
                     from app.target_registry import get_target_for_workspace
 

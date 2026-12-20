@@ -9,7 +9,7 @@ from sqlmodel import Session as DB
 from app import room_teams as teams
 from app.agent_creation import _digest
 from app.dependencies import get_db
-from app.routes.bot_rooms import Input, append, find_room, scope
+from app.routes.bot_rooms import Input, find_room, scope
 from app.session_git import GitConflict
 from app.session_push import _consume_review, _issue_review
 
@@ -98,15 +98,11 @@ def intervene(
 ):
     session = scope(db, session_id, write=True)
     room = find_room(db, session, room_id, None if data.action == "stop" else data.version)
+    if data.action == "stop":
+        return teams.stop(db, session, room, team_id)
     row, state = teams.current(db, room_id)
     if not state or state["id"] != team_id or state["status"] not in teams.ACTIVE:
         raise HTTPException(409, "这次讨论已结束。")
-    if data.action == "stop":
-        state.update(status="stopped", reason="已手动停止。", nextId=None)
-        if state["calls"] and state["calls"][-1]["status"] == "running":
-            state["calls"][-1]["status"] = "stopped"
-        teams.persist(row, state)
-        return append(db, session, room, "status", state["reason"], teamId=team_id)
     text = teams.safe(data.text.strip())
     if (
         not text
@@ -123,5 +119,4 @@ def intervene(
     else:
         state.update(status="running", expires=teams.lease(), question=None)
         background.add_task(teams.drive, db.get_bind(), session_id, room_id, team_id)
-    teams.persist(row, state)
-    return append(db, session, room, "intervention", text, action=data.action, to="all", teamId=team_id)
+    return teams.team_post(db, session, room, row, state, "intervention", text, action=data.action, to="all")

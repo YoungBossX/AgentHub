@@ -21,6 +21,7 @@ from app.bot_settings import launch_args
 from app.guardrails import evaluate_command
 from app.attachment_inputs import claude_input
 from app.process_input import private_stdin
+from app.live_input import LiveInput
 from app.claude_executable import resolve_claude_executable
 from app.native_reviews import NativeReadEvidence, NativeReviewError, native_assessment_schema_json, validate_native_assessment
 from app.process_environment import ProcessTextRedactor, adapter_process_env, redact_process_evidence
@@ -52,6 +53,8 @@ class ClaudeCodeProcessRunner(Protocol):
 
 
 class SubprocessClaudeCodeProcess:
+    live: LiveInput | None = None
+
     def __init__(self, process: subprocess.Popen[str], evidence_environment: dict[str, str]) -> None:
         self._process = process
         self.evidence_environment = evidence_environment
@@ -87,10 +90,11 @@ class SubprocessClaudeCodeProcess:
 class SubprocessClaudeCodeRunner:
     def start(self, command: list[str], cwd: Path, *, input_text: str | None = None) -> ClaudeCodeProcess:
         environment = adapter_process_env("claude_code")
-        with private_stdin(input_text) as stdin:
+        live = command[-1:] == ["--replay-user-messages"] and input_text is not None
+        with private_stdin(None if live else input_text) as stdin:
             process = subprocess.Popen(
                 command,
-                stdin=stdin,
+                stdin=subprocess.PIPE if live else stdin,
                 cwd=str(cwd),
                 env=environment,
                 stdout=subprocess.PIPE,
@@ -99,7 +103,10 @@ class SubprocessClaudeCodeRunner:
                 encoding="utf-8",
                 errors="replace",
             )
-        return SubprocessClaudeCodeProcess(process, environment)
+        result = SubprocessClaudeCodeProcess(process, environment)
+        if live:
+            result.live = LiveInput(process.stdin, input_text)
+        return result
 
 
 @dataclass
@@ -152,6 +159,7 @@ class ClaudeCodeAdapter(AgentAdapter):
         state = ClaudeCodeRunState(request=request, command=command, cwd=cwd)
 
         guardrail_decision = evaluate_command(command, expected_launch=request.permission_profile.get("launch"), expected_native=request.native_session,
+                                              expected_live=getattr(request, "live_input", False),
                                               expected_cwd=cwd, expected_discussion="claude_code" if request.room_discussion else None)
         if not guardrail_decision.allowed:
             state.start_error = PermissionError(
@@ -247,6 +255,9 @@ class ClaudeCodeAdapter(AgentAdapter):
                 )
                 return
 
+            live = getattr(state.process, "live", None)
+            if live and live.observe((request.session_id, request.task_run_id, run_id), raw_event, request._live_authority):
+                continue
             if request.room_discussion:
                 content = raw_event.get("message", {}).get("content", []) if isinstance(raw_event.get("message"), dict) else []
                 if raw_event.get("type") == "tool_use" or (isinstance(content, list) and any(
@@ -380,6 +391,8 @@ class ClaudeCodeAdapter(AgentAdapter):
     async def interrupt(self, run_id: str) -> None:
         state = self._state_for(run_id)
         state.interrupted = True
+        if live := getattr(state.process, "live", None):
+            live.close()
         if state.process is not None:
             state.process.terminate()
 
@@ -390,7 +403,9 @@ class ClaudeCodeAdapter(AgentAdapter):
         return []
 
     async def cleanup(self, run_id: str) -> None:
-        self._runs.pop(run_id, None)
+        state = self._runs.pop(run_id, None)
+        if state and (live := getattr(state.process, "live", None)):
+            live.close()
 
     def _build_command(self, request: AgentRunRequest) -> list[str]:
         if getattr(request, "room_discussion", False):
@@ -424,6 +439,7 @@ class ClaudeCodeAdapter(AgentAdapter):
             *(["--json-schema", native_assessment_schema_json()]
               if self._read_only and isinstance(request.plan_context.get("nativeReviewContract"), dict) else []),
             *(["--input-format", "stream-json"] if request.use_stdin else ["--", request.instruction]),
+            *(["--replay-user-messages"] if not self._read_only and getattr(request, "live_input", False) else []),
         ]
 
     def _state_for(self, run_id: str) -> ClaudeCodeRunState:

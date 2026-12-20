@@ -54,8 +54,11 @@ def safe(value):
 
 
 def roster(db, session, room):
+    return available_members(db, session, json.loads(room.members_json))
+
+
+def available_members(db, session, order):
     settings = bot_settings(db, session.workspace_id)
-    order = json.loads(room.members_json)
     result = {}
     for profile in db.exec(
         select(AgentProfileDraft).where(
@@ -140,7 +143,37 @@ def persist(row, state):
     row.metadata_json = json.dumps({"team": state}, ensure_ascii=False)
 
 
-def initial(db, session, room, data, topic, members):
+def stop(db, session, room, team_id):
+    from app.routes.bot_rooms import append
+
+    row, state = current(db, room.id)
+    if not state or state["id"] != team_id or state["status"] not in ACTIVE:
+        raise HTTPException(409, "这次讨论已结束。")
+    state.update(status="stopped", reason="已手动停止。", nextId=None)
+    if state["calls"] and state["calls"][-1]["status"] == "running":
+        state["calls"][-1]["status"] = "stopped"
+    persist(row, state)
+    return append(db, session, room, "status", state["reason"], teamId=team_id)
+
+
+def team_post(db, session, room, row, state, kind, text, **metadata):
+    from app.routes.bot_rooms import commit_post, stage_post
+
+    if thread := state.get("thread"):
+        metadata.update(threadId=thread["threadId"], parentId=state["tipId"])
+    post = stage_post(db, session, room, kind, text, teamId=state["id"], **metadata)
+    if thread:
+        state["tipId"] = post.id
+    persist(row, state)
+    return commit_post(db, session, room, post)
+
+
+def _approval(sid, rid, post_id, limit, topic, members, thread=None):
+    scope = [sid, rid, post_id, limit, topic, members]
+    return _digest(scope + ([thread] if thread else []))
+
+
+def initial(db, session, room, data, topic, members, *, thread=None):
     from app.routes.bot_rooms import append
 
     team_id = new_id()
@@ -150,7 +183,7 @@ def initial(db, session, room, data, topic, members):
         members=members,
         maxTurns=data.maxTurns,
         sources=[r.model_dump() for r in data.sources],
-        approval=_digest([session.id, room.id, data.postId, data.maxTurns, topic, members]),
+        approval=_approval(session.id, room.id, data.postId, data.maxTurns, topic, members, thread),
         nextId=members[0]["id"],
         status="running",
         reason="",
@@ -160,11 +193,18 @@ def initial(db, session, room, data, topic, members):
         interventions=0,
         question=None,
     )
-    return append(db, session, room, "team", "开始独立讨论", team=team)
+    if thread:
+        first, *remaining = thread["mentions"]
+        team.update(thread=thread, tipId=data.postId, nextId=first, edges=[],
+                    pending=[[key, None] for key in remaining], senderId=None)
+    return append(db, session, room, "team", "开始点名接力" if thread else "开始独立讨论", team=team)
 
 
 def resolve_turn(state, actor, turn):
     """A request gets a directed peer turn and a return turn, never arbitrary recursion."""
+    if state.get("thread"):
+        from app.room_threads import resolve
+        return resolve(state, actor, turn)
     members = {p["alias"]: p["id"] for p in state["members"]}
     remaining = state["maxTurns"] - len(state["calls"])
     spoken = {c["botId"] for c in state["calls"]}
@@ -198,7 +238,11 @@ def resolve_turn(state, actor, turn):
         if not stack or (turn.kind == "reply" and turn.to not in ("parent",) and peer != stack[-1]):
             raise ValueError("Invalid parent")
         state["nextId"] = stack.pop()
-    elif turn.kind == "finish" and not unseen:
+    elif not unseen and (turn.kind == "finish" or (
+        turn.kind == "send" and len(members) == 1 and state["maxTurns"] == 1
+    )):
+        # A fork requests exactly one answer. Preserve the provider's action
+        # without trying to schedule another turn after a valid public reply.
         state.update(status="completed", nextId=None)
     else:
         order = list(members.values())
@@ -215,7 +259,13 @@ def valid(db, session, room, state):
         topic = ground(db, session, topic, members, state.get("sources"))
     except HTTPException:
         return None
-    approval = _digest([session.id, room.id, state["postId"], state["maxTurns"], topic, members])
+    thread = state.get("thread")
+    if thread:
+        post = db.get(BotRoomPost, state["postId"])
+        metadata = json.loads(post.metadata_json)
+        if any(metadata.get(key) != value for key, value in thread.items()):
+            return None
+    approval = _approval(session.id, room.id, state["postId"], state["maxTurns"], topic, members, thread)
     return topic if members == state["members"] and approval == state.get("approval") else None
 
 
@@ -224,7 +274,7 @@ def claim(engine, sid, rid, team_id):
 
     with DB(engine) as db:
         session = scope(db, sid, write=True)
-        room = find_room(db, session, rid)
+        room = find_room(db, session, rid, internal=True)
         row, state = current(db, rid)
         if not state or state["id"] != team_id or state["status"] != "running":
             return
@@ -270,6 +320,8 @@ def claim(engine, sid, rid, team_id):
                     )
                 )
         parent = members[state["stack"][-1]]["alias"] if state["stack"] else None
+        if state.get("senderId"):
+            parent = members[state["senderId"]]["alias"]
         instructions = prompt(
             {k: actor[k] for k in ("name", "alias", "duty", "role")},
             topic,
@@ -277,6 +329,7 @@ def claim(engine, sid, rid, team_id):
             prior,
             state["maxTurns"] - len(calls),
             parent,
+            addressed=bool(state.get("thread")),
         )
         call_id = new_id()
         calls.append(dict(id=call_id, botId=actor["id"], status="running", startedAt=utc_now().isoformat()))
@@ -313,7 +366,7 @@ def settle(engine, sid, rid, team_id, actor, call_id, result, elapsed):
 
     with DB(engine) as db:
         session = scope(db, sid, write=True)
-        room = find_room(db, session, rid)
+        room = find_room(db, session, rid, internal=True)
         row, state = current(db, rid)
         if (
             not state
@@ -328,6 +381,10 @@ def settle(engine, sid, rid, team_id, actor, call_id, result, elapsed):
             if not valid(db, session, room, state):
                 raise ValueError
             turn = Turn.model_validate(result.get("discussion"))
+            if result.get("plainAnswer") and (state.get("thread") or len(state["members"]) == 1):
+                # Only an explicit structured action may address a peer. Keep
+                # incidental @ mentions as visible text, including in forks.
+                turn = turn.model_copy(update={"kind": "finish"})
             safe(turn.model_dump())
             suggestions = resolve_turn(state, actor["id"], turn)
         except (HTTPException, ValueError):
@@ -339,17 +396,17 @@ def settle(engine, sid, rid, team_id, actor, call_id, result, elapsed):
             append(db, session, room, "status", reason, teamId=team_id)
             return False
         call.update(status="completed")
-        persist(row, state)
-        append(
+        team_post(
             db,
             session,
             room,
+            row,
+            state,
             "turn",
             turn.text,
             bot=actor,
             action=turn.kind,
             to=turn.to,
-            teamId=team_id,
             callId=call_id,
             provider=actor["adapter"],
             suggestions=suggestions,

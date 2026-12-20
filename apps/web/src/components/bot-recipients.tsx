@@ -35,7 +35,11 @@ function supportsParallel(bots: AgentContact[], modes: Selection) {
   return bots.filter(bot => ["frontend", "backend"].includes(modes[bot.id] ?? bot.role)).length >= 2
 }
 
-export type NativeChoice = { botId: string; target: string; mode: "new" | "resume"; continuous?: boolean }
+export type NativeChoice = { botId: string; target: string; mode: "new" | "resume"; continuous?: boolean; live?: boolean }
+
+function offersLiveInput(bot?: AgentContact) {
+  return bot?.adapterType === "claude_code" && bot.safeForWrite
+}
 
 function nativeRecipient(bots: AgentContact[], modes: Selection) {
   if (bots.length !== 1) return null
@@ -58,6 +62,7 @@ export function botContext(agents: AgentContact[], draft: string, modes: Selecti
     ...(enabled ? { interactiveGroup: true } : {}),
     ...(isolated ? { parallelGroup: true } : {}),
     ...(mode ? { nativeSession: mode } : {}),
+    ...(mode && native?.live && offersLiveInput(bots[0]) ? { liveInput: true } : {}),
   } : {}
 }
 
@@ -143,8 +148,14 @@ export function BotRecipients({ workspaceId, agents, draft, group, modes, setMod
           <option value="resume">续接上次</option>
         </select>
       </label>}
+      {mode && native && onNative && offersLiveInput(current[0]) &&
+        <label className="inline-flex items-center gap-1">
+          <input type="checkbox" checked={!!native.live} onChange={e => onNative({ ...native, live: e.target.checked })} />
+          允许运行中补充
+        </label>}
       {mode && <p className="w-full text-[var(--text-muted)]">
         本次对话会保存在本机 CLI。仅支持无附件、未启用 MCP 的内置 Demo 或独立项目。
+        {native?.live && offersLiveInput(current[0]) && "在「连续追问」中补充。需 Claude Code 支持输入回显，可能增加用量。"}
         {native?.continuous ? (mode === "new" ? "本次新建，后续自动续接同一助手。请等上一轮完成后再发送。" : "下一条将续接同一助手，请等上一轮完成。失效时请新建。") :
           mode === "resume" ? "续接同一 Bot 在当前会话、同一目标的上次保留记录。失效时请新建。" : "新建后，后续续接将使用这次记录。"}
       </p>}

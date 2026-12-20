@@ -121,6 +121,7 @@ def instruction(text):
 
 
 def view(db, session, row):
+    from app.live_input import status
     from app.turn_handoff import recipients
 
     state = json.loads(row.state_json) if row else {}
@@ -128,14 +129,18 @@ def view(db, session, row):
     plan = direct(db, session, run)
     stale = bool(state and (not plan or state["anchor"] != run.id))
     ready = bool(plan) and not stale
+    team_request = None
+    if ready and not state and run.state == "completed" and session.session_type == "project":
+        team_request = plan.get("originalRequest", "")[:1800]
     return dict(
+        teamRequest=team_request,
         version=row.version if row else 0,
         runId=state.get("anchor") or (run.id if plan else None),
         recipients=recipients(db, session, plan) if ready and not state and run.state in TERMINAL else [],
         alias=state.get("alias") or (label(plan) if plan else None),
         items=state.get("items", []),
         active=ready and run.state not in TERMINAL,
-        canInject=False,
+        **(status(db, session, run) if ready and plan.get("liveInput") else dict(canInject=False)),
         paused=stale or bool(row and row.status == "paused"),
         reason="已有其他执行，请撤回旧队列后重新选择。" if stale else state.get("reason", ""),
         stale=stale,
@@ -169,6 +174,13 @@ def update_queue(db, session, data):
     plan = direct(db, session, run)
     if data.action not in ("remove", "pause") and (current["stale"] or not plan):
         raise HTTPException(409, "请重新选择最近的单 Bot 编码任务。")
+    if data.action == "steer":
+        from app.live_input import send
+
+        if not current["canInject"] or data.id:
+            raise HTTPException(409, "当前进程不接受补充，请刷新或显式加入队列。")
+        send(db, session, row, run, instruction(data.text))
+        return view(db, session, row)
     if data.action in ("add", "priority", "resume"):
         try:
             owner = binding(db, session, plan)
@@ -310,6 +322,8 @@ def stage_direct(db, session, plan, text, *, native=None, evidence=None):
             fresh[key] = plan[key]
     if native:
         fresh["nativeSession"] = native
+        if plan.get("liveInput") and not evidence:
+            fresh["liveInput"] = True
     if evidence:
         fresh["turnHandoff"] = evidence
     elif parents:

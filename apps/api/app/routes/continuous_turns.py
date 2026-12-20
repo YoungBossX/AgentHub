@@ -15,7 +15,7 @@ router = APIRouter(prefix="/sessions/{session_id}/turns")
 
 
 class Change(Input):
-    action: Literal["add", "priority", "edit", "remove", "up", "down", "pause", "resume"]
+    action: Literal["add", "priority", "edit", "remove", "up", "down", "pause", "resume", "steer"]
     version: int = Field(ge=0)
     runId: str = Field(min_length=1, max_length=64)
     id: str | None = Field(default=None, max_length=64)

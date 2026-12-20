@@ -226,6 +226,9 @@ def create_message(
         raise HTTPException(400, "仅当前会话的单 Bot 消息可以选择自动执行。")
     if "codingAssistant" in request.context and request.bot_mode != "direct":
         raise HTTPException(400, "编程助手仅支持单 Bot 模式。")
+    if "liveInput" in request.context and (request.context["liveInput"] is not True
+                                         or "nativeSession" not in request.context):
+        raise HTTPException(400, "运行中补充仅支持已保留的 Claude Code 直聊。")
     if "nativeSession" in request.context and (request.bot_mode != "direct" or request.attachment_ids):
         raise HTTPException(400, "原生会话仅支持无附件的自定义编码 Bot 直聊。")
     if request.bot_mode is not None:

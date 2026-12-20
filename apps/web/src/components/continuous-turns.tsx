@@ -5,17 +5,25 @@ import { interruptTaskRun } from "@/lib/api"
 import { provider, roomRequest } from "@/lib/room-client"
 
 type Queue = {
+  teamRequest?: string
+  canInject?: boolean; steers?: { id: string; status: "received" | "pending" | "unconfirmed" }[]
   recipients?: { id: string; alias: string; adapter: string }[]
   runId: string | null; alias?: string; target?: string; version: number; active: boolean
   stale: boolean; paused: boolean; reason?: string; items: { id: string; text: string }[]
 }
-const button = "rounded-md border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-muted)] disabled:opacity-50"
+const button = "rounded-md border border-[var(--border-strong)] px-2.5 py-1.5 hover:bg-[var(--surface-muted)] disabled:opacity-50"
+function targetName(target?: string) {
+  if (target?.startsWith("external-session-")) return "受管项目"
+  if (target === "demo-frontend") return "演示前端"
+  if (target === "demo-backend") return "演示后端"
+  return target || "当前会话"
+}
 
 type Transfer = { ticket: string; report: { request: string; requestTruncated?: boolean; patchTruncated?: boolean
   patch: string; files: string[]; failure?: string; status: string; next: string; fromAdapter: string } }
 
-export function ContinuousTurns({ sessionId, backendUrl, changed }: {
-  sessionId: string; backendUrl: string; changed?: () => void
+export function ContinuousTurns({ sessionId, backendUrl, changed, onInvite }: {
+  sessionId: string; backendUrl: string; changed?: () => void; onInvite?: (text: string) => void
 }) {
   const url = backendUrl + "/sessions/" + encodeURIComponent(sessionId) + "/turns"
   const [open, setOpen] = useState(false)
@@ -30,21 +38,28 @@ export function ContinuousTurns({ sessionId, backendUrl, changed }: {
   const dialog = useRef<HTMLDialogElement>(null)
   const generation = useRef(0)
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (pinned?: Queue) => {
     const token = ++generation.current
     try {
       const result = await roomRequest<Queue>(url)
-      if (token === generation.current) { setQueue(result); setError(""); setProposal(undefined) }
+      if (token !== generation.current) return
+      if (pinned && (pinned.runId !== result.runId || pinned.version !== result.version || result.stale)) {
+        setQueue({ ...pinned, canInject: false })
+        setError("执行或队列已变化。已保留草稿，请刷新队列后核对接收人。")
+        return
+      }
+      setQueue(result); setError(""); setProposal(undefined)
     } catch (e) {
       if (token === generation.current) setError((e as Error).message)
     }
   }, [url])
 
+  const hasDraft = !!text
   useEffect(() => {
-    if (!open || busy || editing || text || error) return
-    const timer = window.setInterval(() => void reload(), 3500)
+    if (!open || busy || editing || (hasDraft && !queue?.active) || error) return
+    const timer = window.setInterval(() => void reload(hasDraft ? queue : undefined), 3500)
     return () => window.clearInterval(timer)
-  }, [open, busy, editing, text, error, reload])
+  }, [open, busy, editing, hasDraft, queue, error, reload])
 
   async function handoff() {
     if (!queue?.runId || !recipient || busy) return
@@ -62,7 +77,7 @@ export function ContinuousTurns({ sessionId, backendUrl, changed }: {
 
   async function action(kind: string, id?: string) {
     if (!queue?.runId || busy) return
-    const write = ["add", "edit", "priority"].includes(kind)
+    const write = ["add", "edit", "priority", "steer"].includes(kind)
     if (kind === "priority" && !window.confirm("将这条追问置顶并暂停队列，同时请求中断当前轮。已有文件改动会保留，核对后再继续。")) return
     if (kind === "resume" && !window.confirm("已核对当前工作树，继续派发队列？失败或中断的原生对话将新开一轮，可能消耗额度。")) return
     generation.current++
@@ -92,8 +107,20 @@ export function ContinuousTurns({ sessionId, backendUrl, changed }: {
         </header>
         {error && <p role="alert" className="text-red-600">{error}</p>}
         {queue && (queue.runId ? <>
-          <p className="break-words font-medium">{queue.alias} · {queue.target} · {queue.paused ? "已暂停" : queue.active ? "执行中" : "已结束"}</p>
-          <p className="text-xs leading-5 text-[var(--text-muted)]">仅跟进上面的单 Bot 编码任务。当前命令不支持中途插入文字。每条追问在上一轮成功后自动执行一次，可能消耗额度。重启保留队列，失败暂停。</p>
+          <p className="break-words font-medium" title={queue.target}>{queue.alias} · {targetName(queue.target)} · {queue.paused ? "已暂停" : queue.active ? "执行中" : "已结束"}</p>
+          {queue.teamRequest && onInvite && <button type="button" className={button} disabled={busy}
+            title="带入本轮任务草稿，邀请同伴复核或继续开发" onClick={() => {
+              setOpen(false); dialog.current?.close?.(); onInvite(queue.teamRequest!)
+            }}>邀请团队</button>}
+          <p className="text-xs leading-5 text-[var(--text-muted)]">
+            {queue.canInject ? "补充会直接发给当前 Claude Code 进程，可能增加用量。CLI 回显仅确认收到输入。"
+              : queue.active && "当前暂不能直接补充。可加入队列，或中断并核对后继续。"}
+            队列中的追问在上一轮成功后逐条执行，可能消耗额度。重启保留队列，失败暂停。
+          </p>
+          {!!queue.steers?.length && <ul aria-live="polite" className="space-y-1 text-xs">
+            {queue.steers.map((item, i) => <li key={item.id}>本轮补充 {i + 1} · {item.status === "received"
+              ? "CLI 已确认收到" : item.status === "pending" ? "等待 CLI 确认" : "未确认收到，请核对结果。未自动重发"}</li>)}
+          </ul>}
           {queue.reason && <p role="status">{queue.reason}</p>}
           <ol className="space-y-2">{queue.items.map((item, i) =>
             <li key={item.id} className="rounded-lg bg-[var(--surface-muted)] p-3">
@@ -106,10 +133,17 @@ export function ContinuousTurns({ sessionId, backendUrl, changed }: {
               </div>
             </li>)}</ol>
           {!queue.stale && <>
-            <textarea aria-label="追问内容" rows={3} maxLength={2000} disabled={busy} placeholder="补充本轮之后的编码要求…"
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2"
-              value={text} onChange={e => { setText(e.target.value); setProposal(undefined) }} />
+            <textarea aria-label="追问内容" rows={3} maxLength={2000} disabled={busy}
+              placeholder={queue.canInject ? "补充当前要求，或排到下一轮…" : "填写下一轮的编码要求…"}
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-2"
+              value={text} onChange={e => {
+                if (!text) generation.current++
+                setText(e.target.value); setProposal(undefined)
+              }} />
             <div className="flex flex-wrap gap-2 text-xs">
+              {queue.canInject && !editing && <button type="button" disabled={busy || !text.trim()}
+                className="rounded-md bg-[var(--primary)] px-2.5 py-1.5 text-[var(--primary-foreground)] disabled:opacity-50" onClick={() => void action("steer")}>
+                补充到当前轮</button>}
               <button type="button" className={button} disabled={busy || !text.trim()}
                 onClick={() => void action(editing ? "edit" : "add", editing)}>{editing ? "保存修改" : "加入队列"}</button>
               {editing ? <button type="button" disabled={busy} onClick={() => { setText(""); setEditing(undefined) }}>取消编辑</button>
@@ -118,7 +152,7 @@ export function ContinuousTurns({ sessionId, backendUrl, changed }: {
               {!!queue.items.length && <button type="button" className={button} disabled={busy || !!editing || (queue.paused && queue.active)}
                 onClick={() => void action(queue.paused ? "resume" : "pause")}>{queue.paused ? "核对后继续" : "暂停队列"}</button>}
             </div>
-            {recipient && <section className="space-y-2 border-t border-[var(--border)] pt-3 text-xs">
+            {recipient && <section className="space-y-2 border-t border-[var(--border-strong)] pt-3 text-xs">
               <label>也可以转交给 <select className={button} disabled={busy} value={recipient.id}
                 onChange={e => { setTo(e.target.value); setProposal(undefined) }}>
                 {queue.recipients?.map(bot => <option key={bot.id} value={bot.id}>@{bot.alias} · {provider(bot.adapter)}</option>)}

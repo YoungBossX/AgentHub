@@ -3,7 +3,7 @@
 import { Disclosure } from "./disclosure"
 
 import { type ReactNode } from "react"
-import { Quote, Pin, PinOff, RefreshCw } from "lucide-react"
+import { Quote, Pin, PinOff, RefreshCw, GitFork } from "lucide-react"
 
 import type { AgentContact, ChatMessage, WorkspaceSession } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -24,6 +24,7 @@ type ChatThreadProps = {
   backendUrl?: string
   agents?: AgentContact[]
   messages: ChatMessage[]
+  onForkMessage?: (message: ChatMessage) => void
   onQuoteMessage?: (message: ChatMessage) => void
   onRetryGroupSummary?: (groupId: string) => void
   onPinMessage?: (message: ChatMessage, pinned: boolean) => void
@@ -39,6 +40,7 @@ export function ChatThread({
   backendUrl = "",
   agents = [],
   messages,
+  onForkMessage,
   onQuoteMessage,
   onRetryGroupSummary,
   onPinMessage,
@@ -92,6 +94,7 @@ export function ChatThread({
             message={message}
             agent={agents.find((agent) => agent.id === message.senderId) ?? (message.senderType === "orchestrator" ? coordinator : undefined)}
             key={message.id}
+            onForkMessage={onForkMessage}
             onQuoteMessage={onQuoteMessage}
             onRetryGroupSummary={onRetryGroupSummary}
             onPinMessage={onPinMessage}
@@ -112,6 +115,7 @@ function MessageBubble({
   backendUrl,
   message,
   agent,
+  onForkMessage,
   onQuoteMessage,
   onRetryGroupSummary,
   onPinMessage,
@@ -121,6 +125,7 @@ function MessageBubble({
   backendUrl: string
   message: ChatMessage
   agent?: AgentContact
+  onForkMessage?: (message: ChatMessage) => void
   onQuoteMessage?: (message: ChatMessage) => void
   onRetryGroupSummary?: (groupId: string) => void
   onPinMessage?: (message: ChatMessage, pinned: boolean) => void
@@ -173,6 +178,12 @@ function MessageBubble({
           >
             <Quote aria-hidden="true" size={13} />
           </button>
+          {onForkMessage && message.streamState === "complete" && message.contentMd.trim()
+            && ["user", "agent", "orchestrator"].includes(message.senderType) && (
+            <button type="button" aria-label="从此处分叉" title="从此处分叉，单独提问或保存代码快照"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200"
+              onClick={() => onForkMessage(message)}><GitFork aria-hidden="true" size={14} /></button>
+          )}
         </div>
         {onRegenerateMessage ? <MessageRegeneration message={message} onRun={onRegenerateMessage} disabled={actionsPending} /> : null}
       </div>

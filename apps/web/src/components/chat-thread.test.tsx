@@ -33,6 +33,16 @@ const message: ChatMessage = {
 }
 
 describe("ChatThread", () => {
+  it("only offers forks on completed messages and passes the exact anchor", () => {
+    const onForkMessage = vi.fn()
+    render(createElement(ChatThread, {
+      messages: [message, { ...message, id: "other", streamState: "streaming" }],
+      onForkMessage, selectedSession: session, taskCount: 0,
+    }))
+    fireEvent.click(screen.getByRole("button", { name: "从此处分叉" }))
+    expect(onForkMessage).toHaveBeenCalledWith(message)
+  })
+
   it("supports copy and quote message actions", async () => {
     const writeText = vi.fn()
     const onQuoteMessage = vi.fn()

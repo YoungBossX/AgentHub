@@ -70,6 +70,7 @@ def evaluate_command(
     expected_launch: dict | None = None,
     expected_native: NativeLaunch | None = None,
     expected_discussion: str | None = None,
+    expected_live: bool = False,
 ) -> GuardrailDecision:
     parts = _command_parts(command)
     display = shlex.join(parts)
@@ -94,6 +95,12 @@ def evaluate_command(
                                       requested_action=display, command=display)
         parts = [parts[0], *parts[1 + len(options):]]
 
+    if expected_live:
+        if (not expected_native or expected_native.adapter != "claude_code" or expected_discussion
+                or parts[-3:] != ["--input-format", "stream-json", "--replay-user-messages"]):
+            return _approval_decision(reason="Invalid live input command.",
+                                      requested_action="live input", command="live input")
+        parts = parts[:-1]
     if expected_discussion:
         from app.room_cli import validate
         if (not expected_native and not expected_image_paths and not expected_mcp_tools

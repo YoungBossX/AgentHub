@@ -54,7 +54,7 @@ def _git(root: Path, *args: str) -> str:
     try:
         result = subprocess.run(
             ["git", "-c", "core.hooksPath=", "-C", str(root), *args],
-            env=project_process_env(), capture_output=True, text=True, timeout=30,
+            env=project_process_env(), capture_output=True, encoding="utf-8", timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ExecutionWorktreeError("Execution worktree Git operation unavailable.") from exc
@@ -147,8 +147,8 @@ def parallel_siblings(first: Task, second: Task) -> bool:
 def _supported_target(db, task, session, target_id):
     if _object(task.plan_json).get("planner") != "room_candidates_v1":
         return target_id in BUILTIN_WRITE_TARGETS and session.session_type != "project"
-    from app.managed_projects import metadata, project_target
-    from app.agent_creation import _digest
+    from app.managed_projects import project_target
+    from app.room_baseline import identity
     from app.session_repository import branch_prefix, run_git
     try:
         target = project_target(db, session)
@@ -156,11 +156,11 @@ def _supported_target(db, task, session, target_id):
         root = Path(session.worktree_path)
         branch = run_git(root, "symbolic-ref", "HEAD").decode().strip()
         prefix = "refs/heads/" + branch_prefix(session)
-        identity = root.stat()
+        working = group.get("working")
+        head = working["head"] if working else group["base"]
         return (target.target_id == target_id and parallel_writer(task) and branch.startswith(prefix)
-                and group["project"] == _digest([metadata(session, target), group["base"],
-                    branch[len(prefix):], identity.st_dev, identity.st_ino]))
-    except (ValueError, KeyError, OSError, subprocess.SubprocessError):
+                and group["project"] == identity(session, target, head, branch[len(prefix):], working))
+    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError):
         return False
 
 
@@ -186,7 +186,16 @@ def allocate_execution_worktree(
             raise ExecutionWorktreeError("Isolation requires built-in demo writes or a verified project batch.")
         source, destination, branch = _paths(session, run_id)
         base, common = _repository_identity(source)
-        if _git(source, "status", "--porcelain", "--untracked-files=all"):
+        group = parallel_group(task)
+        if session.session_type == "project" and group.get("working"):
+            from app.managed_projects import project_target
+            from app.room_baseline import verified_files
+            try:
+                verified_files(source, project_target(db, session), group["base"], group["working"])
+                base = group["base"]
+            except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as exc:
+                raise ExecutionWorktreeError("Working snapshot is no longer current.") from exc
+        elif _git(source, "status", "--porcelain", "--untracked-files=all"):
             raise ExecutionWorktreeError("Session worktree is dirty; retaining serial execution.")
         if parallel_writer(task) and base != parallel_group(task)["base"]:
             raise ExecutionWorktreeError("Parallel group baseline changed.")
@@ -209,7 +218,12 @@ def allocate_execution_worktree(
     ):
         raise ExecutionPathTooLong()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    _git(source, "worktree", "add", "-b", branch, str(destination), base)
+    # Git passes <destination>/.git to its checkout child as GIT_DIR. A
+    # multibyte path can exceed that byte limit even below Windows MAX_PATH.
+    # Only shorten the command argument under the verified -C root. Keep the
+    # absolute registration and all path/lock ownership checks unchanged.
+    from app.task_run_scope import _git_dir_argument
+    _git(source, "worktree", "add", "-b", branch, _git_dir_argument(source, destination), base)
     binding = {
         "schemaVersion": "agenthub.execution_worktree.v1",
         "mode": ISOLATED_WRITE_MODE,
