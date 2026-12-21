@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentHub · Codex 与 Claude Code 的本地协作工作台</title>
-<meta name="description" content="用 AgentHub 协调 Codex 和 Claude Code。切换 12 道跨模块双故障题，查看真实补丁，比较单助手和跨模型接力的通过题数、耗时及用量。">
+<title>AgentHub · 从单 Bot 编程到多 Bot 协作</title>
+<meta name="description" content="在本地让 Codex 和 Claude Code 接着未提交的代码一起改。回看编辑器搜索实测中的任务委派、写前求助、独立补丁和联合验收，再比较 12 道仓库修复题的成本。">
 <link rel="canonical" href="https://youngbossx.github.io/AgentHub/">
 <link rel="icon" href="docs/images/showcase/brand-icon.png">
-<meta property="og:title" content="AgentHub · 从故障到补丁，每一步可验证">
-<meta property="og:description" content="Codex 与 Claude Code 的本地协作工作台。查看真实任务规划、执行时间线和三轮代码修复。">
+<meta property="og:title" content="AgentHub · 从单 Bot 编程到多 Bot 协作">
+<meta property="og:description" content="Codex 先改搜索词，Claude Code 加入修复旧结果覆盖。查看两份补丁如何从同一份未提交的代码出发，验收后再采纳。">
 <meta property="og:image" content="https://youngbossx.github.io/AgentHub/assets/showcase/desk.png">
 <meta property="og:url" content="https://youngbossx.github.io/AgentHub/">
 <script type="application/json" id="decision-data">
@@ -68,7 +68,7 @@ nav a:hover,.right a:hover,.right button:hover{color:#fff}
 .right button{padding:7px}
 #menu{display:none}
 [data-theme=dark] #sun,html:not([data-theme=dark]) #moon{display:none}
-.hero{position:relative;overflow:hidden;text-align:center;color:#fff;isolation:isolate;background:radial-gradient(ellipse 65% 49% at 50% 57%,#3947bf 0,#1f2b70 48%,transparent 96%),linear-gradient(#090f21,#101b42 60%,#0d142b)}
+.hero{position:relative;overflow:hidden;text-align:center;color:#fff;isolation:isolate;background:radial-gradient(ellipse 49% 88% at 73% 49%,#233c88 0,transparent 93%),linear-gradient(132deg,#090f21,#111e45 68%,#0b142e)}
 .hero:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(#b8caff46 .8px,transparent 1px) 0 0/24px 24px;mask-image:linear-gradient(transparent,#000 32%,transparent 82%)}
 .trace{position:absolute;inset:22px 0 auto;width:100%;height:500px;pointer-events:none;z-index:-1}
 .intro{padding:clamp(48px,4.25vw,84px) 0 38px}
@@ -402,16 +402,91 @@ dialog button{font-size:21px;min-width:40px}
  .route-lanes .proof-rule,.plan-trace pre,.proof-top code{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.lab{display:grid;grid-template-columns:42fr 58fr;align-items:center;gap:5%;padding:52px 0 40px;text-align:left}
+.lab,.bench{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);align-items:center;gap:5%}
+.lab{padding:56px 0 36px;text-align:left}
 .hero .trace{opacity:.28}
 .lab .tag{margin:0}
 .lab h1 span{display:block}
-.lab h1{font-size:clamp(36px,4.35vw,65px);letter-spacing:-.045em;margin:20px 0}
+.lab h1{font-size:clamp(36px,4.18vw,56px);letter-spacing:-.045em;margin:20px 0}
 .lab .actions{justify-content:start}
 .lab .intro{padding:0}
-.lab .intro p{max-width:26em;margin:0}
+.lab .intro p{max-width:23em;margin:0}
 .lab .intro .lab-note{font-size:14px;color:#b8cdfb;margin-top:24px}
-#trial{background:#0d162bed;color:#eef4ff;border:1px solid #647fc580;box-shadow:0 18px 56px #020b2380;border-radius:19px;min-width:0;padding:22px 26px;scroll-margin-top:12px}
+.lab-note a:hover,#handoff a:hover{text-decoration:underline;text-underline-offset:4px}
+#handoff{background:#0c152b;border:1px solid #5271aa;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #020a2466;scroll-margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr)}
+#handoff figcaption,.map-note,#handoff strong,.base,.accepted,.patch h3{display:flex;align-items:center;gap:10px}
+#handoff figcaption,.map-note{margin:0;justify-content:space-between;color:#bbcae9;font-size:13px;padding:14px 24px}
+#handoff figcaption{border-bottom:1px solid #2a3956;padding-block:8px}
+#handoff strong{color:#eff5ff;font-size:16px}
+#handoff svg{color:#91b6ff}
+#try-patches{padding:7px 11px;border-radius:7px;background:#223860;color:#d9e6ff;font-weight:600}
+#try-patches:hover{background:#324f86}
+.handoff-view{grid-area:2/1;display:grid;grid-template-rows:1fr auto;min-width:0}
+.tree,.patch-demo{align-content:center}
+#handoff [inert]{visibility:hidden}
+.tree{padding:22px 24px 2px;background:radial-gradient(#94b7ff24 .9px,transparent 1px) 0 0/16px 16px}
+.base,.accepted{justify-content:center;width:fit-content;margin:auto;font-size:14px;padding:8px 16px;border-radius:8px;background:#1a2948;border:1px solid #445c8e}
+.base code{font:600 15px var(--mono);color:#bdd5ff}
+.base span{border-left:1px solid #4b6288;padding-left:10px;color:#efca8d;font-size:13px}
+.fork-line{width:calc(50% + 10px);height:36px;margin:auto;position:relative;color:#7697ef}
+.fork-line:before,.fork-line:after{content:"";position:absolute}
+.fork-line:before{inset:48% 0 0;border:2px solid;border-bottom:0;border-radius:10px 10px 0 0}
+.fork-line:after{left:50%;top:0;height:50%;border-left:2px solid;transform:translateX(-50%)}
+.fork-line.join{transform:scaleY(-1);color:#54c9b4}
+.patches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.patch{padding:16px;background:linear-gradient(124deg,#202e56,#121d38);border:1px solid #506ba6;border-radius:12px}
+.patch+.patch{background:linear-gradient(124deg,#322739,#181d36);border-color:#94675e}
+.patch h3{font-size:18px;letter-spacing:-.02em;line-height:1.3}
+.patch h3 span{display:grid;place-items:center;height:28px;width:28px;border-radius:8px;background:#b0ccff;color:#162853;font:700 14px var(--mono)}
+.patch+.patch h3 span{background:#ffbc99;color:#602b1f;font:700 20px/1 system-ui}
+.patch p{font-size:15px;margin:6px 0 12px;color:#edf3ff}
+.patch code{display:block;margin-bottom:6px;color:#c5d1ed;font:14px var(--mono)}
+.patch del,.patch ins{display:block;padding:2px 8px;border-radius:4px;font:15px/1.6 var(--mono);text-decoration:none}
+.patch del{color:#ffbec0;background:#76334350}
+.patch ins{color:#96f1d2;background:#0a604f69;margin-top:3px}
+.patch del:before{content:"− "}.patch ins:before{content:"+ "}
+.accepted{background:#0d3639;border-color:#317a72;color:#96f1d2;font-weight:600}
+.accepted b{font-weight:400}
+.map-note{flex-wrap:wrap}
+.patch-demo{padding:20px 24px 0}
+.patch-demo h3{font-size:20px}
+.patch-demo p{font-size:14px;color:#c5d1ed;margin:6px 0 14px}
+.patch-demo code{font:15px/1.5 var(--mono);color:#edf3ff}
+.patch-choice{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;border-radius:8px 8px 0 0;background:#1a2948;font-weight:600}
+.patch-choice code{margin-left:auto;color:#c5d1ed}
+.patch-choice input{margin:0;width:18px;height:18px;accent-color:#83efd6;color-scheme:dark}
+.patch-choice input:focus-visible{outline:2px solid #ffbf73;outline-offset:3px}
+.sample-row{display:flex;align-items:center;justify-content:space-between;padding:13px 12px;color:#d3def4;background:#101e39;font-size:14px;border-radius:0 0 8px 8px}
+.sample-row+.patch-choice{margin-top:14px}
+.sample-row output{color:#ffca9c;font-weight:600}
+.sample-row output.correct{color:#83efd6}
+#query-value{font:600 16px var(--mono)}
+#team-title span,#comparison-title span{display:inline-block;max-width:100%}
+@media(min-width:1051px){#comparison-title{font-size:min(3.4vw,43px)}}
+.team-picker{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.team-picker button{color:var(--sub);padding:12px 4px;font-weight:600;border-bottom:3px solid transparent}
+.team-picker button:hover{color:var(--accent)}
+.team-picker button[aria-pressed=true]{color:var(--accent);border-color:currentColor;background:linear-gradient(transparent,var(--wash))}
+.team-case{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:center;gap:7%;padding:36px 4%;background:var(--faint);border-radius:0 0 16px 16px}
+.team-case small{font-weight:600;color:var(--accent);font-size:14px}
+.team-case h3{font-size:clamp(22px,2.05vw,30px);line-height:1.4;letter-spacing:-.03em;margin:12px 0}
+.team-case p{margin-bottom:18px;color:var(--sub)}
+.team-case a{font-size:15px}
+.team-case ol{list-style:none;margin:0;padding:0;color:var(--sub);font-size:15px}
+.team-case li{position:relative;padding-left:30px}
+.team-case li:not(:last-child){padding-bottom:18px}
+.team-case li:not(:last-child):before{content:"";position:absolute;top:13px;bottom:-13px;left:6px;width:2px;background:var(--line)}
+.team-case li:after{content:"";position:absolute;top:7px;left:1px;border-radius:50%;height:12px;width:12px;background:var(--accent);box-shadow:0 0 0 4px var(--faint)}
+.team-case .peer:after{background:#de8a54}
+.team-case .neutral:after{background:var(--sub)}
+.team-case .verdict:after{background:var(--teal)}
+.team-case b{display:block;color:var(--ink);font-size:16px}
+.team-case .verdict b{color:var(--teal)}
+.team-case code{font:14px var(--mono)}
+#collaboration .fine{margin:16px 0 0}
+#comparison{border-top:1px solid var(--line)}
+.bench{margin-bottom:42px}
+#trial{background:#0d162b;color:#eef4ff;border:1px solid #647fc580;box-shadow:0 16px 42px #020b2324;border-radius:19px;min-width:0;padding:22px 26px;scroll-margin-top:12px}
 .lab-bar,.lab-score,.lab-foot,#turns{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lab-bar label,.lab-foot{font-size:13px;color:#b6c8ed}
 #issue{font-family:inherit;font-size:14px;font-weight:600;color:#e8eeff;border:1px solid #465884;border-radius:7px;background:#172545;padding:8px;max-width:78%;cursor:pointer}
@@ -448,20 +523,56 @@ dialog button{font-size:21px;min-width:40px}
 .incident p{margin:12px 0}
 .incident pre{padding:12px 18px;background:var(--faint);border-radius:8px;font:15px/1.65 var(--mono);overflow:auto}
 @media(max-width:1050px){
- .lab{grid-template-columns:1fr;gap:28px;padding:38px 0 28px;max-width:720px;margin:auto}
+ .lab,.bench{grid-template-columns:minmax(0,1fr);gap:28px}
+ .lab{padding:38px 0 28px;max-width:680px;margin:auto}
  .lab .intro{text-align:center}
- .lab .intro p,.lab .tag{margin:auto}
+ .lab .intro p,.lab .tag{margin:auto;max-width:34em}
  .lab .actions{justify-content:center}
  .lab .intro .lab-note{margin-top:12px}
  .lab h1{font-size:clamp(33px,6vw,50px)}
- .lab h1 span{display:inline}
+ .team-case{gap:4%;padding:28px 3%}
+ nav{gap:16px}
 }
 @media(max-width:760px){
- .lab h1 span{display:block}
+ #team-title span,#comparison-title span{display:block}
  .lab .btn{font-size:13px;padding:9px 11px}
  .lab .intro .lab-note{font-size:12px}
  .lab h1{margin:12px 0}
  .lab .actions{margin-top:17px}
+ .lab .intro p{max-width:26em}
+ #handoff figcaption,.map-note{font-size:12px;padding-inline:14px;gap:3px}
+ .map-note{padding-block:11px}
+ .patch-demo{padding:14px 12px 0}
+ .patch-demo h3{font-size:17px}
+ .patch-demo p,.sample-row,.patch-demo code{font-size:13px}
+ .patch-demo p{margin-bottom:10px}
+ .patch-choice,.sample-row{padding:8px;gap:6px}
+ .patch-choice{font-size:14px}
+ .sample-row+.patch-choice{margin-top:10px}
+ #try-patches{padding:7px 9px}
+ #handoff strong{gap:6px;font-size:14px}
+ #handoff{border-radius:13px}
+ .tree{padding:16px 12px 2px}
+ .patches{gap:10px}
+ .patch{padding:12px 9px;border-radius:9px}
+ .patch h3{font-size:clamp(13px,3.65vw,16px);gap:6px}
+ .patch h3 span{width:21px;height:21px;font-size:11px;border-radius:6px}
+ .patch+.patch h3 span{font-size:16px}
+ .patch p{font-size:13px;margin:5px 0 10px}
+ .patch code{font-size:12px}
+ .patch del,.patch ins{padding:2px 5px;font-size:clamp(12px,3.4vw,14px)}
+ .fork-line{width:calc(50% + 5px);height:25px}
+ .base,.accepted{gap:6px;padding:6px 9px;font-size:13px}
+ .base code{font-size:13px}
+ .base span{padding-left:6px;font-size:12px}
+ .team-picker button{font-size:14px}
+ .team-case{grid-template-columns:minmax(0,1fr);gap:22px;padding:22px 18px}
+ .team-case h3{margin:8px 0}
+ .team-case p{font-size:15px;margin-bottom:8px}
+ .team-case ol{font-size:14px}
+ .team-case li{padding-left:24px}
+ .team-case li:not(:last-child){padding-bottom:13px}
+ .team-case b{font-size:15px}
  #trial{padding:15px}
  #symptom{font-size:14px;min-height:0;margin:12px 0}
  #turns{gap:0;justify-content:space-between}
@@ -477,6 +588,14 @@ dialog button{font-size:21px;min-width:40px}
  #strategies small{display:inline;margin-left:10px}
  #strategies td:before{content:attr(data-label);font-size:13px;color:var(--sub);display:block;font-weight:400}
 }
+@media(max-width:360px){
+ .patch h3{font-size:12px;gap:4px}
+ .patch{padding:10px 6px}
+ .patch del,.patch ins{padding:1px 3px}
+ .map-note{padding-inline:9px}
+ .sample-row,.patch-demo code{font-size:12px}
+ .team-picker button{font-size:13px}
+}
 </style>
 </head>
 <body id="top">
@@ -484,7 +603,7 @@ dialog button{font-size:21px;min-width:40px}
   <div class="wrap line">
     <a class="brand" href="#top"><img src="docs/images/showcase/brand-icon.png" width="36" height="36" alt="">AgentHub</a>
     <nav id="nav" aria-label="主导航">
-      <a href="#comparison">仓库实测</a><a href="#decisions">决策实录</a><a href="#search">编程案例</a><a href="#architecture">技术架构</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
+      <a href="#collaboration">协作实录</a><a href="#comparison">仓库实测</a><a href="#decisions">决策实录</a><a href="#search">编程案例</a><a href="#architecture">技术架构</a><a href="#evaluation">编程评测</a><a href="#start">快速开始</a>
     </nav>
     <div class="right">
       <a href="https://github.com/YoungBossX/AgentHub" aria-label="打开 GitHub 仓库"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.13c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.69.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1.01 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.49-.29-5.11-1.25-5.11-5.55 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.42.1-2.98 0 0 .95-.3 3.06 1.15a10.77 10.77 0 0 1 5.56 0c2.12-1.45 3.06-1.15 3.06-1.15.61 1.56.22 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.04.76 2.08v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub ↗</span></a>
@@ -508,11 +627,165 @@ dialog button{font-size:21px;min-width:40px}
   <div class="wrap">
     <div class="lab">
       <div class="intro">
-        <div class="tag"><i></i>本地多 Agent 编程工作台</div>
-        <h1>从故障到补丁，<span>每一步可验证。</span></h1>
-        <p>让 Codex 和 Claude Code 接力修复开源代码。逐行看补丁，逐题比较验收结果、耗时和用量。</p>
-        <div class="actions"><a class="btn primary" href="#comparison">单 Agent 与双 Agent <span>↓</span></a><a class="btn" href="#parallel">看工作台 <span>→</span></a></div>
-        <p class="lab-note">3 个开源仓库 · 12 道注入故障题 · 真实 CLI 执行</p>
+        <div class="tag"><i></i>本地多 Bot 编程工作台</div>
+        <h1>一个 Bot 先写，<span>多个 Bot 接着改。</span></h1>
+        <p>保留 Codex 未提交的搜索代码，邀请 Claude&nbsp;Code 加入。两个 Bot 从同一版本出发，各改一个文件。两份补丁一起验收，由你确认采纳。</p>
+        <div class="actions"><a class="btn primary" href="#collaboration">查看协作实录 <span aria-hidden="true">↓</span></a><a class="btn" href="#parallel">工作台实拍 <span aria-hidden="true">→</span></a></div>
+        <p class="lab-note">Web 与 Windows 桌面端　·　<a href="#start">本地启动指南 ↗</a></p>
+      </div>
+      <figure id="handoff">
+        <figcaption>
+          <strong><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 7.5v9M18 7.5v1a4 4 0 0 1-4 4h-4a4 4 0 0 0-4 4"/></svg>编辑器搜索</strong>
+          <button id="try-patches" aria-expanded="false" aria-controls="patch-demo">试用两份补丁 →</button>
+        </figcaption>
+        <div class="handoff-view" id="team-map">
+          <div class="tree">
+            <div class="base">共同起点 <code>s.trimStart()</code><span>未提交</span></div>
+            <div class="fork-line" aria-hidden="true"></div>
+            <div class="patches">
+              <div class="patch">
+                <h3><span aria-hidden="true">&lt;/&gt;</span>Codex</h3>
+                <p>去掉首尾空格</p>
+                <code>src/query.ts</code>
+                <del>s.trimStart()</del>
+                <ins>s.trim()</ins>
+              </div>
+              <div class="patch">
+                <h3><span aria-hidden="true">✳</span>Claude Code</h3>
+                <p>拒绝过期结果</p>
+                <code>src/results.ts</code>
+                <del>true</del>
+                <ins>a === b</ins>
+              </div>
+            </div>
+            <div class="fork-line join" aria-hidden="true"></div>
+            <div class="accepted"><span aria-hidden="true">✓</span> 联合检查通过 <b aria-hidden="true">→</b> 确认后写入会话</div>
+          </div>
+          <p class="map-note"><a href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收">真实 CLI 记录 ↗</a><span>暂存区为空 · 原仓库未改动</span></p>
+        </div>
+        <div class="handoff-view" id="patch-demo" inert>
+          <div class="patch-demo">
+            <h3>只保留一份补丁，会怎样？</h3>
+            <p>勾选补丁，观察两个样例。<code>␣</code> 表示一个空格。</p>
+            <label class="patch-choice"><input id="use-query" type="checkbox" checked>Codex <code>src/query.ts</code></label>
+            <div class="sample-row"><span>搜索词 <code>␣␣code␣</code></span><span aria-hidden="true">→</span><output id="query-value" for="use-query" aria-label="处理后的搜索词"></output></div>
+            <label class="patch-choice"><input id="use-results" type="checkbox">Claude Code <code>src/results.ts</code></label>
+            <div class="sample-row"><span>请求 1 晚于 2 返回</span><span aria-hidden="true">→</span><output id="result-value" for="use-results" aria-label="旧请求处理结果"></output></div>
+          </div>
+          <p class="map-note"><a href="https://github.com/YoungBossX/AgentHub/blob/V1/apps/api/app/room_checks.py#L19-L28">核对样例 ↗</a><span>浏览器演算 · 不调用模型</span></p>
+        </div>
+      </figure>
+    </div>
+    <details class="archive">
+      <summary>工作台实拍 · 另一次并行任务中的分工、差异与合并</summary>
+    <figure id="parallel" class="stage" data-gallery>
+      <div class="tools">
+        <div class="switch" role="group" aria-label="切换工作台视图">
+          <button aria-pressed="true">工作台</button><button aria-pressed="false">双助手分工</button><button aria-pressed="false">合并验证</button>
+        </div>
+        <button class="expand" aria-label="放大当前工作台截图">放大 ↗</button>
+      </div>
+      <button class="shot" aria-label="查看工作台大图">
+        <img src="assets/showcase/desk.png" alt="进度条与键盘焦点任务，中央可见两个助手的执行记录，右侧为样式补丁" loading="lazy">
+        <img src="assets/showcase/assistants.png" alt="Alpha 通过 Codex、Bravo 通过 Claude Code 各自隔离写入" hidden>
+        <img src="assets/showcase/integrated.png" alt="两个分支均完成，集成结果通过检查、构建和测试" hidden>
+      </button>
+      <figcaption aria-live="polite">
+        <span>真实任务回看 · Codex 添加清单进度条，<wbr>Claude&nbsp;Code 优化键盘焦点样式。</span>
+        <span hidden>Codex 修改 App.tsx 的清单进度，Claude Code 负责 styles.css 的键盘焦点样式。</span>
+        <span hidden>这次内置 Demo 的两个分支合并后通过了联合检查。受管项目可并行分工，由用户确认后采纳。</span>
+      </figcaption>
+    </figure>
+    </details>
+  </div>
+</section>
+<section class="content" id="collaboration" aria-labelledby="team-title">
+  <div class="wrap">
+    <div class="overline">协作实录 · Codex × Claude Code</div>
+    <h2 id="team-title">同一个搜索问题，<span>四种协作方式</span></h2>
+    <p class="lead">选一条记录，看看谁先开口、谁改了文件、最后留下了什么。每条实录来自独立的隔离项目。</p>
+    <div class="team-picker" role="group" aria-label="选择独立协作实录">
+      <button aria-pressed="true" aria-controls="team-delegate">委派分析</button>
+      <button aria-pressed="false" aria-controls="team-consult">分工求助</button>
+      <button aria-pressed="false" aria-controls="team-compare">同题择优</button>
+      <button aria-pressed="false" aria-controls="team-relay">点名接力</button>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <article class="team-case" id="team-delegate" data-team="delegate">
+        <div>
+          <small>第五阶段 · 只读讨论 · 27.97 秒</small>
+          <h3>先把两个问题分清楚</h3>
+          <p>一个函数原样返回搜索词，另一个接受所有请求的结果。两个 Bot 只收到文字描述，在空目录里讨论如何拆分任务。</p>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-room-teams/acceptance.md#真实-cli-记录">查看委派与分工记录 ↗</a>
+        </div>
+        <ol>
+          <li><b>Codex 委派</b>请同伴分析旧请求晚到的影响。</li>
+          <li class="peer"><b>Claude Code 答复</b>将乱序问题的分析交还给 Codex。</li>
+          <li><b>Codex 汇总</b>分别处理 <code>query.ts</code> 和 <code>results.ts</code>。</li>
+          <li class="verdict"><b>留下两份分工建议</b>三次发言，没有创建编码任务。</li>
+        </ol>
+      </article>
+      <article class="team-case" id="team-consult" data-team="consult" hidden>
+        <div>
+          <small>第六阶段 · 并行分工 · 51.2 秒</small>
+          <h3>边界没说清，先问同伴</h3>
+          <p>处理关键词时，两端的空格都要删吗？Codex 在动手前提问，等 Claude Code 答复后，再继续自己的分工。</p>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-continuous-coding/acceptance.md#真实-cli-首轮">查看分工与验收记录 ↗</a>
+        </div>
+        <ol>
+          <li><b>Codex 提问</b>写入前，先确认首尾空格的处理规则。</li>
+          <li class="peer"><b>Claude Code 答复并修改</b>在自己的工作树里增加请求序号判断。</li>
+          <li><b>Codex 续做</b>收到答复后，用 <code>trim()</code> 清理关键词两端。</li>
+          <li class="verdict"><b>合并结果通过检查</b>目标样例 8/8，回归样例 6/6。确认后应用两个文件。</li>
+        </ol>
+      </article>
+      <article class="team-case" id="team-compare" data-team="compare" hidden>
+        <div>
+          <small>第六阶段 · 独立候选 · 38.1 秒</small>
+          <h3>两个答案都通过，选哪份？</h3>
+          <p>让两个 Bot 各自修改同一份 <code>query.ts</code>。它们看不到对方的答案，工作台从相同的起点分别检查两份补丁。</p>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-continuous-coding/acceptance.md#真实-cli-首轮">查看两份候选的结果 ↗</a>
+        </div>
+        <ol>
+          <li><b>Codex 交付</b>目标样例 4/4，回归样例 3/3。</li>
+          <li class="peer"><b>Claude Code 交付</b>目标样例 4/4，回归样例 3/3。</li>
+          <li class="neutral"><b>工作台保留两个选项</b>两份补丁打平，没有默认推荐。</li>
+          <li class="verdict"><b>只采纳一份</b>验收客户端明确选择后，会话只更新了一个文件。</li>
+        </ol>
+      </article>
+      <article class="team-case" id="team-relay" data-team="relay" hidden>
+        <div>
+          <small>第七阶段 · 两个独立话题</small>
+          <h3>旧结果该不该显示？</h3>
+          <p>当前请求序号是 2，刚返回的结果属于请求 1。Codex 点名请同伴判断，随后从这条结论分出一个测试话题。</p>
+          <a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收">查看点名与话题分支 ↗</a>
+        </div>
+        <ol>
+          <li><b>Codex 点名</b>在已确认的成员范围内请 Claude Code 判断。</li>
+          <li class="peer"><b>Claude Code 判断</b>请求序号不一致，应拒绝过期结果。</li>
+          <li><b>Codex 在新话题答复</b>根据这条结论，给出一个回归测试建议。</li>
+          <li class="verdict"><b>两个话题各自留痕</b>只传递讨论内容，没有产生编码任务。</li>
+        </ol>
+      </article>
+    </div>
+    <p class="fine">题面指定了协作方式，示例使用两个 TypeScript 搜索函数。浏览本页不会调用模型。<a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/local-usage.md#从讨论到代码">了解组队与验收范围 ↗</a></p>
+    <details class="incident" id="team-evidence">
+      <summary>更多实测与验证范围 · 第五至第七阶段</summary>
+      <p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-room-teams/acceptance.md#真实-cli-记录">第五阶段 · 两个 Bot 确实同时在工作 ↗</a><br>另一次并行开发用时 32.45 秒，两个 CLI 进程的运行时间有重叠，最终只改动两个文件。上方委派讨论的多行答复通过原始发言离线复核。</p>
+      <p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-continuous-coding/acceptance.md#真实-cli-首轮">第六阶段 · 只给同伴看选中的代码 ↗</a><br>另一次讨论只引用两段源码。Claude Code 委派分析，Codex 答复，Claude Code 汇总，全程没有写入文件。跨模型交接另做了分段验证。</p>
+      <p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收">第七阶段 · 从单 Bot 切换到团队 ↗</a><br>运行中补充、历史分叉、带改动组队、点名接力四个场景首轮通过三个。修正分叉结束状态并单独复测后，四个场景均通过。</p>
+      <p class="fine">本例组队沿用受管会话里的未暂存修改。工作台只对授权快照执行固定检查，原项目的构建和业务测试仍需另行运行。</p>
+    </details>
+  </div>
+</section>
+<section class="content" id="comparison" aria-labelledby="comparison-title">
+  <div class="wrap">
+    <div class="bench">
+      <div>
+        <div class="overline">仓库级对照实验 · 12 道配对任务</div>
+        <h2 id="comparison-title">代码修好了，<span>还需要第二个 Bot 吗？</span></h2>
+        <p class="lead">在 d3-array、d3-format 和 d3-color 的固定快照中，每题向两个文件注入故障。两种 CLI 轮流首发，接手者只看题面和候选源码。每个版本独立检查 64 项行为。</p>
+        <p id="finding"></p>
       </div>
       <article id="trial" aria-label="逐题查看真实仓库修复">
         <div class="lab-bar">
@@ -532,39 +805,10 @@ dialog button{font-size:21px;min-width:40px}
         </div>
       </article>
     </div>
-    <details class="archive">
-      <summary>另一次并行任务 · 工作台、双助手分工与合并验证</summary>
-    <figure id="parallel" class="stage" data-gallery>
-      <div class="tools">
-        <div class="switch" role="group" aria-label="切换工作台视图">
-          <button aria-pressed="true">工作台</button><button aria-pressed="false">双助手分工</button><button aria-pressed="false">合并验证</button>
-        </div>
-        <button class="expand" aria-label="放大当前工作台截图">放大 ↗</button>
-      </div>
-      <button class="shot" aria-label="查看工作台大图">
-        <img src="assets/showcase/desk.png" alt="进度条与键盘焦点任务，中央可见两个助手的执行记录，右侧为样式补丁" loading="lazy">
-        <img src="assets/showcase/assistants.png" alt="Alpha 通过 Codex、Bravo 通过 Claude Code 各自隔离写入" hidden>
-        <img src="assets/showcase/integrated.png" alt="两个分支均完成，集成结果通过检查、构建和测试" hidden>
-      </button>
-      <figcaption aria-live="polite">
-        <span>真实任务回看 · Codex 添加清单进度条，<wbr>Claude&nbsp;Code 优化键盘焦点样式。</span>
-        <span hidden>Codex 修改 App.tsx 的清单进度，Claude Code 负责 styles.css 的键盘焦点样式。</span>
-        <span hidden>两条分支合并后通过联合检查。隔离并行仅对符合条件的内置 Demo 开放。</span>
-      </figcaption>
-    </figure>
-    </details>
-  </div>
-</section>
-<section class="content" id="comparison" aria-labelledby="comparison-title">
-  <div class="wrap">
-    <div class="overline">仓库级对照实验 · 12 道配对任务</div>
-    <h2 id="comparison-title">每份补丁都值得再交给一个助手吗？</h2>
-    <p class="lead">在 d3-array、d3-format 和 d3-color 的固定快照中，每题向两个文件注入故障。两种 CLI 轮流首发，接手者只看题面和候选源码。每个版本独立检查 64 项行为。</p>
     <table id="strategies">
       <thead><tr><th scope="col">交付方式</th><th scope="col">通过题数</th><th scope="col">调用次数</th><th scope="col">派发合计</th><th scope="col">Token 合计</th></tr></thead>
       <tbody></tbody>
     </table>
-    <p id="finding"></p>
     <p class="fine"><span id="breakdown"></span> 通过题数按最终保留的补丁统计。接力没有新补丁时沿用首轮结果。按需接力只在首轮行为检查失败时计入第二次调用，属于离线回放。每题各跑一条链，派发时间包含工作台处理与模型运行，不含独立验收，按次累加。</p>
     <div class="refs"><a class="link" href="#trial">回到逐题补丁 ↑</a><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-engineering-showcase/results.md">实验报告与复现步骤 ↗</a><a class="link" href="#engineering">并行调度实验 ↓</a></div>
     <details class="incident" id="diff-history">
@@ -775,7 +1019,7 @@ dialog button{font-size:21px;min-width:40px}
           <button aria-pressed="true">并行合并</button><button aria-pressed="false">助手咨询</button><button aria-pressed="false">系统全景</button>
         </div>
         <div class="explain" aria-live="polite">
-          <div data-panel><h3>隔离修改，集中验证</h3><p>内置 Demo 的并行任务从同一基线开始，各写自己的工作树。两个分支在集成工作树汇合，联合检查通过后再更新会话工作树。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-parallel-bot-groups/verification.md">查看并行合并实测 ↗</a></div>
+          <div data-panel><h3>隔离修改，集中验证</h3><p>内置 Demo 在集成工作树合并并验证，通过后再快进会话分支。受管项目可带入会话内已跟踪文本的未暂存改动，分工后核对增量，确认才写入会话。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-parallel-bot-groups/verification.md">查看内置 Demo 合并实测 ↗</a></div>
           <div data-panel hidden><h3>等待答复时，释放写锁</h3><p>一次受控实测中，Codex 先请 Claude Code 确认标题，收到回复后在新轮次继续改代码。两种 CLI 各调用两次，三项任务留下四次执行记录。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/openspec/changes/agenthub-worker-dialogue/verification.md">查看明确指令下的咨询过程 ↗</a></div>
           <div data-panel hidden><h3>断线也能接回进度</h3><p>FastAPI 安排任务并记录每次尝试。运行事件先写入 SQLite，页面用 SSE 接收，重连时从上次的游标补读。模型审查、固定检查和预览各自保留结果。</p><a class="link" href="https://github.com/YoungBossX/AgentHub/blob/V1/docs/architecture.md">按请求链路阅读源码 ↗</a></div>
         </div>
@@ -937,6 +1181,63 @@ function setupGroup(container,change){
       next.click()
     }
   })
+}
+function reflectView(name,value,section){
+  if(!['https:','http:'].includes(location.protocol))return
+  const url=new URL(location.href)
+  if(value)url.searchParams.set(name,value)
+  else url.searchParams.delete(name)
+  url.hash=section
+  history.replaceState(history.state,'',url)
+}
+{
+  // Two public inputs from room_checks.EXAMPLES. No project code or CLI runs here.
+  const toggle=find('#try-patches'), panel=find('#patch-demo')
+  const trim=find('#use-query'), gate=find('#use-results')
+  function applyExamples(){
+    const s='  code ', a=1, b=2
+    const keyword=trim.checked ? s.trim() : s.trimStart()
+    const accepts=gate.checked ? a===b : true
+    const query=find('#query-value'), result=find('#result-value')
+    query.value=keyword.replaceAll(' ','␣')
+    query.classList.toggle('correct',keyword==='code')
+    result.value=accepts?'接受旧结果':'拒绝旧结果'
+    result.classList.toggle('correct',!accepts)
+  }
+  function showDemo(open){
+    toggle.setAttribute('aria-expanded',String(open))
+    toggle.textContent=open?'← 返回分工图':'试用两份补丁 →'
+    find('#team-map').inert=open
+    panel.inert=!open
+  }
+  toggle.onclick=()=>{
+    showDemo(panel.inert)
+    reflectView('patches',panel.inert?null:'try','handoff')
+  }
+  panel.onchange=applyExamples
+  panel.onkeydown=e=>{
+    if(e.key==='Escape'){toggle.click(); toggle.focus()}
+  }
+  applyExamples()
+  showDemo(new URLSearchParams(location.search).get('patches')==='try')
+}
+{
+  const picker=find('.team-picker')
+  const controls=[...picker.querySelectorAll('button')]
+  const cases=controls.map(button=>document.getElementById(button.getAttribute('aria-controls')))
+  function showCase(index){
+    cases.forEach((panel,i)=>panel.hidden=i!==index)
+  }
+  setupGroup(picker,index=>{
+    showCase(index)
+    reflectView('team',cases[index].dataset.team,'collaboration')
+  })
+  const selected=new URLSearchParams(location.search).get('team')
+  const initial=cases.findIndex(panel=>panel.dataset.team===selected)
+  if(initial>0){
+    controls.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===initial)))
+    showCase(initial)
+  }
 }
 document.querySelectorAll('[data-gallery]').forEach(box=>{
   const shot=box.querySelector('.shot')

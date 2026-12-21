@@ -40,5 +40,5 @@
 <text x="752" y="406" text-anchor="middle" font-size="17" font-weight="400" fill="#334360">解决冲突后返工，或只重试合并验证</text>
 <text x="667" y="287" text-anchor="start" font-size="18" font-weight="600" fill="#a04b17">冲突或检查失败</text>
 <text x="28" y="385" text-anchor="start" font-size="19" font-weight="600" fill="#546584">内置 Demo · 显式开启隔离并行</text>
-<text x="28" y="412" text-anchor="start" font-size="17" font-weight="400" fill="#546584">外部项目仍按会话串行写入。</text>
+<text x="28" y="412" text-anchor="start" font-size="17" font-weight="400" fill="#546584">受管项目另走并行分工、确认采纳流程。</text>
 </svg>

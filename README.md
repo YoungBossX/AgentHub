@@ -4,13 +4,50 @@
 
 # AgentHub
 
-**让 Codex 和 Claude Code 协作编程，在同一套检查下验证每份补丁。**
+**让 Codex 和 Claude Code 从同一份未提交的代码出发，分头修改，一起验收。**
 
-[仓库级实测](https://youngbossx.github.io/AgentHub/#trial) · [快速开始](#快速开始) · [工作台](https://youngbossx.github.io/AgentHub/#parallel) · [决策实录](https://youngbossx.github.io/AgentHub/#decisions) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
+[协作实录](https://youngbossx.github.io/AgentHub/#collaboration) · [快速开始](#快速开始) · [系统架构](#系统架构) · [评测报告](docs/evaluation-report.md)
 
 </div>
 
-AgentHub 是本地单用户编程工作台，支持 Web 和 Windows 桌面端。你可以让一个助手独立修复，也可以让多个助手分工、审查和返工。工作台记录每次执行的文件差异和验收结果，失败时可以只重试受影响的任务。
+AgentHub 是一款[本地编程工作台](https://youngbossx.github.io/AgentHub/#parallel)，支持 Web 和 Windows 桌面端。先和一个 Bot 写代码，遇到跨文件问题再邀请同伴。每个 Bot 在独立的 Git 工作树里完成分工，你核对差异和检查结果后再决定是否采纳。
+
+## 怎样让第二个 Bot 加入？
+
+在编辑器里搜索代码，关键词末尾多一个空格就可能漏掉匹配。旧请求晚到，还会覆盖新结果。Codex 已用 `trimStart()` 去掉了开头的空格。**不用先提交，就能邀请 Claude Code 加入。**
+
+<a href="https://youngbossx.github.io/AgentHub/?patches=try#handoff">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/showcase/handoff-mobile.png" />
+    <img src="assets/showcase/handoff.png" width="100%" alt="实测差异摘要。Codex 把 query.ts 的 trimStart() 改为 trim()，Claude Code 在 results.ts 比较请求序号。联合检查通过，确认后仅写入会话。" />
+  </picture>
+</a>
+
+**[试试只保留一份补丁 →](https://youngbossx.github.io/AgentHub/?patches=try#handoff)** 勾选或取消两处修改，看搜索词和过期结果会怎样变化。浏览器只演算两个公开样例，不调用模型。
+
+真实验收中，两个工作树都从含有 `trimStart()` 的版本开始。Codex 改用 `trim()`，Claude Code 增加请求序号判断。联合检查通过，验收客户端确认采纳后，会话更新了两个文件，Git 暂存区仍为空，导入源仓库没有变化。
+
+[实测记录](openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收) · [验收代码](apps/api/tests/test_in_session_live.py#L259-L282) · [组队指南](docs/local-usage.md#从讨论到代码)
+
+### 遇到不同问题，怎样协作？
+
+- **[委派分析](https://youngbossx.github.io/AgentHub/?team=delegate#collaboration)**　Codex 请 Claude Code 分析乱序返回，再汇总两个文件的分工。讨论耗时 27.97 秒，未创建编码任务。
+- **[分工求助](https://youngbossx.github.io/AgentHub/?team=consult#collaboration)**　Codex 先问空格处理规则，收到 Claude Code 的答复后继续修改。合并结果通过 **8/8** 个目标样例和 **6/6** 个回归样例。
+- **[同题择优](https://youngbossx.github.io/AgentHub/?team=compare#collaboration)**　两份独立补丁各通过 **4/4** 个目标样例和 **3/3** 个回归样例。平局时不推荐，只应用选中的一份。
+- **[点名接力](https://youngbossx.github.io/AgentHub/?team=relay#collaboration)**　Codex 点名 Claude Code 判断旧结果是否应展示，再从“拒绝过期结果”的答复分出测试话题。两个话题分开记录，全程未派发编码任务。
+
+以上均为 Codex 和 Claude Code 在隔离 TypeScript 项目中的真实调用。每个案例独立运行，题面指定了协作方式。网页按记录重现关键动作，打开页面不调用模型。
+
+<details>
+<summary>查看第五至第七阶段的验收记录与使用范围</summary>
+
+- [第五阶段 · 独立协作](openspec/changes/agenthub-room-teams/acceptance.md#真实-cli-记录)中，另一次并行开发用时 32.45 秒，两个 CLI 的运行时间有重叠。委派讨论的多行文本断言修正后，使用原始发言离线复核。
+- [第六阶段 · 连续编程](openspec/changes/agenthub-continuous-coding/acceptance.md#真实-cli-首轮)验证了引用代码、分工求助和候选检查。另一次跨 CLI 交接分段验证，局部返工使用离线模拟。
+- [第七阶段 · 会话内协作](openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收)验证了运行中补充、对话分叉、带未提交改动组队与点名接力。首轮 **3/4**，修复分叉结束状态并单独复测后累计 **4/4**。
+
+受管项目从授权的已提交文本创建独立会话。组队时可带入**会话内** 1 至 16 个已跟踪文本文件的未暂存修改。候选验收使用[固定检查](docs/local-usage.md#验收受管项目的候选)，编译范围限同一语言组、最多 64 个文件和 512 KiB。实际项目的构建和业务测试需另行运行。
+
+</details>
 
 ## 代码修好了，还需要第二个助手吗？
 
@@ -130,7 +167,7 @@ python3 -m venv .venv
 
 **准备并启动**
 
-只想体验编程案例时，直接打开仓库根目录的 [index.html](index.html) 或[在线演示](https://youngbossx.github.io/AgentHub/#search)。无需启动工作台或配置模型。
+只想看实测时，可以直接打开仓库根目录的 [index.html](index.html)，在线查看[多 Bot 分工](https://youngbossx.github.io/AgentHub/#handoff)，或[复现搜索乱序](https://youngbossx.github.io/AgentHub/#search)。无需启动工作台或配置模型。
 
 启动完整 AgentHub 工作台请运行以下命令。
 
@@ -152,7 +189,8 @@ pnpm dev:local
 
 | 核心能力 | 实现方式 |
 |---|---|
-| [隔离并行与合并](assets/showcase/branches.svg) | 内置 Demo 的独立任务可使用各自的 Git 工作树。集成工作树完成合并和联合验证后，主工作树再快进。外部项目采用串行写入。 |
+| [受管项目组队](docs/local-usage.md#从讨论到代码) | 核对会话快照后，各 Bot 在独立工作树中并行分工或同题作答。只采纳确认过的增量。导入源仓库保持不变，可从会话导出补丁。 |
+| [内置 Demo 并行合并](assets/showcase/branches.svg) | 独立任务各用一棵 Git 工作树。集成工作树完成合并和联合验证后，主工作树再快进。 |
 | [跨 CLI 咨询](assets/showcase/seq.svg) | 助手可以向另一位助手提问。等待时释放写锁，收到答复后核对来源，在新轮次里继续执行。 |
 | [执行记录与恢复](docs/architecture.md) | SQLite 保存每次执行和事件，SSE 按游标补读。重新打开会话后，可以沿时间线追踪任务、补丁与验证结果。 |
 
