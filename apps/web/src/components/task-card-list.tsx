@@ -11,7 +11,7 @@ export type { ArtifactContextIntent } from "./artifact-message-cards"
 import { PlanReviewSummary, PMODecisionSummary } from "./task-plan-summary"
 import {
   customAgentName, plannerEvidenceFromPlan, pmoDecisionFromPlan, planReviewMetadataFromPlan,
-  taskSupportsPreview, schedulerMeta, shortId, type SchedulerMeta,
+  taskSupportsPreview, schedulerMeta, scriptedFallbackSource, shortId, type SchedulerMeta,
 } from "./task-card-data"
 
 import { ExecutionTrace } from "./execution-trace"
@@ -312,13 +312,7 @@ export function TaskCardList({
                 diffs={taskDiffs}
                 onSelectArtifact={onSelectArtifact}
                 previews={taskPreviews}
-                recovered={Boolean(
-                  task.taskRuns.find(
-                    (run) =>
-                      run.adapterType === "scripted_mock" &&
-                      (run.metricsJson.retryOfRunId || run.metricsJson.fallbackFromRunId),
-                  ),
-                )}
+                recovered={latestRun?.state === "completed" && Boolean(scriptedFallbackSource(latestRun))}
                 reviews={taskReviews}
                 selectedArtifactId={selectedArtifactId}
                 taskArtifactItems={taskArtifactItems}
@@ -369,7 +363,7 @@ export function TaskCardList({
                     />
                   ))}
                   <RecoverySummary
-                    artifactReady={taskArtifactItems.length > 0}
+                    artifactReady={taskArtifactItems.some(item => item.taskRunId === latestRun?.id)}
                     runs={task.taskRuns}
                   />
                 </div>
@@ -488,16 +482,16 @@ function RunSummary({
   const failed = run.state === "failed"
   const completed = run.state === "completed"
   const review = scriptedReview && run.adapterType === "scripted_mock"
-  const fallback = run.adapterType === "scripted_mock" && !review
-  const label = failed
-    ? review ? "脚本评审失败" : "Codex 失败"
-    : completed && review
-      ? "只读脚本评审完成"
-    : completed && fallback
-      ? "兜底已恢复"
-      : completed
-        ? "已完成"
-        : statusLabel(run.state)
+  const fallback = Boolean(scriptedFallbackSource(run))
+  let label = statusLabel(run.state)
+  if (run.adapterType === "scripted_mock" && (failed || completed)) {
+    if (review) label = failed ? "脚本评审失败" : "只读脚本评审完成"
+    else if (fallback) label = failed ? "脚本兜底失败" : "兜底已恢复"
+    else label = failed ? "脚本演示失败" : "脚本演示完成"
+  } else if (failed) {
+    if (run.adapterType === "codex") label = "Codex 失败"
+    if (run.adapterType === "claude_code") label = "Claude Code 失败"
+  }
   return (
     <>
     <div
@@ -677,20 +671,15 @@ function RecoverySummary({
   artifactReady: boolean
   runs: TaskRun[]
 }) {
-  const hasFailedCodex = runs.some(
-    (run) => run.adapterType === "codex" && run.state === "failed",
-  )
-  const hasRecoveredFallback = runs.some(
-    (run) => run.adapterType === "scripted_mock" && run.state === "completed",
-  )
-
-  if (!hasFailedCodex || !hasRecoveredFallback) {
-    return null
-  }
+  const latest = runs.at(-1)
+  const sourceId = scriptedFallbackSource(latest)
+  if (!sourceId || latest?.state !== "completed") return null
+  const source = runs.find(run => run.id === sourceId && run.adapterType === "codex")
+  if (!source || !["failed", "interrupted"].includes(source.state)) return null
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-purple-200 bg-white px-3 py-2 text-xs">
-      <EvidenceChip className="bg-red-50 text-red-700" label="Codex 失败" />
+      <EvidenceChip className="bg-red-50 text-red-700" label={source.state === "failed" ? "Codex 失败" : "Codex 中断"} />
       <span className="font-semibold text-slate-300">-&gt;</span>
       <EvidenceChip className="bg-purple-50 text-purple-700" label="兜底已恢复" />
       {artifactReady ? (

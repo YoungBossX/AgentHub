@@ -44,7 +44,7 @@ class Handoff(Input):
 def handoff(session_id: str, data: Handoff, background: BackgroundTasks, db: DB = Depends(get_db)):
     from sqlalchemy.exc import InvalidRequestError
     from app import run_engine
-    from app.continuous_turns import instruction, latest, stage_direct
+    from app.continuous_turns import direct_request, instruction, latest, stage_direct
     from app.models import Session
     from app.routes.room_coding import check
     from app.task_run_scope import TaskRunScopeError
@@ -61,6 +61,11 @@ def handoff(session_id: str, data: Handoff, background: BackgroundTasks, db: DB 
         _idle(db, session_id)
         text = instruction(data.text)
         target, report, proof = prepare(db, session, source, data.recipientId, text)
+        if not data.confirm:
+            _, decision = direct_request(target, text)
+            if not decision.allows_rule_mutation:
+                hint = "仅需审查时，请选择只读评审助手。" if decision.request_type == "review" else "请写明要改的内容，多项任务请分开提交。"
+                raise HTTPException(400, "编码交接需要一项明确的代码修改。" + hint)
         ticket = check(data, ("direct-handoff", session_id, source.id, data.recipientId), proof)
         if ticket:
             return dict(ticket=ticket, report=report)

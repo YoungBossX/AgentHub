@@ -26,6 +26,7 @@ CHANGE_TO_PATTERN = re.compile(
     r"(?:change\s+(?:the\s+)?(?:primary\s+)?(?:login\s+page\s+)?"
     r"(?P<english_target>button|button text|primary button text|title|heading)"
     r"(?:\s+(?:text|copy))?\s+to\s+|"
+    r"^(?:请)?(?:把|将)(?P<button_label>(?:首页的?)?主?按钮文字)(?:改为|改成)[ \t]*|"
     r"(?:把|再把)?(?:登录页)?(?P<chinese_target>按钮文案|按钮|标题|标题文案)"
     r"改成\s*)"
     r"(?P<value>.+)",
@@ -168,7 +169,7 @@ def parse_mentions(db: DbSession, content: str, workspace_id: str | None = None,
 def parse_frontend_intent(
     content: str, *, include_login_creation: bool = False,
 ) -> Optional[FrontendIntent]:
-    if not request_boundary(content).allows_rule_mutation or _quoted_target_route(content) is not None:
+    if not request_boundary(content).allows_rule_mutation or _target_text_route(content) is not None:
         return None
     followup = parse_followup_change(content)
     if followup is not None:
@@ -306,7 +307,7 @@ def _copy_value(match: re.Match, value: str) -> str:
 
 
 def parse_followup_change(content: str) -> Optional[FollowupChange]:
-    if not request_boundary(content).allows_rule_mutation or _quoted_target_route(content) is not None:
+    if not request_boundary(content).allows_rule_mutation or _target_text_route(content) is not None:
         return None
     normalized = strip_mentions(content).strip()
     match = command_match(CHANGE_TO_PATTERN, normalized)
@@ -344,7 +345,7 @@ def _target_text_match(normalized: str):
             or command_match(LAYOUT_COPY_PATTERN, normalized))
 
 
-def _quoted_target_route(content: str) -> str | None:
+def _target_text_route(content: str) -> str | None:
     normalized = strip_mentions(content).strip()
     match = _target_text_match(normalized)
     if match is None:
@@ -353,6 +354,14 @@ def _quoted_target_route(content: str) -> str | None:
     # which the single-line rule match deliberately does not consume.
     value = _copy_value(match, normalized[match.start("value"):].strip())
     if not value.startswith(('"', "'", '“', '‘', '「', '『')):
+        # A bare quick-start label must stand alone. Preserve any extra clause
+        # for planning rather than rendering it as part of the button.
+        if match.re is CHANGE_TO_PATTERN and match.group("button_label"):
+            label = value.rstrip("。.!")
+            if not re.fullmatch(r"[\w-]+", label) or re.search(
+                r"(?<=\w)(?:(?<!合)并|且|再|别|不要)|并且|然后|同时|还要|另外|以及|[吗呢]$", label
+            ):
+                return "planner"
         return None
     quoted = QUOTED.match(value)
     if quoted is None or not _clean_target_text(quoted.group()):
@@ -367,11 +376,11 @@ def recognize_intent(content: str, *, roles: tuple[str, ...] = ()) -> IntentDeci
     boundary = replace(request_boundary(content), roles=roles)
     if not boundary.allows_rule_fallback or boundary.request_type == "review":
         return boundary
-    quoted_route = _quoted_target_route(content)
-    if quoted_route == "clarify":
+    target_route = _target_text_route(content)
+    if target_route == "clarify":
         return replace(boundary, request_type="clarification", route="clarify",
                        reason_codes=("INVALID_TARGET_TEXT",), missing_fields=("targetText",))
-    if quoted_route == "planner":
+    if target_route == "planner":
         # Preserve all constraints for semantic planning before any rule can
         # interpret a later clause as a separate literal or creation request.
         return replace(boundary, route="planner", reason_codes=("QUALIFIED_TARGET_TEXT",))
@@ -384,7 +393,7 @@ def recognize_intent(content: str, *, roles: tuple[str, ...] = ()) -> IntentDeci
     # An incomplete or oversized supported slot must not enter generic fallback.
     normalized = strip_mentions(content).strip().rstrip(".!?。！？")
     slot_match = _target_text_match(normalized)
-    empty_copy = re.search(r"(?:改成|\b(?:title|heading|button)(?:\s+text)?\s+to)\s*[\"'“”‘’]*\s*$", normalized, re.I)
+    empty_copy = re.search(r"(?:改成|按钮文字改为|\b(?:title|heading|button)(?:\s+text)?\s+to)\s*[\"'“”‘’]*\s*$", normalized, re.I)
     malformed_field = re.search(r"(?:\badd\s+(?:a\s+)?[^;；\n]*\bfield|(?:添加|新增)[^;；\n]*输入框)\s*$", normalized, re.I)
     empty_color = re.search(r"(?:\bchange\s+(?:the\s+)?(?:theme|accent|primary|brand)\s+color\s+to|(?:主题色|主色|强调色|品牌色)改成)\s*$", normalized, re.I)
     if slot_match is not None or empty_copy or malformed_field or empty_color:

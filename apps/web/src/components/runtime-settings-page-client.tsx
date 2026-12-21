@@ -29,11 +29,13 @@ import {
 
 type RuntimeSettingsPageClientProps = {
   backendUrl: string
+  initialSessionId?: string
   workspace?: Workspace | null
 }
 
 export function RuntimeSettingsPageClient({
   backendUrl,
+  initialSessionId,
   workspace: initialWorkspace = null,
 }: RuntimeSettingsPageClientProps) {
   const [isSaving, setIsSaving] = useState(false)
@@ -43,9 +45,11 @@ export function RuntimeSettingsPageClient({
   const [targets, setTargets] = useState<TargetProject[]>([])
   const [sessions, setSessions] = useState<WorkspaceSession[]>([])
   const [selectedSessionId, setSelectedSessionId] = useState("")
+  const [refreshingTargets, setRefreshingTargets] = useState(false)
   const [frontendTargetId, setFrontendTargetId] = useState("")
   const [backendTargetId, setBackendTargetId] = useState("")
   const [externalRootPath, setExternalRootPath] = useState("")
+  const [importTargetId, setImportTargetId] = useState("")
   const [scope, setScope] = useState("*")
   const [importing, setImporting] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
@@ -91,11 +95,13 @@ export function RuntimeSettingsPageClient({
 
   const applyInitialTargetSelection = useCallback(
     (nextSessions: WorkspaceSession[], nextTargets: TargetProject[]) => {
-      const nextSession = nextSessions[0]
+      const nextSession = initialSessionId
+        ? nextSessions.find(session => session.id === initialSessionId)
+        : nextSessions[0]
       setSelectedSessionId(nextSession?.id ?? "")
       applyTargetSelection(nextSession, nextTargets)
     },
-    [applyTargetSelection],
+    [applyTargetSelection, initialSessionId],
   )
 
   useEffect(() => {
@@ -126,6 +132,7 @@ export function RuntimeSettingsPageClient({
           setDraftRoles(nextConfig?.roles ?? {})
           setSessions(nextSessions)
           setTargets(nextTargets)
+          setImportTargetId(nextTargets.find(target => target.targetId.startsWith("external-"))?.targetId ?? "")
           applyInitialTargetSelection(nextSessions, nextTargets)
           setStatusMessage(null)
           setWorkspaceStatusMessage(null)
@@ -154,6 +161,7 @@ export function RuntimeSettingsPageClient({
       return
     }
 
+    setRefreshingTargets(true)
     try {
       const [nextSessions, nextTargets] = await Promise.all([
         listWorkspaceSessions(backendUrl, workspace.id),
@@ -163,13 +171,17 @@ export function RuntimeSettingsPageClient({
       setTargets(nextTargets)
       const selectedSession = nextSessions.find(
         (session) => session.id === selectedSessionId,
-      ) ?? nextSessions[0]
+      )
+      setSelectedSessionId(selectedSession?.id ?? "")
       applyTargetSelection(selectedSession, nextTargets)
       setWorkspaceStatusMessage("工作区目标已刷新。")
+      return true
     } catch (error) {
       setWorkspaceStatusMessage(
         workspaceSettingsErrorMessage(error, "刷新工作区目标失败，请确认后端服务可访问。"),
       )
+    } finally {
+      setRefreshingTargets(false)
     }
   }
 
@@ -204,7 +216,7 @@ export function RuntimeSettingsPageClient({
       setSessions(previous => [session, ...previous])
       setSelectedSessionId(session.id)
       applyTargetSelection(session, targets)
-      setWorkspaceStatusMessage(`独立会话已创建 · ${session.title}（${session.id.slice(0, 8)}）。请回到工作台选择该会话。`)
+      setWorkspaceStatusMessage(`独立会话已创建 · ${session.title}（${session.id.slice(0, 8)}）。`)
     } catch (error) {
       setWorkspaceStatusMessage(error instanceof Error ? error.message : "创建独立会话失败。")
     } finally {
@@ -223,6 +235,15 @@ export function RuntimeSettingsPageClient({
       return
     }
 
+    const directory = projectDirectoryKey(externalRootPath)
+    const existing = targets.find(target => target.type === externalTargetKind
+      && target.targetId.startsWith("external-") && projectDirectoryKey(target.root) === directory)
+    if (existing) {
+      setImportTargetId(existing.targetId)
+      setWorkspaceStatusMessage("该目录已登记，未更改注册范围。请核对路径和范围后再导入。")
+      return
+    }
+
     setIsRegisteringExternal(true)
     setWorkspaceStatusMessage(null)
     try {
@@ -235,16 +256,17 @@ export function RuntimeSettingsPageClient({
           checkCommand: null,
           deniedPaths: [],
           devCommand: null,
-          name: externalTargetNameFor(externalRootPath, externalTargetKind),
+          ...externalRegistration(externalRootPath, externalTargetKind, targets),
           previewCommand: null,
           projectType: externalProjectTypeFor(externalTargetKind),
           rootPath: externalRootPath,
-          targetId: externalTargetIdFor(externalRootPath, externalTargetKind),
           testCommand: null,
         },
       )
-      await refreshWorkspaceTargets()
-      setWorkspaceStatusMessage(`外部项目已注册：${registered.name}`)
+      setImportTargetId(registered.targetId)
+      if (await refreshWorkspaceTargets()) {
+        setWorkspaceStatusMessage(`外部项目已注册：${registered.name}`)
+      }
     } catch (error) {
       setWorkspaceStatusMessage(
         workspaceSettingsErrorMessage(
@@ -504,7 +526,7 @@ export function RuntimeSettingsPageClient({
     <div className="grid gap-5">
       <WorkspaceTargetSettings
         backendTargetId={backendTargetId}
-        busy={isLoadingConfig}
+        busy={isLoadingConfig || refreshingTargets || importing || isSavingTargets || isProvisioningProject || isRegisteringExternal}
         frontendTargetId={frontendTargetId}
         folderListing={folderListing}
         externalTargetKind={externalTargetKind}
@@ -512,6 +534,8 @@ export function RuntimeSettingsPageClient({
         onScopeChange={setScope}
         importing={importing}
         onImport={importProject}
+        importTargetId={importTargetId}
+        onImportTargetChange={setImportTargetId}
         isFolderPickerOpen={isFolderPickerOpen}
         isLoadingFolders={isLoadingFolders}
         isProvisioning={isProvisioningProject}
@@ -577,25 +601,29 @@ function externalProjectTypeFor(kind: "frontend" | "backend") {
   return kind === "backend" ? "external-backend" : "external-frontend"
 }
 
-function externalTargetNameFor(rootPath: string, kind: "frontend" | "backend") {
-  const lastSegment = rootPath.replace(/\/+$/, "").split("/").filter(Boolean).at(-1)
-  const prefix = kind === "backend" ? "后端外部项目" : "前端外部项目"
-  return lastSegment ? `${prefix} ${lastSegment}` : prefix
+function projectFolderName(rootPath: string) {
+  const leaf = rootPath.trim().split(/[\\/]+/).filter(Boolean).at(-1)
+  return leaf && !/^[a-z]:$/i.test(leaf) ? leaf : ""
 }
 
-function externalTargetIdFor(rootPath: string, kind: "frontend" | "backend") {
-  const lastSegment = rootPath.replace(/\/+$/, "").split("/").filter(Boolean).at(-1)
-  const slug = (lastSegment || "project")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-  return `external-${kind}-${slug || "project"}`
+function projectDirectoryKey(rootPath: string) {
+  return rootPath.trim().replace(/\\/g, "/").replace(/\/+$/, "")
+}
+
+function externalRegistration(rootPath: string, kind: "frontend" | "backend", targets: TargetProject[]) {
+  const lastSegment = projectFolderName(rootPath)
+  const prefix = kind === "backend" ? "后端外部项目" : "前端外部项目"
+  const name = lastSegment ? `${prefix} ${lastSegment}` : prefix
+  const base = `external-${kind}-${preferredProjectSlugFor(rootPath)}`
+  const ids = new Set(targets.map(target => target.targetId))
+  if (!ids.has(base)) return { name, targetId: base }
+  let index = 2
+  while (ids.has(`${base}-${index}`)) index++
+  return { name: `${name} (${index})`, targetId: `${base}-${index}` }
 }
 
 function preferredProjectSlugFor(rootPath: string) {
-  const lastSegment = rootPath.replace(/\/+$/, "").split("/").filter(Boolean).at(-1)
-  return (lastSegment || "project")
+  return projectFolderName(rootPath)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")

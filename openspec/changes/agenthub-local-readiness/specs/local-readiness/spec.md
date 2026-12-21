@@ -32,3 +32,36 @@ Split writers SHALL retain independent execution locks and one shared session le
 #### Scenario: Two writers finalize a session for the first time
 - **WHEN** both writers observe a missing ledger before inserting it
 - **THEN** both use the same session ledger and can finish recording their own outcomes
+
+### Requirement: Clean install and managed project delivery
+The documented local setup SHALL support a new checkout and a managed session imported from a committed project without exposing the original directory through generated display metadata.
+
+#### Scenario: Follow the README without model credentials
+- **WHEN** the operator selects the scripted frontend for the built-in Demo and submits the documented Chinese button label change
+- **THEN** the existing single-copy rule targets the primary button, the diff and preview show the new label, and ambiguous or compound requests do not execute as a single label
+- **AND** the guidance distinguishes queue waits from preparation after pickup and points to the existing preview control after a successful Demo edit
+- **AND** the frontend's non-default scripted provider warning describes its limited purpose in Chinese
+- **AND** direct scripted edits, ordinary retries and actual fallback recovery are identified by the recorded adapter and fallback source, without attributing failures to a different provider
+
+#### Scenario: Register a Windows checkout
+- **WHEN** the operator selects a project folder using Windows or POSIX separators
+- **THEN** generated names and slugs use only the final folder and the registration request retains the selected local path
+- **AND** distinct same-named folders can be distinguished without parent paths in the identifiers, repeat registration of the same directory is prevented, and the new registration is selected for explicit import
+
+#### Scenario: Open runtime settings from a specific session
+- **WHEN** settings load or refresh a list of sessions in a different order
+- **THEN** the originating or explicitly selected session stays selected if available, and a missing session requires a new selection before saving targets
+- **AND** a newly imported project can be opened directly from its settings
+- **AND** a pending target refresh prevents importing a stale selection
+
+#### Scenario: Continue a project registered by an older client
+- **WHEN** a managed project has a path in its legacy display name
+- **THEN** generated coding instructions exclude that path, the managed root and unrelated built-in backend hints without changing the stored registration or file scope
+
+#### Scenario: Verify a delivered patch
+- **WHEN** the operator exports a local session commit
+- **THEN** the patch can be checked and applied in a clean checkout of the same upstream revision, and the original checkout stays unchanged
+
+#### Scenario: Handoff text cannot start a coding turn
+- **WHEN** a proposed transfer requests only a review, defers edits or needs interactive planning
+- **THEN** preview explains that a single code change is required, without issuing a confirmation ticket or dispatching a provider

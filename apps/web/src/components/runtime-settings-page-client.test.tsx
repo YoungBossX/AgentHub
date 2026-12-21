@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RuntimeSettingsPageClient } from "./runtime-settings-page-client"
+import RuntimePage from "@/app/settings/runtime/page"
 import type { AgentRuntimeConfig, ExternalProjectTarget, ProjectProvisioningPlan, Workspace } from "@/lib/api"
 
 const apiMocks = vi.hoisted(() => ({
@@ -262,6 +263,61 @@ const workspaceTargets = [
 ]
 
 describe("RuntimeSettingsPageClient", () => {
+  it("explains the non-default scripted frontend warning in Chinese", async () => {
+    apiMocks.getAgentRuntimeConfig.mockResolvedValueOnce({
+      ...runtimeConfig,
+      validation: { valid: true, errors: [], warnings: ["Provider `local-scripted-mock` is not a default provider for role `frontend`."] },
+    })
+    render(<RuntimeSettingsPageClient backendUrl="http://api" />)
+    expect(await screen.findByText(/非默认提供方 Scripted Mock/)).toBeTruthy()
+    expect(screen.queryByText(/not a default provider/)).toBeNull()
+  })
+
+  it("distinguishes same-named checkouts and selects the newly registered one for import", async () => {
+    const first = { ...workspaceTargets[0], root: "D:\\One\\widget", name: "前端外部项目 widget", targetId: "external-frontend-widget" }
+    const second = { ...first, name: "前端外部项目 widget (2)", root: "E:\\Two\\widget", targetId: "external-frontend-widget-2" }
+    apiMocks.listWorkspaceTargets.mockResolvedValueOnce([...workspaceTargets, first])
+      .mockResolvedValueOnce([...workspaceTargets, first, second])
+      .mockResolvedValueOnce([...workspaceTargets, first])
+    apiMocks.createExternalProjectTarget.mockResolvedValueOnce({
+      ...externalProjectTarget(second.targetId, "frontend"), rootPath: second.root, name: second.name,
+    })
+    render(<RuntimeSettingsPageClient backendUrl="http://api" />)
+    const projects = await screen.findByRole<HTMLSelectElement>("combobox", { name: "已登记的 Git 项目" })
+    fireEvent.change(screen.getByLabelText("项目路径"), { target: { value: second.root } })
+    fireEvent.click(screen.getByText("注册"))
+    await screen.findByText("外部项目已注册：" + second.name)
+    expect(apiMocks.createExternalProjectTarget).toHaveBeenCalledWith("http://api", "workspace-1",
+      expect.objectContaining({ targetId: second.targetId, name: second.name, rootPath: second.root }))
+    expect(projects.value).toBe(second.targetId)
+    expect(screen.queryByText("确认导入")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }))
+    await waitFor(() => expect(projects.value).toBe(""))
+    expect(screen.queryByRole("button", { name: "创建独立会话" })).toBeNull()
+  })
+
+  it("does not register a second copy of the same project from a separator variant", async () => {
+    const first = { ...workspaceTargets[0], root: "D:\\One\\widget", name: "前端外部项目 widget", targetId: "external-frontend-widget" }
+    apiMocks.listWorkspaceTargets.mockResolvedValueOnce([...workspaceTargets, first])
+    render(<RuntimeSettingsPageClient backendUrl="http://api" />)
+    await screen.findByRole("button", { name: "创建独立会话" })
+    fireEvent.change(screen.getByLabelText("项目路径"), { target: { value: "D:/One/widget/" } })
+    fireEvent.click(screen.getByText("注册"))
+    expect(apiMocks.createExternalProjectTarget).not.toHaveBeenCalled()
+    expect(screen.getByText(/该目录已登记/)).toBeTruthy()
+  })
+
+  it("blocks a pending project confirmation until the refreshed selection is known", async () => {
+    apiMocks.listWorkspaceTargets.mockResolvedValueOnce([...workspaceTargets, {
+      ...workspaceTargets[0], targetId: "external-sample", name: "测试项目",
+    }])
+    render(<RuntimeSettingsPageClient backendUrl="http://api" />)
+    fireEvent.click(await screen.findByRole("button", { name: "创建独立会话" }))
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }))
+    expect(screen.getByRole("button", { name: "确认导入" }).hasAttribute("disabled")).toBe(true)
+    await waitFor(() => expect(screen.queryByRole("button", { name: "确认导入" })).toBeNull())
+  })
+
   it("requires explicit confirmation to import committed project text", async () => {
     apiMocks.listWorkspaceTargets.mockResolvedValue([...workspaceTargets, {
       ...workspaceTargets[0], targetId: "external-sample", name: "测试项目",
@@ -276,6 +332,7 @@ describe("RuntimeSettingsPageClient", () => {
       expect(post).toHaveBeenCalledWith("http://api/workspaces/workspace-1/external-targets/external-sample/session",
         expect.objectContaining({ method: "POST", body: JSON.stringify({ confirm: true }) }))
       expect(await screen.findByText(/独立会话已创建/)).toBeTruthy()
+      expect(screen.getByRole("link", { name: "进入独立会话" }).getAttribute("href")).toBe("/?session=project")
     } finally {
       vi.unstubAllGlobals()
     }
@@ -429,6 +486,36 @@ describe("RuntimeSettingsPageClient", () => {
     expect((screen.getByLabelText("后端 Agent System Prompt") as HTMLTextAreaElement).disabled).toBe(true)
   })
 
+  it("keeps the originating chat selected even when a newer project is first", async () => {
+    apiMocks.listWorkspaceSessions.mockResolvedValue([
+      { ...workspaceSessions[0], id: "project", sessionType: "project", title: "独立项目" },
+      ...workspaceSessions,
+    ])
+    render(await RuntimePage({ searchParams: Promise.resolve({ session: "session-1" }) }))
+    await screen.findByText("Mini CRM")
+    expect(screen.getByLabelText<HTMLSelectElement>("会话").value).toBe("session-1")
+    fireEvent.click(screen.getByText("保存目标"))
+    await waitFor(() => expect(apiMocks.updateSessionTargetSelection).toHaveBeenCalledWith(
+      expect.any(String), "session-1", { backendTargetId: "demo-backend", frontendTargetId: "demo-frontend" },
+    ))
+  })
+
+  it("requires explicit selection if the requested session is missing, including after refresh", async () => {
+    render(await RuntimePage({ searchParams: Promise.resolve({ session: "unavailable" }) }))
+    await screen.findByText("Mini CRM")
+    const select = screen.getByLabelText<HTMLSelectElement>("会话")
+    expect(select.value).toBe("")
+    expect(screen.getByText<HTMLButtonElement>("保存目标").disabled).toBe(true)
+    fireEvent.change(select, { target: { value: "session-1" } })
+    expect(screen.getByText<HTMLButtonElement>("保存目标").disabled).toBe(false)
+    apiMocks.listWorkspaceSessions.mockResolvedValue([{ ...workspaceSessions[0], id: "other", title: "其他会话" }])
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }))
+    await screen.findByText("其他会话")
+    expect(select.value).toBe("")
+    expect(screen.getByText<HTMLButtonElement>("保存目标").disabled).toBe(true)
+    expect(apiMocks.updateSessionTargetSelection).not.toHaveBeenCalled()
+  })
+
   it("saves the selected session target mapping from workspace settings", async () => {
     render(
       <RuntimeSettingsPageClient
@@ -456,7 +543,12 @@ describe("RuntimeSettingsPageClient", () => {
     })
   })
 
-  it("registers an external project from workspace settings", async () => {
+  it.each([
+    "/Users/demo/Desktop/sample-app",
+    "D:\\Private\\work\\sample-app\\",
+    "\\\\server\\share\\sample-app",
+    "D:\\Private/work\\sample-app/",
+  ])("uses only the folder name for registration metadata at %s", async (rootPath) => {
     render(
       <RuntimeSettingsPageClient
         backendUrl="http://127.0.0.1:8000"
@@ -469,7 +561,7 @@ describe("RuntimeSettingsPageClient", () => {
     })
 
     fireEvent.change(screen.getByLabelText("项目路径"), {
-      target: { value: "/Users/demo/Desktop/sample-app" },
+      target: { value: rootPath },
     })
     fireEvent.click(screen.getByText("注册"))
 
@@ -481,7 +573,7 @@ describe("RuntimeSettingsPageClient", () => {
           name: "前端外部项目 sample-app",
           projectType: "external-frontend",
           allowedPaths: ["*"],
-          rootPath: "/Users/demo/Desktop/sample-app",
+          rootPath,
           targetId: "external-frontend-sample-app",
         }),
       )
@@ -489,7 +581,7 @@ describe("RuntimeSettingsPageClient", () => {
     })
   })
 
-  it("provisions a generic full-stack project from a selected empty folder", async () => {
+  it.each(["/Users/demo/Desktop/new-app", "D:\\Private\\new-app"])("derives the full-stack slug from the folder at %s", async (rootPath) => {
     apiMocks.applyProjectProvisioning.mockResolvedValueOnce({
       plan: projectProvisioningPlan("new-app"),
       registeredTargets: [
@@ -541,7 +633,7 @@ describe("RuntimeSettingsPageClient", () => {
     })
 
     fireEvent.change(screen.getByLabelText("项目路径"), {
-      target: { value: "/Users/demo/Desktop/new-app" },
+      target: { value: rootPath },
     })
     fireEvent.click(screen.getByRole("button", { name: "新建全栈项目" }))
 
@@ -551,7 +643,7 @@ describe("RuntimeSettingsPageClient", () => {
         "workspace-1",
         {
           preferredSlug: "new-app",
-          selectedRootPath: "/Users/demo/Desktop/new-app",
+          selectedRootPath: rootPath,
           sessionId: "session-1",
           userRequest: "新建全栈项目",
         },

@@ -568,6 +568,9 @@ function isPositiveAvailability(status: string) {
 }
 
 function formatValidationMessage(message: string) {
+  if (message === "Provider `local-scripted-mock` is not a default provider for role `frontend`.") {
+    return "前端已选择非默认提供方 Scripted Mock。它只支持内置 Demo 的预设修改，不会调用模型。"
+  }
   if (message.toLowerCase().includes("required")) {
     return `必填配置缺失：${message}`
   }

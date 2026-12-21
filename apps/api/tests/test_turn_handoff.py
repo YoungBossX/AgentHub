@@ -46,6 +46,22 @@ def prepared(db, monkeypatch, stopped=False, *, reverse=False):
     return client, url + "/handoff", dict(payload, confirm=True, ticket=preview.json()["ticket"]), calls, ids
 
 
+def test_handoff_rejects_non_coding_turns_before_offering_confirmation(runtime, monkeypatch):
+    db, _ = runtime
+    client, url, original, calls, _ = prepared(db, monkeypatch)
+    before = len(db.exec(select(Message)).all())
+    for text in ("请审查这次的修改", "请复核零值处理，并直接修复单位残留。", "请不要修改代码"):
+        response = client.post(url, json={
+            "runId": original["runId"], "recipientId": original["recipientId"], "text": text,
+        })
+        assert response.status_code == 400
+        assert "一项明确的代码修改" in response.json()["detail"]
+        assert "ticket" not in response.json() and "report" not in response.json()
+    assert len(db.exec(select(Message)).all()) == before
+    assert len(db.exec(select(TaskRun)).all()) == len(calls) == 1
+    assert client.post(url, json=original).is_success
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 def test_new_cli_gets_reviewed_diff_but_not_prior_identity_or_unrelated_history(
     runtime, monkeypatch, reverse

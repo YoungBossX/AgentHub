@@ -37,6 +37,51 @@ def test_evaluation_counts_every_case_and_retains_mismatches(tmp_path: Path):
     assert negative["corpusSha256"] != report["corpusSha256"]
 
 
+@pytest.mark.parametrize("content,label", [
+    ("把首页按钮文字改为立即体验", "立即体验"),
+    ("@frontend 请将首页的主按钮文字改成“现在开始”。", "现在开始"),
+    ("把首页按钮文字改为“保存并继续”", "保存并继续"),
+    ("把首页按钮文字改为再试一次", "再试一次"),
+    ("把首页按钮文字改为合并分支", "合并分支"),
+    ('把按钮文字改为"Try now"', "Try now"),
+])
+def test_quick_start_button_copy(content, label):
+    decision = recognize_intent(content)
+    assert (decision.request_type, decision.route, decision.action) == ("change", "continue", "copy_change")
+    assert decision.target == "primary_action_button_text"
+    assert decision.parameters == (("targetText", label),)
+    intent = parse_frontend_intent(content)
+    assert intent is not None and intent.target_text == label
+
+
+@pytest.mark.parametrize("content", [
+    "不要把首页按钮文字改为立即体验",
+    "把首页按钮文字改为立即体验合适吗？",
+    "把首页按钮文字改为立即体验吗",
+    "把首页按钮文字改为上次那个",
+    "把首页按钮文字改为",
+    "把首页按钮文字改为“未闭合",
+    "把首页按钮文字改为" + "字" * 61,
+    "把首页按钮文字改为立即体验，保留图标",
+    "把首页按钮文字改成立即体验，保留图标",
+    "把首页按钮文字改为立即体验并保留图标",
+    "把首页按钮文字改为立即体验并调整颜色",
+    "把首页按钮文字改为立即体验且保留图标",
+    "把首页按钮文字改为立即体验再把标题改为欢迎",
+    "把首页按钮文字改为立即体验时别动布局",
+    "把首页按钮文字改为立即体验以及隐藏图标",
+    "把首页按钮文字改为立即体验\n保留图标",
+    "把首页按钮文字改为“立即体验”。保留图标",
+    "把首页按钮文字改为立即体验，同时把标题改成欢迎",
+    "把标题改成欢迎，然后把首页按钮文字改为立即体验",
+    "把标题改成欢迎并把首页按钮文字改为立即体验",
+    "把首页按钮文字改为立即体验并把标题改为欢迎",
+])
+def test_quick_start_button_copy_requires_a_single_literal(content):
+    assert not recognize_intent(content).allows_rule_mutation
+    assert parse_frontend_intent(content) is None
+
+
 def test_long_slot_is_not_silently_truncated():
     decision = recognize_intent("把标题改成" + "字" * 61)
     assert decision.route == "clarify"

@@ -41,17 +41,30 @@ export function sessionGuidance(tasks: SessionTask[], artifacts: ArtifactPanelIt
   const waiting = text(scheduler.state) || state
   if (["waiting_dependency", "waiting_target_lock", "blocked", "waiting_lock"].includes(waiting) || state === "blocked")
     return process(waiting === "waiting_dependency" ? "等待前置任务" : waiting.includes("lock") ? "等待目标写锁" : "任务受阻", reason, "查看阻塞任务及依赖；修复前置失败或等待当前目标释放。", "查看阻塞原因")
-  if (["created", "queued", "pending", "ready"].includes(state))
-    return process(state === "queued" ? "排队中" : "准备执行", text(object(run?.sessionQueue).blockedReason) || focus.title, "查看队列与任务状态；尚未排队的任务可使用开始运行。")
+  const queue = object(run?.sessionQueue)
+  if (state === "queued") {
+    if (queue.state === "running")
+      return process("正在准备执行", focus.title, "任务已领取，启动前需要核对工作区。请等待任务输出，无需重复发送。")
+    const detail = text(queue.waitReason) || focus.title
+    if (queue.state === "waiting_lock")
+      return process("等待目标写锁", detail, "当前目标正在使用中，释放后可继续执行。")
+    return process("排队中", detail, "查看队列与任务状态，无需重复发送。")
+  }
+  if (["created", "pending", "ready"].includes(state))
+    return process("准备执行", text(queue.waitReason) || focus.title, "查看队列与任务状态，尚未排队的任务可使用开始运行。")
   const currentIds = new Set(group.flatMap(task => task.taskRuns.at(-1)?.id ?? []))
   const current = artifacts.filter(item => currentIds.has(item.taskRunId))
   const reviews = current.filter(item => item.kind === "review")
   const qa = reviews.map(item => item.kind === "review" ? item.artifact.qaAssessment : null)
   const failedChecks = qa.some(value => value?.status === "blocked")
   if (failedChecks) return { phase: "复验待处理", detail: "本次评审存在未通过检查。", next: "打开评审报告，核对失败项后准备修复草稿。", action: "查看评审与结果", view: "results" }
+  const canStartPreview = state === "completed" && queue.targetId === "demo-frontend"
+    && current.some(item => item.taskRunId === run?.id && item.kind === "diff" && item.artifact.status === "ready")
+    && !current.some(item => item.taskRunId === run?.id && item.kind === "preview")
   return { phase: "执行已结束，待核对结果", detail: qa.length && qa.every(value => value?.status === "passed" && value.currentness === "current")
       ? "已有当前版本的分项验收证据，请核对其实际覆盖范围。" : "执行完成不等于功能验收通过；缺少或过期的证据仍需核对。",
-    next: "查看 Diff、评审和预览；模拟部署记录不代表生产上线。", action: "查看结果与证据", view: "results" }
+    next: canStartPreview ? "核对 Diff 和评审后，打开「执行过程」，在任务卡片中点击「启动预览」。"
+      : "查看 Diff、评审和预览。模拟部署记录不代表生产上线。", action: "查看结果与证据", view: "results" }
 }
 
 export function SessionGuidance({ tasks, artifacts, messages, onNavigate }: { tasks: SessionTask[]; artifacts: ArtifactPanelItem[]; messages: ChatMessage[]; onNavigate: (view: WorkspaceView, taskId?: string) => void }) {

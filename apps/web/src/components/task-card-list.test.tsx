@@ -33,6 +33,45 @@ const baseTask: SessionTask = {
 }
 
 describe("TaskCardList", () => {
+  const attempt = (id: string, adapterType: string, state: string, metricsJson: Record<string, unknown> = {}) => ({
+    id, taskId: baseTask.id, sessionId: baseTask.sessionId, agentId: "frontend", adapterType, state, metricsJson,
+    adapterRunId: null, startedAt: null, endedAt: null, worktreePath: "/repo/worktree",
+    baseRef: null, headRef: null, errorCode: null, errorMessage: null,
+    createdAt: baseTask.createdAt, updatedAt: baseTask.updatedAt,
+  })
+  it.each([{}, { retryOfRunId: "first" }])("keeps scripted demos and ordinary retries distinct from fallback", metrics => {
+    const taskRuns = [attempt("first", "codex", "failed"), attempt("next", "scripted_mock", "completed", metrics)]
+    render(<TaskCardList tasks={[{ ...baseTask, status: "completed", taskRuns }]} />)
+    expect(screen.getByText(/脚本演示完成/)).toBeTruthy()
+    expect(screen.queryByText(/已恢复|Fallback/)).toBeNull()
+  })
+
+  it.each([
+    ["claude_code", "Claude Code 失败"],
+    ["scripted_mock", "脚本演示失败"],
+  ])("labels %s failure without attributing it to Codex", (adapter, label) => {
+    const taskRuns = [attempt("first", adapter, "failed")]
+    render(<TaskCardList tasks={[{ ...baseTask, status: "failed", taskRuns }]} />)
+    expect(screen.getByText(new RegExp(label))).toBeTruthy()
+    expect(screen.queryByText(/Codex 失败/)).toBeNull()
+  })
+
+  it("does not count an unsuccessful fallback as recovery", () => {
+    const taskRuns = [attempt("failed", "codex", "failed"),
+      attempt("next", "scripted_mock", "failed", { fallbackFromRunId: "failed" })]
+    render(<TaskCardList tasks={[{ ...baseTask, status: "failed", taskRuns }]} />)
+    expect(screen.getByText(/脚本兜底失败/)).toBeTruthy()
+    expect(screen.queryByText(/已恢复|Fallback recovered/)).toBeNull()
+  })
+
+  it("links recovery to the interrupted source run even if another attempt failed", () => {
+    const taskRuns = [attempt("failed", "codex", "failed"), attempt("stopped", "codex", "interrupted"),
+      attempt("next", "scripted_mock", "completed", { fallbackFromRunId: "stopped" })]
+    render(<TaskCardList tasks={[{ ...baseTask, status: "completed", taskRuns }]} />)
+    expect(screen.getByText("Codex 中断")).toBeTruthy()
+    expect(screen.getByText("已恢复")).toBeTruthy()
+  })
+
   it("keeps artifact requests stable across task snapshots and honors refreshes", async () => {
     const fetcher = vi.fn(async () => Response.json([]))
     const run = {

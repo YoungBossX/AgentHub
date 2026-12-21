@@ -1,6 +1,6 @@
 "use client"
 
-import { customAgentName } from "./task-card-data"
+import { customAgentName, scriptedFallbackSource } from "./task-card-data"
 import {
   Code2,
   FileDiff,
@@ -84,11 +84,7 @@ export function ExecutionTrace({
     task,
     taskArtifactItems,
   })
-  const fallbackNode = task.taskRuns.find(
-    (run) =>
-      run.adapterType === "scripted_mock" &&
-      (run.metricsJson.retryOfRunId || run.metricsJson.fallbackFromRunId),
-  )
+  const fallbackNode = scriptedFallbackSource(task.taskRuns.at(-1))
   const warningReview = reviews.find((review) => review.status === "warning")
   const scheduler = schedulerMeta(task)
 
@@ -196,11 +192,7 @@ function buildTraceNodes({
   const latestDeployment = deployments[deployments.length - 1] ?? null
   const syntheticJoin = !latestRun && ["review", "qa_review"].includes(task.intentType)
   const codingStatus = latestRun ? traceStatusForRun(latestRun.state) : "skipped"
-  const fallback = task.taskRuns.find(
-    (run) =>
-      run.adapterType === "scripted_mock" &&
-      (run.metricsJson.retryOfRunId || run.metricsJson.fallbackFromRunId),
-  )
+  const fallback = latestRun?.state === "completed" && scriptedFallbackSource(latestRun)
 
   return [
     {
@@ -217,9 +209,7 @@ function buildTraceNodes({
       adapterType: syntheticJoin ? "server review gate" : latestRun?.adapterType ?? "not started",
       detail: latestRun
         ? fallback
-          ? `Fallback recovered from ${String(
-              fallback.metricsJson.retryOfRunId ?? fallback.metricsJson.fallbackFromRunId,
-            ).slice(0, 8)}.`
+          ? `运行 ${fallback.slice(0, 8)} 已通过脚本兜底恢复。`
           : `Latest run ${latestRun.id.slice(0, 8)} is ${statusLabel(latestRun.state)}.`
         : syntheticJoin
           ? task.status === "completed"

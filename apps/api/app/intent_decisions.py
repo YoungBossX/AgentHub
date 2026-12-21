@@ -85,7 +85,11 @@ REVIEW = re.compile(r"^(?:please\s+|请\s*|帮我\s*)?(?:review\b|audit\b|审查
 REFERENCE = re.compile(r"^(?:example\b|quoted?\b|documentation\b|write documentation\b|示例|例子|引用|这句话|下面(?:这段|的)?(?:代码|文本)|文档(?:中|里|写))", re.I)
 ACTION = r"(?:change\b|add\b|build\b|create\b|implement\b|fix\b|update\b|改成|修改|添加|新增|创建|实现|修复|构建|接入|对接)"
 SECOND_ACTION = re.compile(r"(?:\b(?:and|then|also)\s+|同时|然后|并且|并|再|[;；，,\n]\s*)(?:只|现在|直接|仅|改为|而是)?(?:please\s+|请\s*|把[^，,;；]{0,20}?)?" + ACTION, re.I)
-SECOND_COPY = re.compile(r"(?:\band\s+|[;；，,\n]\s*|同时|然后)(?:the\s+|把|将)?(?:button(?:\s+text)?|title|heading|按钮(?:文案)?|标题(?:文案)?)(?:也|再)?(?:\s+to\b|改成|改为|换成|换为|设为)", re.I)
+SECOND_COPY = re.compile(
+    r"(?:\band\s+|[;；，,\n]\s*|同时|然后|并且|并)(?:the\s+|把|将)?"
+    r"(?:button(?:\s+text)?|title|heading|(?:首页的?)?主?按钮(?:文案|文字)?|标题(?:文案)?)"
+    r"(?:也|再)?(?:\s+to\b|改成|改为|换成|换为|设为)", re.I,
+)
 
 
 # These patterns see unquoted prose only. A request to defer action is not a

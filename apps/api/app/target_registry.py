@@ -243,9 +243,14 @@ def external_target_to_project(target: ExternalProjectTarget) -> TargetProject:
     target_type = _target_type_for_external_project(target.project_type)
     allowed_paths = tuple(allowed_paths_for(target))
     denied_paths = tuple(denied_paths_for(target))
+    # Older Windows clients copied the absolute source path into the name.
+    # A managed session's own root is distinct, so masking that root misses it.
+    name = target.name
+    if target.target_id.startswith("external-session-") and re.search(r"[A-Za-z]:[\\/]|\\\\|(?:^|\s)/\S", name):
+        name = "前端外部项目" if target_type == "frontend" else "后端外部项目"
     return TargetProject(
         target_id=target.target_id,
-        name=target.name,
+        name=name,
         type=target_type,
         root=target.root_path,
         allowed_paths=allowed_paths,

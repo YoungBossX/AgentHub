@@ -58,7 +58,7 @@ def build_role_instruction(
             core_instruction=core_instruction,
         )
     )
-    if target.target_id.startswith("external-session-") and plan.get("botMode") == "direct":
+    if target.target_id.startswith("external-session-"):
         # The managed CLI already starts at its assigned project root. Present
         # the same relative root in both the role text and serialized context.
         for path in (json.dumps(target.root, ensure_ascii=False)[1:-1], target.root, Path(target.root).as_posix()):
@@ -456,7 +456,7 @@ def _target_section(
     if target.requires_approval:
         lines.append("- requiresApproval: true")
 
-    if role == "frontend":
+    if role == "frontend" and not target.target_id.startswith("external-session-"):
         backend_target = _backend_target_for_frontend(plan, target)
         if backend_target.base_url:
             lines.append(f"- relatedBackendTargetId: {backend_target.target_id}")

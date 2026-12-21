@@ -9,23 +9,24 @@ from test_sessions import client, temp_repo, run_git
 from test_session_git import act, state
 
 
-def register(client, tmp_path):
+def register(client, tmp_path, *, name="Page"):
     source = tmp_path / "outside"
     source.mkdir()
     run_git(source, "init")
     run_git(source, "config", "user.email", "demo@agenthub.local")
     run_git(source, "config", "user.name", "AgentHub Test")
     (source / "src").mkdir()
-    for name in ["src/page.tsx", "src/password.txt", "src/hidden.ts", ".env", "README.md"]:
-        (source / name).write_bytes(b"initial\n")
+    for filename in ["src/page.tsx", "src/password.txt", "src/hidden.ts", ".env", "README.md"]:
+        (source / filename).write_bytes(b"initial\n")
     run_git(source, "add", ".")
     run_git(source, "commit", "-m", "fixture")
     (source / "src/page.tsx").write_bytes(b"uncommitted\n")
     workspace = client.get("/workspaces/demo").json()["id"]
     url = f"/workspaces/{workspace}/external-targets"
-    response = client.post(url, json={"targetId": "external-page", "name": "Page", "rootPath": str(source),
+    response = client.post(url, json={"targetId": "external-page", "name": name, "rootPath": str(source),
         "projectType": "external-frontend", "allowedPaths": ["src"], "deniedPaths": ["src/hidden.ts"]})
     assert response.status_code == 201, response.text
+    assert response.json()["name"] == name
     return source, url + "/external-page/session"
 
 
@@ -147,7 +148,8 @@ def test_project_scoped_bot_and_mobile(client, tmp_path, monkeypatch):
     import json
     from uuid import uuid4
 
-    source, url = register(client, tmp_path)
+    # Older Windows clients used the entire source path as the display name.
+    source, url = register(client, tmp_path, name=r"前端外部项目 D:\PrivateParent\source\widget")
     session = client.post(url, json={"confirm": True}).json()
     sid, target = session["id"], session["activeFrontendTargetId"]
     assert not client.get("/mobile").json()
@@ -158,10 +160,12 @@ def test_project_scoped_bot_and_mobile(client, tmp_path, monkeypatch):
     assert target in client.get(targets + "?includeProjects=true").text
     identity = str(uuid4())
     calls = []
+    prompts = []
 
     def start(self, command, cwd, **kwargs):
         assert cwd == Path(session["worktreePath"])
         calls.append(command)
+        prompts.append(kwargs["input_text"])
         with (cwd / "src/page.tsx").open("a") as stream:
             stream.write("update\n")
         events = [{"type": "thread.started", "thread_id": identity}, {"type": "turn.completed"}]
@@ -185,6 +189,11 @@ def test_project_scoped_bot_and_mobile(client, tmp_path, monkeypatch):
             assert run.state == "completed", (run.error_code, run.error_message)
             assert metrics_for_run(run)["nativeSession"]["confirmed"]
         assert len(calls) == 2 and identity in calls[1]
+        for prompt in prompts:
+            assert "PrivateParent" not in prompt
+            assert "relatedBackendBaseUrl" not in prompt and "relatedBackendTargetId" not in prompt
+            assert "Target root: ." in prompt and "Allowed paths: src" in prompt
+            assert str(source) not in prompt and session["worktreePath"] not in prompt
     from app.dependencies import get_worktree_service
     monkeypatch.setattr("app.user_code_edits.WorktreeService", app.dependency_overrides[get_worktree_service])
     url = f"/sessions/{sid}/files"

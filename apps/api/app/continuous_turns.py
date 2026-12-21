@@ -253,10 +253,18 @@ def verify_source(db, session, plan):
         raise ValueError("Project changed after admission")
 
 
+def direct_request(plan, text):
+    """Use the same recipient and intent rules for handoff preview and dispatch."""
+    from app.planning_intents import recognize_intent
+
+    content = text if plan.get("codingAssistant") else "@" + label(plan) + " " + text
+    return content, recognize_intent(content, roles=(plan["assignedRole"],))
+
+
 def stage_direct(db, session, plan, text, *, native=None, evidence=None):
     """An explicit new turn, never invoke a planner or bypass direct execution checks."""
     from app.mobile_dispatch import request_start
-    from app.planning import preflight_bot_message, recognize_intent
+    from app.planning import preflight_bot_message
     from app.planning_tasks import _create_direct_assignment_tasks
     from app.repositories import create_session_message, list_session_tasks
     from app.skills import message_selection
@@ -265,7 +273,7 @@ def stage_direct(db, session, plan, text, *, native=None, evidence=None):
     if pending_user_edit(db, session.id):
         raise ValueError("Edit pending")
     role = plan["assignedRole"]
-    content = text if plan.get("codingAssistant") else "@" + label(plan) + " " + text
+    content, decision = direct_request(plan, text)
     setup = {"nativeSession": native} if native else {}
     if plan.get("codingAssistant"):
         setup["codingAssistant"] = role
@@ -273,13 +281,7 @@ def stage_direct(db, session, plan, text, *, native=None, evidence=None):
         session_id=session.id, sender_type="user", content_md=content, context_json=json.dumps(setup)
     )
     bindings, assistant = preflight_bot_message(db, msg, session.workspace_id, "direct")
-    decision = recognize_intent(content, roles=(role,))
-    if (
-        not decision.allows_rule_fallback
-        or decision.request_type in ("review", "no_action")
-        or decision.route in ("clarify", "reply")
-        or (assistant and assistant["targetId"] != plan["targetId"])
-    ):
+    if not decision.allows_rule_mutation or (assistant and assistant["targetId"] != plan["targetId"]):
         raise ValueError("This request needs interactive planning")
     context = dict(
         _botMode="direct",

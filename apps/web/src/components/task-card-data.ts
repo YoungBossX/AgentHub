@@ -1,4 +1,11 @@
-import type { PlanReviewMetadata, SessionTask } from "../lib/api"
+import type { PlanReviewMetadata, SessionTask, TaskRun } from "../lib/api"
+
+export function scriptedFallbackSource(run?: TaskRun | null) {
+  const source = run?.metricsJson.fallbackFromRunId
+  return run?.adapterType === "scripted_mock" && typeof source === "string" && source.trim()
+    ? source
+    : null
+}
 
 export type PlannerEvidenceSummary = {
   contextBudget?: unknown

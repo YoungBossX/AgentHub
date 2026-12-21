@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowUp, Folder, FolderGit2, FolderOpen, FolderPlus, RefreshCw, Save, Terminal, X } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -11,9 +12,12 @@ import type {
   Workspace,
   WorkspaceSession,
 } from "@/lib/api"
+import { settingsChatHref } from "@/lib/settings-navigation"
 import { cn } from "@/lib/utils"
 
 type WorkspaceTargetSettingsProps = {
+  importTargetId: string
+  onImportTargetChange: (targetId: string) => void
   onImport: (target: TargetProject) => void
   importing: boolean
   scope: string
@@ -51,6 +55,7 @@ type WorkspaceTargetSettingsProps = {
 }
 
 export function WorkspaceTargetSettings({
+  importTargetId, onImportTargetChange,
   onImport, importing, scope, onScopeChange,
   backendTargetId,
   busy,
@@ -86,9 +91,8 @@ export function WorkspaceTargetSettings({
   const backendTargets = targets.filter((target) => target.type === "backend")
   const project = sessions.find(session => session.id === selectedSessionId)?.sessionType === "project"
   const external = targets.filter(target => target.targetId.startsWith("external-"))
-  const [chosen, setChosen] = useState("")
   const [confirmation, setConfirmation] = useState<TargetProject>()
-  const target = external.find(item => item.targetId === chosen) ?? external[0]
+  const target = external.find(item => item.targetId === importTargetId)
 
   return (
     <section className="rounded-lg border border-[var(--border)] bg-white p-5">
@@ -118,12 +122,14 @@ export function WorkspaceTargetSettings({
             会话
             <select
               className="mt-1 w-full rounded border border-[var(--border)] bg-white px-2 py-1.5 text-xs font-medium text-slate-900"
-              disabled={sessions.length === 0}
+              disabled={busy || sessions.length === 0}
               onChange={(event) => onSessionChange(event.target.value)}
               value={selectedSessionId}
             >
               {sessions.length === 0 ? (
                 <option value="">暂无会话</option>
+              ) : !selectedSessionId ? (
+                <option value="" disabled>原会话不可用，请重新选择</option>
               ) : null}
               {sessions.map((session) => (
                 <option key={session.id} value={session.id}>
@@ -135,6 +141,9 @@ export function WorkspaceTargetSettings({
 
           {project ? <p className="mt-3 text-xs leading-5">
             独立会话 · {selectedSessionId.slice(0, 8)} 的项目范围已固定。在助手设置中勾选此独立会话即可授权自定义 Bot。
+            <Link className="ml-1 font-semibold text-[var(--primary)] underline" href={settingsChatHref(selectedSessionId)}>
+              进入独立会话
+            </Link>
           </p> : <><div className="mt-3 grid gap-2 sm:grid-cols-2">
             <TargetSelect
               label="前端目标"
@@ -160,23 +169,24 @@ export function WorkspaceTargetSettings({
               保存目标
             </Button>
           </div></>}
-          {target && <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3 text-xs">
+          {external.length > 0 && <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3 text-xs">
             <label className="block font-semibold">已登记的 Git 项目
-              <select value={target.targetId} disabled={importing} className="mt-1 w-full rounded border bg-white p-2"
-                onChange={event => { setChosen(event.target.value); setConfirmation(undefined) }}>
+              <select value={target?.targetId ?? ""} disabled={busy || importing} className="mt-1 w-full rounded border bg-white p-2"
+                onChange={event => { onImportTargetChange(event.target.value); setConfirmation(undefined) }}>
+                {!target && <option value="" disabled>请选择要导入的项目</option>}
                 {external.map(item => <option value={item.targetId} key={item.targetId}>{item.name}</option>)}
               </select>
             </label>
-            <p className="break-all">{target.root} · {target.allowedPaths.join("、")}</p>
-            {confirmation === target ? <>
+            {target && <p className="break-all">{target.root} · {target.allowedPaths.join("、")}</p>}
+            {target && (confirmation === target ? <>
               <p className="leading-5">仅复制当前提交中授权的普通文本，跳过受保护、敏感和超大文件。最多 256 个文件，共 8 MiB。未提交内容、历史和依赖不会复制。可从会话 Git 导出补丁，原目录保持不变。</p>
               <div className="flex gap-2">
-                <Button type="button" disabled={importing} onClick={() => { setConfirmation(undefined); onImport(target) }}>确认导入</Button>
+                <Button type="button" disabled={busy || importing} onClick={() => { setConfirmation(undefined); onImport(target) }}>确认导入</Button>
                 <Button type="button" variant="secondary" onClick={() => setConfirmation(undefined)}>取消</Button>
               </div>
             </> : <Button type="button" disabled={busy || importing} onClick={() => setConfirmation(target)}>
               {importing ? "导入中…" : "创建独立会话"}
-            </Button>}
+            </Button>)}
           </div>}
         </div>
 

@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react"
 import { RuntimeSettingsPageClient } from "@/components/runtime-settings-page-client"
 
 export default async function RuntimeSettingsPage({ searchParams }: SettingsPageProps) {
-  const returnHref = settingsChatHref((await searchParams).session)
+  const { session } = await searchParams
+  const returnHref = settingsChatHref(session)
   const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000"
 
   return (
@@ -29,7 +30,11 @@ export default async function RuntimeSettingsPage({ searchParams }: SettingsPage
           </Link>
         </header>
 
-        <RuntimeSettingsPageClient backendUrl={backendUrl} />
+        <RuntimeSettingsPageClient
+          key={returnHref}
+          backendUrl={backendUrl}
+          initialSessionId={typeof session === "string" ? session : undefined}
+        />
       </div>
     </main>
   )
