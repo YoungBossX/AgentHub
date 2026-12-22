@@ -65,3 +65,16 @@ The documented local setup SHALL support a new checkout and a managed session im
 #### Scenario: Handoff text cannot start a coding turn
 - **WHEN** a proposed transfer requests only a review, defers edits or needs interactive planning
 - **THEN** preview explains that a single code change is required, without issuing a confirmation ticket or dispatching a provider
+
+### Requirement: Automated Windows and collaboration checks
+Push and pull request CI SHALL retain the Ubuntu suite and run a parallel Windows job with the locked dependencies, installed sandboxed browsers and isolated test data.
+
+#### Scenario: Windows platform coverage
+- **WHEN** the Windows job runs
+- **THEN** it exercises desktop tooling, browser profile isolation, Git worktrees, external project paths, target paths, file snapshots, manual edits and connection cleanup
+- **AND** the only permitted skips in the focused suite are the POSIX-only case and the observation of a transient directory flag when the host does not expose it
+
+#### Scenario: Interactive collaboration
+- **WHEN** Chrome on Ubuntu or Edge on Windows exercises collaboration with local protocol fixtures
+- **THEN** all nine scenarios must pass in that job's own report, including desktop and narrow layouts
+- **AND** missing, duplicate, skipped or unsuccessful browser scenarios fail the job without starting real model or Docker trials

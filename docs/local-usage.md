@@ -628,12 +628,28 @@ QA 面板新增“需求交互验收”，可展开查看桌面/窄屏分项、�
 浏览器准备只在开发环境安装阶段进行：根目录 `pnpm install --frozen-lockfile` 会安装固定的
 Playwright 开发依赖。Windows 默认使用已安装的 Edge；Linux 默认使用 Playwright Chromium，
 需事先执行 `pnpm exec playwright install chromium` 并准备系统依赖及沙箱支持。
-CI 固定使用 Ubuntu 24.04 镜像预装的 Chrome（显式 `chrome` channel），测试前先检查沙箱启动与页面渲染。
-这避免下载版 Chromium 与主机 AppArmor 策略不兼容；不关闭浏览器沙箱或修改主机的全局安全策略。
+GitHub CI 在 Ubuntu 24.04 上用预装的 Chrome 做全量回归，在 Windows Server 2025 上用预装的 Edge 做专项检查。
+两边都先验证沙箱启动与页面渲染。Ubuntu 使用系统 Chrome 的 AppArmor 配置，不修改主机安全策略。
 可用 `AGENTHUB_VALIDATION_BROWSER_CHANNEL=chromium`、`msedge` 或 `chrome` 选择已有浏览器；
 任务执行不会安装或下载。浏览器无法启动时显示环境不可用，并区分已识别的浏览器缺失、沙箱不可用、
 配置错误或执行中断；诊断只返回固定分类，隐藏原始启动参数和主机路径。修复环境后发起新运行。
 未知或没有明确 `target` 的任务不会根据网页内容猜测验收目标，显示“未覆盖此需求”。
+
+### 协作界面自动验收
+
+每次推送和拉取请求都会在两个系统上运行[九条协作流程](../apps/api/tests/test_room_browser.py)，包括讨论分工、同题择优、冲突返工、分工求助、连续追问、运行中补充、历史分叉、带入未提交改动和群内接力。
+浏览器使用实际组件和 FastAPI 路由，分别检查 1280 和 375 像素宽度。测试通过本地进程模拟助手，不启动真实模型或连接手机。
+
+在已准备好依赖的仓库根目录，使用 Bash 单独复验。Windows 使用 Git Bash，已安装 Chrome 的 Linux 环境将 `msedge` 改为 `chrome`。
+
+```bash
+AGENTHUB_TEST_ROOM_BROWSER=1 AGENTHUB_VALIDATION_BROWSER_CHANNEL=msedge \
+  bash scripts/test-api.sh -v -rs tests/test_room_browser.py
+```
+
+[工作流](../.github/workflows/ci.yml)还会核对本次运行生成的 JUnit 报告。每条浏览器流程必须恰好通过一次。
+Windows 另跑桌面工具和七个后端测试文件，覆盖工作树、文件保护、系统路径、浏览器配置和连接清理。
+Windows 专项只允许跳过 POSIX 大小写用例，以及系统未暴露瞬时目录标志时的观测用例。具体原因见任务日志，汇总见 Actions 运行摘要。
 
 ## 故障恢复与备份
 

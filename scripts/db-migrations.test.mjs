@@ -19,7 +19,7 @@ async function spy(t, script, args = [], extra = {}) {
   await writeFile(executable, '#!/usr/bin/env bash\nexec node "' + nodeScript.replaceAll('\\', '/') + '" "$@"\n', { mode: 0o700 });
   const result = spawnSync(bash, [path.join(root, 'scripts', script), ...args], { cwd: root,
     // The fake interpreter records arguments only. It cannot produce a pytest evaluation report.
-    env: { ...process.env, AGENTHUB_EVAL_CI: '', GITHUB_STEP_SUMMARY: '',
+    env: { ...process.env, AGENTHUB_EVAL_CI: '', AGENTHUB_CI_ACCEPTANCE: '', GITHUB_STEP_SUMMARY: '',
       AGENTHUB_PYTHON_BIN: executable, SPY_OUTPUT: output, ...extra }, encoding: 'utf8', timeout: 30000 });
   let calls = [];
   try { calls = (await readFile(output, 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse); } catch { /* Assertions report missing invocation. */ }
@@ -43,6 +43,13 @@ test('API wrapper overrides inherited product database before every import', asy
   assert.ok(result.calls.every(call => call.url.startsWith('sqlite:///') && !call.url.includes('DO-NOT-TOUCH')));
   assert.equal(result.calls[0].url, result.calls[1].url);
   assert.ok(result.calls[1].args.some(arg => arg.startsWith('--junitxml=')));
+});
+
+test('CI checks the JUnit file produced by the same isolated invocation', async t => {
+  const result = await spy(t, 'test-api.sh', [], { AGENTHUB_CI_ACCEPTANCE: 'windows' });
+  assert.equal(result.status, 0, result.stderr);
+  const report = result.calls[1].args.find(arg => arg.startsWith('--junitxml=')).slice('--junitxml='.length);
+  assert.deepEqual(result.calls[2].args, ['-m', 'benchmarks.ci_acceptance', 'windows', report]);
 });
 
 test('failed API setup retains bounded evidence and stops before pytest', async t => {

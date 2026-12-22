@@ -18,6 +18,9 @@ if [[ "${AGENTHUB_EVAL_CI:-}" == "1" ]]; then
   set -- -p benchmarks.agent_eval --eval-observe "$@"
 fi
 "$AGENTHUB_PYTHON_BIN" -m pytest --basetemp="$AGENTHUB_PYTEST_BASETEMP" --junitxml="$AGENTHUB_API_TEST_RUN_ROOT/results.xml" "$@"
+if [[ -n "${AGENTHUB_CI_ACCEPTANCE:-}" ]]; then
+  "$AGENTHUB_PYTHON_BIN" -m benchmarks.ci_acceptance "$AGENTHUB_CI_ACCEPTANCE" "$AGENTHUB_API_TEST_RUN_ROOT/results.xml"
+fi
 if [[ "${AGENTHUB_EVAL_CI:-}" == "1" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   cat "$AGENTHUB_API_TEST_RUN_ROOT/agent-eval.md" >> "$GITHUB_STEP_SUMMARY"
 fi

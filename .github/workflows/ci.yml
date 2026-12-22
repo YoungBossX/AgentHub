@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     name: AgentHub checks
@@ -16,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -68,6 +73,9 @@ jobs:
       - name: Run tests
         env:
           AGENTHUB_EVAL_CI: "1"
+          AGENTHUB_CI_ACCEPTANCE: ubuntu
+          AGENTHUB_TEST_ROOM_BROWSER: "1"
+          PYTEST_ADDOPTS: -rs
         run: pnpm test
 
       - name: Verify archived Agent Eval receipts offline
@@ -86,3 +94,61 @@ jobs:
 
       - name: Check diff whitespace
         run: git diff --check
+
+  windows:
+    name: Windows checks and Edge collaboration
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      AGENTHUB_VALIDATION_BROWSER_CHANNEL: msedge
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify sandboxed Edge
+        timeout-minutes: 3
+        run: node scripts/ci-browser-probe.mjs
+
+      - name: Install API dependencies
+        shell: bash
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install -r apps/api/requirements.txt
+
+      - name: Test desktop and local tooling
+        run: pnpm test:local
+
+      - name: Test Windows platform and collaboration flows
+        shell: bash
+        timeout-minutes: 25
+        env:
+          AGENTHUB_CI_ACCEPTANCE: windows
+          AGENTHUB_TEST_ROOM_BROWSER: "1"
+          AGENTHUB_PYTEST_TEMP_ROOT: ${{ runner.temp }}
+        run: |
+          bash scripts/test-api.sh -v -rs --tb=short \
+            tests/test_business_contracts.py tests/test_execution_worktrees.py \
+            tests/test_external_workspaces.py tests/test_target_registry.py \
+            tests/test_task_run_scope.py tests/test_user_code_edits.py \
+            tests/test_windows_connection_cleanup.py tests/test_room_browser.py
