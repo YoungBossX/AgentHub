@@ -11419,7 +11419,9 @@ async def test_execute_task_run_fences_supervisor_replacement_after_adapter_bind
     )
     replacement = None
     try:
-        await asyncio.wait_for(stream_started.wait(), timeout=1)
+        # Allow the same Git/SQLite preflight as the pre-bind race above.
+        # The stream events still fix the exact point of replacement.
+        await asyncio.wait_for(stream_started.wait(), timeout=10)
         generation_a = supervisor.active(task_run_id)
         assert generation_a is not None
         assert generation_a.adapter_run_id == adapter_run_id
