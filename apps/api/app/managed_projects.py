@@ -1,5 +1,6 @@
 """Isolated project sessions. Import committed, approved text only, never source Git control data."""
 
+from itertools import islice
 import json
 from pathlib import Path
 import stat
@@ -16,6 +17,9 @@ from app.user_patch import MAX_FILE_BYTES, MAX_PATCH_BYTES, MAX_TOTAL_BYTES
 
 PREFIX = "external-session-"
 MARKER = "agenthub-project.json"
+PROJECT_MAX_FILES = 2048
+PROJECT_MAX_BYTES = 16 * 1024 * 1024
+INDEX_BATCH = 64
 
 
 def _binding(session, target):
@@ -68,49 +72,98 @@ def project_target(db, session):
         raise ValueError("Project unavailable") from exc
 
 
-def _snapshot(source, target, head):
-    from app.session_files import MAX_BYTES, MAX_FILES, _check_text, _target
+def _chunks(items):
+    iterator = iter(items)
+    while chunk := list(islice(iterator, 128)):
+        yield chunk
 
-    entries = {}
-    size = 0
-    names = set()
-    raw = run_git(source, "ls-tree", "-rlz", "--full-tree", head)
+
+def _candidates(source, target, head):
+    from app.session_files import _target
+
+    # With -l Git opens every object, including denied paths, just to list
+    # lengths. Filter the tree first and budget only the authorized blobs.
+    raw = run_git(source, "ls-tree", "-rz", "--full-tree", head)
+    if not raw.endswith(b"\0"):
+        raise ValueError("Missing or incomplete tree")
     for entry in raw.split(b"\0")[:-1]:
         meta, name = entry.split(b"\t", 1)
-        mode, kind, oid, length = meta.decode().split()
-        if kind != "blob" or mode not in ("100644", "100755") or int(length) > MAX_FILE_BYTES:
+        mode, kind, oid = meta.decode().split()
+        if kind != "blob" or mode not in ("100644", "100755"):
             continue
+        if not OBJECT_ID.fullmatch(oid):
+            raise ValueError("Invalid object name")
         try:
             path = name.decode()
             _target(path, target)
         except ValueError:
             continue
-        size += int(length)
-        if len(entries) >= MAX_FILES or size > MAX_BYTES or path.casefold() in names:
-            raise ValueError("Project scope too large or ambiguous")
-        names.add(path.casefold())
-        entries[path] = (mode, oid, int(length))
-    if not entries:
-        raise ValueError("No approved files")
-    data = run_git(source, "cat-file", "--batch", data=b"".join(
-        oid.encode() + b"\n" for _, oid, _ in entries.values()))
-    offset = 0
-    files = {}
-    for path, (mode, oid, length) in entries.items():
-        header = f"{oid} blob {length}\n".encode()
-        if not data.startswith(header, offset):
-            raise ValueError("Invalid Git object")
-        offset += len(header)
-        content = data[offset:offset + length]
-        offset += length + 1
-        try:
-            _check_text(content)
-        except ValueError:
-            continue
-        files[path] = (mode, content)
+        yield path, mode, oid
+
+
+def _blobs(source, sizes):
+    from app.session_files import _check_text
+
+    for ids in _chunks(sizes):
+        data = run_git(source, "cat-file", "--batch", data=("\n".join(ids) + "\n").encode())
+        offset = 0
+        for oid in ids:
+            header = f"{oid} blob {sizes[oid]}\n".encode()
+            if not data.startswith(header, offset):
+                raise ValueError("Invalid Git object")
+            offset += len(header)
+            content = data[offset:offset + sizes[oid]]
+            offset += sizes[oid] + 1
+            if len(content) != sizes[oid] or data[offset - 1:offset] != b"\n":
+                raise ValueError("Incomplete Git object")
+            try:
+                _check_text(content)
+            except ValueError:
+                continue
+            yield oid, content
+        if offset != len(data):
+            raise ValueError("Unexpected Git output")
+
+
+def _snapshot(source, target, head):
+    entries, sizes, names = {}, {}, set()
+    size = 0
+    for chunk in _chunks(_candidates(source, target, head)):
+        ids = list(dict.fromkeys(oid for _, _, oid in chunk if oid not in sizes))
+        if ids:
+            lines = run_git(source, "cat-file", "--batch-check", data=("\n".join(ids) + "\n").encode())
+            for oid, line in zip(ids, lines.decode().splitlines(), strict=True):
+                actual, kind, length = line.split()
+                if actual != oid or kind != "blob" or not length.isdecimal():
+                    raise ValueError("Unexpected Git object")
+                sizes[oid] = int(length)
+        for path, mode, oid in chunk:
+            if sizes[oid] > MAX_FILE_BYTES:
+                continue
+            # Count every path even if multiple files have identical bytes.
+            size += sizes[oid]
+            if len(entries) >= PROJECT_MAX_FILES or size > PROJECT_MAX_BYTES or path.casefold() in names:
+                raise ValueError("Project scope too large or ambiguous")
+            names.add(path.casefold())
+            entries[path] = (mode, oid)
+    blobs = dict(_blobs(source, {oid: sizes[oid] for _, oid in entries.values()}))
+    files = {p: (mode, blobs[oid]) for p, (mode, oid) in entries.items() if oid in blobs}
     if not files:
         raise ValueError("No approved text files")
     return files
+
+
+def _index_files(git, files):
+    # Creating 1,000+ new loose objects can exceed the per-command wall clock
+    # on Windows. Keep each command bounded without relaxing the Git timeout.
+    names = list(files)
+    for start in range(0, len(names), INDEX_BATCH):
+        chunk = names[start:start + INDEX_BATCH]
+        git("update-index", "--add", "-z", "--stdin", data=b"".join(p.encode() + b"\0" for p in chunk))
+        executable = [p for p in chunk if files[p][0] == "100755"]
+        if executable:
+            git("update-index", "--chmod=+x", "-z", "--stdin",
+                data=b"".join(p.encode() + b"\0" for p in executable))
 
 
 def create_project(db, service, workspace, target_id):
@@ -155,10 +208,7 @@ def create_project(db, service, workspace, target_id):
         assert_canonical_directory(destination.parent)
         with destination.open("xb") as stream:
             stream.write(content)
-    git("update-index", "--add", "-z", "--stdin", data=b"".join(path.encode() + b"\0" for path in files))
-    executable = [name for name, (mode, _) in files.items() if mode == "100755"]
-    if executable:
-        git("update-index", "--chmod=+x", "-z", "--stdin", data=b"".join(p.encode() + b"\0" for p in executable))
+    _index_files(git, files)
     tree = git("write-tree").decode().strip()
     base = git("-c", "user.name=AgentHub", "-c", "user.email=project@agenthub.local",
                "commit-tree", tree, "-m", "项目初始快照").decode().strip()

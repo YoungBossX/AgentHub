@@ -106,6 +106,7 @@ _CASE_SEMANTICS_ALIASES = {
 }
 _WINDOWS_STREAM_API_LOCK = RLock()
 _SCOPE_POOL_SLOT = BoundedSemaphore(1)
+_WIDE_DIRECTORY_MIN = 512
 
 
 def _scope_worker_count(entries: int) -> int:
@@ -133,9 +134,11 @@ class _SnapshotWorkers(ExitStack):
         count = _scope_worker_count(entries)
         if not count:
             return
-        self._pending = False
         if not _SCOPE_POOL_SLOT.acquire(blocking=False):
+            # Continue serially for now. A later level or fresh pass may run
+            # after a competing capture has released its own pool.
             return
+        self._pending = False
         # Drain workers before releasing the slot, including on capture failure.
         self.callback(_SCOPE_POOL_SLOT.release)
         self.pool = self.enter_context(
@@ -1586,17 +1589,51 @@ class _DirectoryScan:
 
 def _scan_directory(
     item: tuple[str, _PathObservations],
+    portion: tuple[int, int, tuple[tuple[str, str], ...]] | None = None,
     *,
     root: Path,
     root_observations: _PathObservations,
     excluded: tuple[str, ...],
     case_context: _CaseSemanticsContext,
     protected: bool,
+    workers: _SnapshotWorkers | None = None,
 ) -> _DirectoryScan:
     """Check a single directory against its parent's observed identity chain."""
     prefix, observations = item
     directory = observations[-1][0]
     children = _stable_scandir(directory, observations)
+    if portion is not None:
+        offset, total, expected = portion
+        if len(children) != total:
+            raise _SnapshotCaptureError
+        children = children[offset:offset + len(expected)]
+        if tuple((child.name, _dir_entry_kind(child)) for child in children) != expected:
+            raise _SnapshotCaptureError
+    elif workers is not None and len(children) >= _WIDE_DIRECTORY_MIN:
+        # A single flat src/ cannot benefit from distributing directories.
+        # Send only names and kinds. Each worker takes a fresh sorted listing,
+        # verifies its slice and runs the same checks as the serial reader.
+        workers.start(len(children))
+        if workers.pool is not None:
+            width = (len(children) + 7) // 8
+            portions = [
+                (i, len(children), tuple((c.name, _dir_entry_kind(c)) for c in children[i:i + width]))
+                for i in range(0, len(children), width)
+            ]
+            _require_path_observations(observations)
+            scan = partial(
+                _scan_directory, item, root=root, root_observations=root_observations,
+                excluded=excluded, case_context=case_context, protected=protected,
+            )
+            result = _DirectoryScan(child_count=len(children))
+            for (_, _, expected), part in zip(portions, workers.pool.map(scan, portions), strict=True):
+                if part.child_count != len(expected):
+                    raise _SnapshotCaptureError
+                result.directories.extend(part.directories)
+                result.files.extend(part.files)
+                result.protected.extend(part.protected)
+            _require_path_observations(observations)
+            return result
     result = _DirectoryScan(child_count=len(children))
     _require_path_observations(observations)
     if prefix and not children and not protected:
@@ -1682,7 +1719,7 @@ def _walk_worktree(
         scans = (
             pool.map(scan, level)
             if pool is not None and len(level) > 1
-            else map(scan, level)
+            else map(partial(scan, workers=workers), level)
         )
         next_level: list[tuple[str, _PathObservations]] = []
         for (_, observations), result in zip(level, scans, strict=True):

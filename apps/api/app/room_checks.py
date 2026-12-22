@@ -7,14 +7,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from app.automatic_validation import validation_environment
+from app.room_check_scope import UNAVAILABLE, select_files
+from app.room_project_cases import CaseError, Cases, MANIFEST, project_cases
 from app.validation_process import start_process, stop_process
 from app.worktrees import repo_root
 
-POLICY = "agenthub.room-checks.v1"
-JS = (".ts", ".tsx", ".js", ".jsx")
+POLICY = "agenthub.room-checks.v2"
+JS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
 PROFILES = {"source": (), "query": ("query",), "results": ("results",), "search": ("query", "results")}
 EXAMPLES = {
     "query": {
@@ -41,6 +44,10 @@ NUMBERS = {
     "<=": operator.le,
     ">=": operator.ge,
 }
+# ECMAScript includes BOM and excludes e.g. NEXT LINE, unlike Python strip.
+JS_SPACE = "\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" + "".join(
+    chr(code) for code in range(0x2000, 0x200B)
+)
 RISKS = [
     (r"@ts-(?:nocheck|ignore|expect-error)|\btype:\s*ignore\b|eslint-disable", "抑制检查"),
     (
@@ -52,7 +59,7 @@ RISKS = [
 ]
 
 
-def _run(language, files, before):
+def _run(language, files, before, *, index=False, targets=None, syntax_only=False, types_only=False, timeout=20):
     if language == "py":
         argv = [sys.executable, "-B", "-I", "-S", str(Path(__file__).with_name("room_check_py.py"))]
     else:
@@ -66,7 +73,9 @@ def _run(language, files, before):
             str(Path(__file__).with_name("room_check_ts.cjs")),
             str(compiler),
         ]
-    data = json.dumps(dict(files=files, before=before), ensure_ascii=False).encode()
+    payload = dict(files=files, before=before, index=index, targets=targets or {},
+                   syntaxOnly=syntax_only, typesOnly=types_only)
+    data = json.dumps(payload, ensure_ascii=False).encode()
     with tempfile.TemporaryDirectory(prefix="agenthub-check-") as empty:
         process = start_process(
             argv,
@@ -77,25 +86,27 @@ def _run(language, files, before):
             stderr=subprocess.DEVNULL,
         )
         try:
-            raw, _ = process.communicate(data, timeout=20)
-            if process.returncode or len(raw) > 128 * 1024:
+            raw, _ = process.communicate(data, timeout=timeout)
+            if process.returncode or len(raw) > (1024 if index else 128) * 1024:
                 raise ValueError("Unavailable result")
             return json.loads(raw)
         finally:
             stop_process(process)
 
 
-def _value(form, args):
+def _value(form, args, js):
     op, *values = form
     if op == "arg":
         return args[values[0]]
-    if op == "bool":
+    if op in ("bool", "int"):
         return values[0]
-    a = _value(values[0], args)
+    a = _value(values[0], args, js)
     if op in STRINGS and type(a) is str:
+        if js and op.startswith("trim"):
+            return STRINGS[op](a, JS_SPACE)
         return STRINGS[op](a)
     if op in NUMBERS and type(a) is int:
-        b = _value(values[1], args)
+        b = _value(values[1], args, js)
         if type(b) is int:
             return NUMBERS[op](a, b)
     raise ValueError("Unsupported expression")
@@ -117,7 +128,9 @@ def _review(before, changes, removed):
     for path, updated in changes.items():
         if not updated.strip() and before[path].strip():
             issues.append((path, "清空文件"))
-        if re.search(r"(?:^|/)(?:tests?|__tests__)/|[.](?:test|spec)[.]", path):
+        if path.rsplit("/", 1)[-1] == MANIFEST or re.search(
+            r"(?:^|/)(?:tests?|__tests__)/|[.](?:test|spec)[.]|(?:^|/)test_[^/]*\.py$|_test\.py$", path, re.I
+        ):
             issues.append((path, "修改测试文件"))
         for pattern, label in RISKS:
             if len(re.findall(pattern, updated, re.M)) > len(re.findall(pattern, before[path], re.M)):
@@ -129,72 +142,164 @@ def _review(before, changes, removed):
     return _check("review", "passed", "静态规则未发现新增风险，仍需人工审查")
 
 
-def _examples(kind, profile, forms):
-    if not PROFILES[profile]:
-        return _check(kind, "skipped", "未指定行为契约")
-    failed, count = [], 0
+def _cases(profile, baseline, changes):
+    if profile == "project":
+        try:
+            return project_cases(baseline, changes)
+        except CaseError as exc:
+            return Cases(reason=str(exc))
+        except ValueError:
+            return Cases(reason="请检查基线 agenthub.tests.json 的路径和参数格式")
+    suite = Cases()
     for name in PROFILES[profile]:
-        paths = [f"src/{name}.{ext}" for ext in ("ts", "js", "py") if f"src/{name}.{ext}" in forms]
-        if len(paths) != 1 or not forms[paths[0]]:
-            return _check(kind, "skipped", f"未识别唯一的 src/{name} 纯函数")
+        paths = [f"src/{name}.{ext}" for ext in ("ts", "js", "py") if f"src/{name}.{ext}" in baseline]
+        if len(paths) != 1:
+            return Cases(reason=f"未识别唯一的 src/{name} 纯函数")
         path = paths[0]
-        for args, expected in EXAMPLES[name][kind]:
-            try:
-                actual = _value(forms[path], args)
-            except (TypeError, KeyError, ValueError, IndexError):
-                return _check(kind, "skipped", "表达式超出固定检查范围")
-            count += 1
-            if type(actual) is not type(expected) or actual != expected:
-                failed.append(path)
+        suite.targets[path] = ("query", 1) if name == "query" else ("accepts", 2)
+        for kind, examples in EXAMPLES[name].items():
+            suite.examples.extend(dict(path=path, args=a, expected=e, kind=kind) for a, e in examples)
+    return suite
+
+
+def _examples(kind, suite, forms):
+    selected = [(i, c) for i, c in enumerate(suite.examples, 1) if c["kind"] == kind]
+    if not selected:
+        return _check(kind, "skipped", suite.reason)
+    failed, unavailable = {}, []
+    for number, case in selected:
+        path, expected = case["path"], case["expected"]
+        try:
+            actual = _value(forms[path], case["args"], not path.endswith(".py"))
+        except (TypeError, KeyError, ValueError, IndexError):
+            unavailable.append(number)
+            continue
+        if type(actual) is not type(expected) or actual != expected:
+            failed[number] = path
+    count = len(selected)
+    passed = count - len(failed) - len(unavailable)
+    detail = ("项目用例" if suite.evidence else "固定样例") + f"通过 {passed}/{count}"
+    if failed and suite.evidence:
+        detail += "，第 " + "、".join(map(str, list(failed)[:5])) + " 项失败"
+    if unavailable:
+        detail += f"，{len(unavailable)} 项未执行，需可识别的单一纯函数"
     return _check(
         kind,
-        "failed" if failed else "passed",
-        f"固定样例通过 {count - len(failed)}/{count}",
-        failed,
+        "failed" if failed else "skipped" if unavailable else "passed",
+        detail,
+        failed.values(),
         total=count,
-        passed=count - len(failed),
+        passed=passed,
     )
+
+
+def _compile(language, baseline, files, changes, batches, scope, targets, partial_types):
+    combined = dict(compile=[], types=[], forms={}, removed=[])
+    checked = []
+    completed = 0
+    deadline = time.monotonic() + 20
+    joint = language == "js" and len(batches) > 1 and not scope["limitations"]
+    syntax_only = joint or bool(scope["limitations"])
+    for batch in batches:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            scope["limitations"].append("编译时间预算已用尽")
+            break
+        subset = {k: files[k] for k in batch}
+        try:
+            before = {k: baseline[k] for k in batch if k in changes}
+            result = _run(language, subset, before, targets=targets, syntax_only=syntax_only, timeout=remaining)
+        except UNAVAILABLE:
+            reason = "检查器不可用、超时或超出资源限制"
+            if reason not in scope["limitations"]:
+                scope["limitations"].append(reason)
+            continue
+        checked.extend(batch)
+        completed += 1
+        combined.update(compiler=result["compiler"], missing=result.get("missing"))
+        combined["forms"].update(result["forms"])
+        for key in ("compile", "types", "removed"):
+            combined[key].extend(result.get(key, []))
+    # A series of independent syntax passes cannot check cross-batch consumers.
+    # A closed subset can prove failures but cannot grant a full type pass.
+    if (joint or partial_types) and completed == len(batches) and not combined["compile"]:
+        remaining = deadline - time.monotonic()
+        try:
+            if remaining <= 0:
+                raise ValueError("Type check deadline expired")
+            subset = {k: files[k] for k in partial_types or checked}
+            result = _run("js", subset, {}, types_only=True, timeout=remaining)
+            combined.update(types=result["types"], missing=result["missing"])
+            if partial_types and not result["missing"]:
+                scope["partialTypeFiles"] = sorted(partial_types)
+        except UNAVAILABLE:
+            scope["limitations"].append("联合类型检查未完成，已保留各批编译结果")
+    scope["files"] = sorted(checked)
+    scope["batches"] = len(batches)
+    scope["completedBatches"] = completed
+    scope["checkedBytes"] = sum(len(files[p].encode()) for p in checked)
+    return combined if checked else None
+
+
+def _diagnostics(language, scope, batches, result):
+    if not result:
+        return [_check(k, "skipped", "检查器不可用、超时或超出资源限制") for k in ("compile", "types")]
+    if not result["compile"] and sum(map(len, batches)) != len(scope["files"]):
+        compile_check = _check("compile", "skipped", "部分检查批次未完成编译")
+    else:
+        compile_check = _diagnostic("compile", result["compile"], result["compiler"])
+    if language == "py":
+        types = _check("types", "skipped", "未配置 Python 类型检查")
+    elif partial := scope.get("partialTypeFiles"):
+        if result["types"]:
+            types = _diagnostic("types", result["types"], result["compiler"])
+        else:
+            types = _check("types", "skipped", f"依赖不完整，仅核对了 {len(partial)}/{len(scope['files'])} 个文件的类型")
+    elif scope["limitations"] or result.get("missing") or result["compile"]:
+        types = _check("types", "skipped", "编译未通过、依赖不完整或所需声明未导入")
+    else:
+        compiler = result["compiler"] + (" · 跨批联合检查" if len(batches) > 1 else "")
+        types = _diagnostic("types", result["types"], compiler)
+    return compile_check, types
+
+
+def _status(checks):
+    statuses = {c["status"] for c in checks}
+    return "failed" if "failed" in statuses else "skipped" if "skipped" in statuses else "passed"
 
 
 def check_snapshot(baseline, changes, profile):
-    # The full snapshot is supplied by the server. Only code in the changed
-    # language is visible to the compiler. No configuration or plugins are loaded.
-    language = (
-        "py"
-        if all(k.endswith(".py") for k in changes)
-        else "js" if all(k.endswith(JS) and not k.endswith(".d.ts") for k in changes) else None
-    )
-    result = None
-    why = "仅支持同一语言的 JS/TS 或 Python 源文件"
-    if language:
-        files = {
-            k: v for k, v in {**baseline, **changes}.items() if k.endswith(".py" if language == "py" else JS)
-        }
-        if len(files) <= 64 and sum(len(v.encode()) for v in files.values()) <= 512 * 1024:
-            try:
-                result = _run(language, files, {k: baseline[k] for k in changes})
-            except (OSError, subprocess.SubprocessError, ValueError):
-                why = "检查器不可用、超时或超出资源限制"
-        else:
-            why = "超过 64 个文件或 512 KiB 的检查上限"
-    if not result:
-        checks = [_check(k, "skipped", why) for k in ("compile", "types", "behavior", "regression")]
-        checks.append(_review(baseline, changes, []))
-    else:
-        checks = [_diagnostic("compile", result["compile"], result["compiler"])]
-        if language == "py" or result.get("missing") or result["compile"]:
-            checks.append(
-                _check(
-                    "types",
-                    "skipped",
-                    "未配置 Python 类型检查" if language == "py" else "编译未通过或所需声明未导入",
-                )
-            )
-        else:
-            checks.append(_diagnostic("types", result["types"], result["compiler"]))
-        forms = result["forms"] if not result["compile"] else {}
-        checks.extend(_examples(k, profile, forms) for k in ("behavior", "regression"))
-        checks.append(_review(baseline, changes, result["removed"]))
-    statuses = {c["status"] for c in checks}
-    status = "failed" if "failed" in statuses else "partial" if "skipped" in statuses else "passed"
-    return dict(status=status, checks=checks)
+    # A stylesheet or a second language must not suppress checks on code.
+    suite = _cases(profile, baseline, changes)
+    sources = {**baseline, **changes}
+    unsupported = set(changes)
+    scopes, removed, forms = [], [], {}
+    groups = []
+    for language, suffix in (("js", JS), ("py", ".py")):
+        changed = {p: v for p, v in changes.items()
+                   if p.endswith(suffix) and not p.endswith((".d.ts", ".d.cts", ".d.mts"))}
+        if not changed:
+            continue
+        unsupported.difference_update(changed)
+        files = {k: v for k, v in sources.items() if k.endswith(suffix)}
+        scope, batches, partial_types = select_files(language, files, changed, suite.targets, _run)
+        result = _compile(language, baseline, files, changed, batches, scope, suite.targets, partial_types)
+        scopes.append(scope)
+        groups.append(_diagnostics(language, scope, batches, result))
+        if result:
+            removed.extend(result["removed"])
+            if not result["compile"]:
+                forms.update(result["forms"])
+    checks = []
+    for items in zip(*groups):
+        checks.append(_check(items[0]["kind"], _status(items), "，".join(c["detail"] for c in items),
+                             [p for c in items for p in c["files"]]))
+    if not groups:
+        checks.extend(_check(k, "skipped", "仅支持 JS/TS 或 Python 源文件") for k in ("compile", "types"))
+    elif unsupported:
+        checks.append(_check("unsupported", "skipped", "以下改动仅做规则审查", unsupported))
+    checks.extend(_examples(k, suite, forms) for k in ("behavior", "regression"))
+    checks.append(_review(baseline, changes, removed))
+    status = _status(checks)
+    return dict(status="partial" if status == "skipped" else status, checks=checks,
+                scopes=scopes, projectCases=suite.evidence)

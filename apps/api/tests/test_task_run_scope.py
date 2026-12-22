@@ -4140,6 +4140,66 @@ def test_scope_workers_reserve_one_pool_and_release_on_failure(monkeypatch):
     assert created == [2, 2] and closed == [True, True]
 
 
+def test_busy_scope_pool_can_be_requested_again_without_waiting(monkeypatch):
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    with task_run_scope._SnapshotWorkers(enabled=True) as contender:
+        with task_run_scope._SnapshotWorkers(enabled=True) as owner:
+            owner.start(2048)
+            contender.start(2048)
+            assert owner.pool is not None and contender.pool is None
+        contender.start(2048)
+        assert contender.pool is not None
+
+
+@pytest.mark.parametrize("fault", [None, "short", "renamed", "kind", "count"])
+def test_wide_directory_slices_require_the_original_complete_listing(tmp_path, monkeypatch, fault):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    for i in range(16):
+        (tmp_path / f"entry{i}.ts").write_bytes(b"data")
+    (tmp_path / ".env").write_bytes(b"synthetic fixture")
+    baseline = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert baseline.available
+    calls = []
+
+    class Pool:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def map(self, fn, items, **kwargs):
+            items = list(items)
+            if getattr(fn, "func", None) is task_run_scope._scan_directory and fn.args:
+                calls.append(len(items))
+                assert 2 <= len(items) <= 8
+                if fault == "short":
+                    items.pop()
+                elif fault:
+                    offset, length, checks = items[-1]
+                    name, kind = checks[-1]
+                    if fault == "renamed":
+                        name += ".changed"
+                    if fault == "kind":
+                        kind = "directory" if kind == "file" else "file"
+                    items[-1] = offset, length + int(fault == "count"), (*checks[:-1], (name, kind))
+            return map(fn, items)
+
+    monkeypatch.setattr(task_run_scope, "_WIDE_DIRECTORY_MIN", 16, raising=False)
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    monkeypatch.setattr(task_run_scope, "ProcessPoolExecutor", Pool)
+    snapshot = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert calls
+    if fault:
+        assert not snapshot.available and not snapshot.entries
+    else:
+        assert len(calls) == 7
+        assert snapshot.to_metadata(include_internal=True) == baseline.to_metadata(include_internal=True)
+
+
 def test_scope_workers_preserve_all_capture_barriers(tmp_path, monkeypatch):
     _scope_batch_fixture(tmp_path, monkeypatch)
     order = []

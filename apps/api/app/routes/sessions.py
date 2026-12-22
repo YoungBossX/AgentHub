@@ -133,7 +133,7 @@ def import_project(workspace_id: str, target_id: str, request: ProjectImport, db
         session.memory_snapshot_id = create_memory_snapshot(db, workspace_id=workspace.id, reason="session_create").id
         return persist_session(db, session)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        raise HTTPException(409, "请检查项目类型、独立 Git 仓库与授权路径。最多导入 256 个文本文件、合计 8 MiB。") from exc
+        raise HTTPException(409, "请检查项目类型、独立 Git 仓库与授权路径。最多导入 2,048 个候选文件、合计 16 MiB。") from exc
 
 
 @router.post("/sessions/{session_id}/project-patch", response_class=Response)

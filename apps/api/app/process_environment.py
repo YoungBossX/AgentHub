@@ -259,10 +259,18 @@ def _select_environment(
     return selected
 
 
+@lru_cache(maxsize=4)
+def _sensitive_environment_keys(names: tuple[str, ...]) -> tuple[str, ...]:
+    # Inventory scans screen each path and each blob. Reuse only the key
+    # classification. Never cache a credential, a redaction result or file text.
+    return tuple(name for name in names if _is_sensitive_key(name))
+
+
 def _sensitive_environment_values(environ: Mapping[str, str]) -> tuple[str, ...]:
     values: set[str] = set()
-    for key, value in environ.items():
-        if not _is_sensitive_key(key) or not isinstance(value, str) or not value:
+    for key in _sensitive_environment_keys(tuple(environ)):
+        value = environ[key]
+        if not isinstance(value, str) or not value:
             continue
         values.add(value)
         if key.upper().endswith("_BASE_URL"):

@@ -21,8 +21,30 @@ from test_room_teams_live import sample
 @pytest.mark.skipif(os.getenv("AGENTHUB_TEST_ROOM_BROWSER") != "1", reason="Requires an installed browser")
 @pytest.mark.parametrize("mode", ["split", "compare", "repair", "assistance", "direct", "live", "branch", "working", "relay"])
 def test_room_browser(mode, sample, tmp_path, tmp_path_factory, monkeypatch):
+    files = None
+    docker_tests = mode == "split" and os.getenv("AGENTHUB_TEST_PROJECT_DOCKER") == "1"
+    test_requests = []
+    if mode == "split":
+        files = {f"extra{i}.ts": "export const value = 0\n" for i in range(69 if docker_tests else 70)}
+        files.update({"query.ts": "export const query = (s: string) => s\n",
+                      "results.ts": "export const accepts = (a: number,b: number) => true\n"})
+        if docker_tests:
+            files["search.test.mjs"] = """
+import test from "node:test"
+import assert from "node:assert/strict"
+import {query} from "./query.ts"
+import {accepts} from "./results.ts"
+test("empty input", () => assert.equal(query("    "), ""))
+test("ignore stale", () => assert.equal(accepts(1, 2), false))
+test("current response", () => assert.equal(accepts(2, 2), true))
+"""
+    elif mode == "compare":
+        cases = [dict(kind=kind, path="src/query.ts", function="query", args=[s], expected=s.strip())
+                 for kind, s in [("behavior", " hello "), ("regression", "a b")]]
+        files = {"query.ts": "export const query = (s: string) => s\n",
+                 "agenthub.tests.json": json.dumps(dict(version=1, cases=cases))}
     db, client, url, request, root, source = project_room(
-        sample, tmp_path, monkeypatch, question="处理编辑器快速输入时搜索结果乱序，同时清除首尾空白"
+        sample, tmp_path, monkeypatch, question="处理编辑器快速输入时搜索结果乱序，同时清除首尾空白", files=files
     )
     suggestions = [
         dict(to="alpha", text="调整 src/query.ts 的输入"),
@@ -100,7 +122,7 @@ def test_room_browser(mode, sample, tmp_path, tmp_path_factory, monkeypatch):
                 assert base.name == "pytest" and base.parent.name.startswith("agenthub-pytest-api.")
                 screenshots = base.parent / ("screenshots-" + mode)
                 screenshots.mkdir()
-            send(dict(mode=mode, workspace=session.workspace_id, session=session.id, anchor=anchor,
+            send(dict(mode=mode, workspace=session.workspace_id, session=session.id, anchor=anchor, dockerTests=docker_tests,
                       screenshots=str(screenshots) if screenshots else None))
             for line in browser.stdout:
                 command = json.loads(line)
@@ -155,6 +177,14 @@ def test_room_browser(mode, sample, tmp_path, tmp_path_factory, monkeypatch):
                     assert git(root, "diff", "--name-only") == ("src/query.ts" if mode == "working" else "")
                 response = client.request(method, path, json=body)
                 assert response.is_success, (method, path, response.status_code)
+                if path.endswith("/project-tests"):
+                    assert docker_tests and method == "POST"
+                    test_requests.append(body.get("confirm", False))
+                    if body.get("confirm"):
+                        receipt = response.json()["results"][0]["projectTests"]
+                        assert receipt["status"] == "passed" and receipt["passed"] == 3 and receipt["cleaned"]
+                    else:
+                        assert response.json()["tests"] == ["src/search.test.mjs"]
                 if mode == "branch" and method == "POST" and path.endswith("/snapshots"):
                     assert body == {"historical": True}
                     (root / "src/query.ts").write_bytes(b"// manually edited after snapshot\n")
@@ -194,7 +224,8 @@ def test_room_browser(mode, sample, tmp_path, tmp_path_factory, monkeypatch):
         assert "只显示最新结果" in speaking[2][3]
         assert "取消已过期请求" not in speaking[3][3] and "只显示最新结果" in speaking[3][3]
         return
-    assert checks == {"split": 28, "compare": 18, "direct": 6, "repair": 22, "assistance": 22}[mode]
+    assert test_requests == ([False, False, True] if docker_tests else [])
+    assert checks == {"split": 32 if docker_tests else 28, "compare": 18, "direct": 6, "repair": 22, "assistance": 22}[mode]
     if mode == "direct":
         db.expire_all()
         assert sorted(r.state for r in db.exec(select(TaskRun)).all()) == ["completed", "queued"]

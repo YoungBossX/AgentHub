@@ -20,12 +20,13 @@ from app.validation_policy import (PROFILES, RUNTIME_POLICY, RUNTIME_POLICY_ID, 
 CID = re.compile(r"[0-9a-f]{64}\Z")
 
 
-def run_cli(argv, cancelled, *, timeout, output_limit=12000, strict_limit=False):
+def run_cli(argv, cancelled, *, timeout, output_limit=12000, strict_limit=False, input_data=None):
     """Drain both pipes even after the public budget; export overrun terminates."""
     started = time.monotonic()
     if cancelled.is_set():
         return {"status": "cancelled", "exitCode": None, "stdout": b"", "stderr": b"", "durationMs": 0}
-    process = start_process(argv, shell=False, env=docker_client_environment(), stdin=subprocess.DEVNULL,
+    process = start_process(argv, shell=False, env=docker_client_environment(),
+        stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=os.name != "nt")
     output, errors = bytearray(), bytearray()
     exceeded, read_error = threading.Event(), threading.Event()
@@ -40,6 +41,15 @@ def run_cli(argv, cancelled, *, timeout, output_limit=12000, strict_limit=False)
         finally: pipe.close()
     readers = [threading.Thread(target=drain, args=(process.stdout, output, output_limit, strict_limit), daemon=True),
                threading.Thread(target=drain, args=(process.stderr, errors, 12000, False), daemon=True)]
+    if input_data is not None:
+        # Sending a bounded in-memory snapshot must not block the timeout loop.
+        def feed():
+            try:
+                with process.stdin as pipe:
+                    pipe.write(input_data)
+            except (OSError, ValueError):
+                read_error.set()
+        readers.append(threading.Thread(target=feed, daemon=True))
     for reader in readers: reader.start()
     reason = None
     try:
@@ -119,13 +129,15 @@ class DockerRuntime:
         if any(current.get(k) != self.context.get(k) for k in ("contextFingerprint", "daemonFingerprint", "endpoint")):
             raise ValidationUnavailable("cleanup_required: Docker context changed.")
 
-    def call(self, args, *, cancelled=None, timeout=10, output_limit=1024 * 1024, strict_limit=True, cleanup=False):
+    def call(self, args, *, cancelled=None, timeout=10, output_limit=1024 * 1024, strict_limit=True,
+             cleanup=False, input_data=None):
         remaining = self.deadline - time.monotonic()
         if not cleanup and remaining <= 0: raise ValidationUnavailable("timeout: profile deadline exceeded.")
         with docker_endpoint_arguments(self.executable, self.context.get("endpoint")) as prefix:
             return run_cli([*prefix, *args], cancelled or threading.Event(),
                            timeout=timeout if cleanup else min(timeout, remaining),
-                           output_limit=output_limit, strict_limit=strict_limit)
+                           output_limit=output_limit, strict_limit=strict_limit,
+                           **({"input_data": input_data} if input_data is not None else {}))
 
     def metadata(self, args, *, cleanup=False):
         result = self.call(args, cleanup=cleanup)

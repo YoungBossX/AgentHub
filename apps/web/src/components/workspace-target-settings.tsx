@@ -179,7 +179,7 @@ export function WorkspaceTargetSettings({
             </label>
             {target && <p className="break-all">{target.root} · {target.allowedPaths.join("、")}</p>}
             {target && (confirmation === target ? <>
-              <p className="leading-5">仅复制当前提交中授权的普通文本，跳过受保护、敏感和超大文件。最多 256 个文件，共 8 MiB。未提交内容、历史和依赖不会复制。可从会话 Git 导出补丁，原目录保持不变。</p>
+              <p className="leading-5">仅复制当前提交中授权的普通文本，跳过受保护、敏感和超大文件。最多 2,048 个候选文件，共 16 MiB。未提交内容、历史和依赖不会复制。可从会话 Git 导出补丁，原目录保持不变。</p>
               <div className="flex gap-2">
                 <Button type="button" disabled={busy || importing} onClick={() => { setConfirmation(undefined); onImport(target) }}>确认导入</Button>
                 <Button type="button" variant="secondary" onClick={() => setConfirmation(undefined)}>取消</Button>

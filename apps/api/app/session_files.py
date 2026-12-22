@@ -7,6 +7,7 @@ from sqlmodel import select
 
 from app import user_code_edits as edits
 from app.execution_worktrees import requires_integration
+from app.managed_projects import PROJECT_MAX_BYTES, PROJECT_MAX_FILES
 from app.models import Artifact, Session, Task, TaskRun
 from app.scheduler import target_id_for_task
 from app.session_git import TARGETS, _permit, _sensitive
@@ -67,7 +68,7 @@ def _candidates(root, project=None):
             except ValueError:
                 continue
             result[path] = flag == "--cached"
-            if len(result) > MAX_FILES:
+            if len(result) > (PROJECT_MAX_FILES if project else MAX_FILES):
                 raise ValueError("File count exceeded")
     for path in _ignored(root, result):
         result.pop(path, None)
@@ -139,7 +140,7 @@ def browse(db, session, service, path=None):
         except (OSError, ValueError):
             continue
         total += len(data)
-        if total > MAX_BYTES:
+        if total > (PROJECT_MAX_BYTES if project else MAX_BYTES):
             raise ValueError("Source size exceeded")
         target = _target(name, project)
         entries.append({"path": name, "bytes": len(data), "tracked": tracked,

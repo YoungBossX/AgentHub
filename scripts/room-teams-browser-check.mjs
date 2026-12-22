@@ -15,7 +15,7 @@ async function receive() {
   return JSON.parse(value)
 }
 
-const { session, workspace, mode, anchor, screenshots } = await receive()
+const { session, workspace, mode, anchor, screenshots, dockerTests } = await receive()
 const web = createRequire(resolve("apps/web/package.json"))
 const demo = createRequire(resolve("apps/demo/package.json"))
 const postcss = createRequire(web.resolve("@tailwindcss/postcss"))("postcss")
@@ -145,7 +145,7 @@ try {
       await click("自主讨论")
       await check("roster")
       await page.getByText("引用项目代码", {exact:true}).click()
-      await page.getByLabel("检索代码").fill("query.ts")
+      await page.getByLabel("检索代码").fill("src/query.ts")
       await click("查找")
       await click("添加引用")
       await check("citation")
@@ -198,8 +198,41 @@ try {
     await page.getByLabel("验收范围").selectOption(mode === "compare" ? "query" : "search")
     await click(mode === "compare" ? "验收各候选" : "验收合并结果")
     await page.getByText(/固定样例通过/).first().waitFor()
+    if (mode === "split") {
+      const count = dockerTests ? 3 : 2
+      await page.getByText("增量检查 · 已检查 " + count + " 个文件").waitFor()
+      await page.getByText("影响 " + count + " 个 · 同语言共 72 个").waitFor()
+      const lists = page.getByLabel("独立验收").locator("details")
+      async function verifyFiles(title, expected) {
+        const toggle = page.getByText(title, {exact:true})
+        const list = lists.filter({has: toggle}).getByRole("list")
+        await toggle.click()
+        await list.waitFor({state:"visible"})
+        assert.deepEqual(await list.getByRole("listitem").allTextContents(), expected)
+      }
+      const sources = ["src/query.ts", "src/results.ts"]
+      await verifyFiles("查看检查文件", dockerTests ? [...sources, "src/search.test.mjs"] : sources)
+      if (dockerTests) await verifyFiles("已核对类型的文件（2/3）", sources)
+    }
     await check("evaluation")
+    if (dockerTests) {
+      await page.getByLabel("验收范围").selectOption("isolated")
+      await click("核对隔离测试")
+      await wait("确认运行隔离测试")
+      await page.getByLabel("核对测试范围").getByText("src/search.test.mjs").scrollIntoViewIfNeeded()
+      await check("project-review")
+      await click("取消测试")
+      await click("核对隔离测试")
+      await click("确认运行隔离测试")
+      await page.getByText(/通过 3\/3，失败 0，跳过 0/).scrollIntoViewIfNeeded()
+      await page.getByText(/容器已清理/).waitFor()
+      await check("project-receipt")
+    }
     if (mode === "compare") {
+      await page.getByLabel("验收范围").selectOption("project")
+      await click("验收各候选")
+      await page.getByText(/项目用例通过 1\/1/).first().waitFor()
+      assert.equal(await page.getByText(/2 个项目用例/).count(), 2)
       assert.ok(await page.getByRole("button", { name: "核对选中方案" }).isDisabled())
       await page.getByLabel("选择 @bravo 的方案").check()
       await click("核对选中方案")

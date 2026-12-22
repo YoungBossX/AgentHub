@@ -26,7 +26,7 @@ type Candidate = { bot: Speaker; runId: string; state: string; files: string[]; 
   help?: { kind: string; to: string; question: string; state: string; answer?: string }
   added?: number; removed?: number; outcome?: string | null }
 type Batch = { id: string; state: string; mode: string; base: string; conflicts?: string[]; candidates: Candidate[]
-  evaluation?: Evaluation
+  evaluation?: Evaluation; projectTestsEnabled?: boolean
   selected?: string[]; receipt?: { patch: string; files: { path: string }[] } }
 type Review = { ticket: string; patch: string; runIds: string[] }
 
@@ -239,6 +239,7 @@ export function CompareWork({ url, busy, run, close, backendUrl, updated, writer
       </div>
       {view.receipt && <Patch text={view.receipt.patch} />}
       {!error && (view.state === "ready" || view.evaluation) && <RoomEvaluation
+        key={view.candidates.map(c => c.runId).join("-")} projectTestsEnabled={view.projectTestsEnabled}
         url={url} busy={busy} run={run} enabled={view.state === "ready" && !review}
         comparing={comparing} candidates={view.candidates} report={view.evaluation} reload={reload} />}
       {view.state === "ready" && !error && (review ? <>

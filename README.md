@@ -45,7 +45,7 @@ AgentHub 是一款[本地编程工作台](https://youngbossx.github.io/AgentHub/
 - [第六阶段 · 连续编程](openspec/changes/agenthub-continuous-coding/acceptance.md#真实-cli-首轮)验证了引用代码、分工求助和候选检查。另一次跨 CLI 交接分段验证，局部返工使用离线模拟。
 - [第七阶段 · 会话内协作](openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收)验证了运行中补充、对话分叉、带未提交改动组队与点名接力。首轮 **3/4**，修复分叉结束状态并单独复测后累计 **4/4**。
 
-受管项目从授权的已提交文本创建独立会话。组队时可带入**会话内** 1 至 16 个已跟踪文本文件的未暂存修改。候选验收使用[固定检查](docs/local-usage.md#验收受管项目的候选)，编译范围限同一语言组、最多 64 个文件和 512 KiB。实际项目的构建和业务测试需另行运行。
+受管项目从授权的已提交文本创建独立会话，最多 2,048 个候选文件、16 MiB。组队可带入**会话内** 1 至 16 个已跟踪文本文件的未暂存修改。[候选验收](docs/local-usage.md#验收受管项目的候选)会沿改动追踪依赖和调用方，列明实际检查范围。项目可用 `agenthub.tests.json` 定义行为和回归用例。需要运行仓库自己的测试时，可[启用隔离项目测试](docs/local-usage.md#隔离项目测试)，逐次确认后在禁网 Docker 容器中运行基线里的 `node:test` 或 `unittest`。
 
 </details>
 

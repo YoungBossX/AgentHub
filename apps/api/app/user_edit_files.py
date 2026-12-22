@@ -12,6 +12,10 @@ from pathlib import Path
 from app import task_run_scope as scope
 from app.user_patch import MAX_FILE_BYTES, UserPatchConflict, UserPatchError, text_bytes, validate_path
 
+# Windows file handles enforce write/delete exclusion. POSIX advisory locks
+# need a bounded descriptor budget and a version recheck across read batches.
+INVENTORY_BATCH = None if os.name == "nt" else 24
+
 
 def _windows_handle(path: Path, *, directory=False, write=False, create=False):
     import ctypes
@@ -98,7 +102,9 @@ class UserEditFiles:
         self.root = root
         self.stack = ExitStack()
         self.parents = {}
+        self.pins = {}
         self.files = {}
+        self.versions = {}
 
     def __enter__(self):
         return self
@@ -111,6 +117,9 @@ class UserEditFiles:
             if fd is not None:
                 os.close(fd)
         self.files.clear()
+        self.parents.clear()
+        self.pins.clear()
+        self.versions.clear()
         self.stack.close()
 
     def _parents(self, relative: str):
@@ -118,8 +127,14 @@ class UserEditFiles:
         path = self.root / relative
         if relative not in self.parents:
             _, observations = scope._lexical_worktree_root(path.parent)
-            for parent, _, _ in observations:
-                self.stack.enter_context(_pin_directory(parent))
+            for parent, _, identity in observations:
+                # Siblings can share a live pin. Keep checking every observed
+                # ancestor identity, including on case-insensitive platforms.
+                if parent not in self.pins:
+                    self.stack.enter_context(_pin_directory(parent))
+                    self.pins[parent] = identity
+                elif self.pins[parent] != identity:
+                    raise UserPatchConflict("Parent directory changed while reading files.")
             scope._require_path_observations(observations)
             # Reject casing/8.3 aliases by checking actual directory entries.
             parent = self.root
@@ -164,9 +179,10 @@ class UserEditFiles:
             scope._require_no_named_streams(path)
             if (scope._path_observation(path) != identity
                     or scope._descriptor_observation(fd, require_single_link=True) != identity
-                    or (before_stat.st_size, before_stat.st_mtime_ns) != (after_stat.st_size, after_stat.st_mtime_ns)):
+                    or _version(before_stat) != _version(after_stat)):
                 raise UserPatchConflict("File changed while it was read.")
             text_bytes(bytes(content))
+            self.versions[relative] = _version(after_stat)
             return bytes(content)
         except (OSError, scope._SnapshotCaptureError) as exc:
             raise UserPatchError("File is unavailable, busy or has an unsafe filesystem binding.") from exc
@@ -200,3 +216,39 @@ class UserEditFiles:
         if os.name != "nt":
             self._parents(relative)
             os.fchmod(self.files[relative], mode)
+
+
+def _version(info):
+    # On Windows fstat and lstat may use different time fields for ctime.
+    # File handles prevent competing edits there. Keep POSIX change times.
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,
+            None if os.name == "nt" else info.st_ctime_ns, info.st_mtime_ns)
+
+
+def read_inventory(root, names):
+    """Consume fully before using the snapshot. Never used for a write operation."""
+    names = list(names)
+    batch = INVENTORY_BATCH or len(names) or 1
+    versions, parents = {}, {}
+    try:
+        for start in range(0, len(names), batch):
+            with UserEditFiles(root) as reader:
+                for name in names[start:start + batch]:
+                    data = reader.read(name)
+                    if data is None:
+                        raise UserPatchConflict("Inventory file disappeared.")
+                    if len(names) > batch:
+                        versions[root / name] = reader.versions[name]
+                    yield name, data
+                if versions:
+                    for path, identity in reader.pins.items():
+                        if parents.setdefault(path, identity) != identity:
+                            raise UserPatchConflict("Inventory directory changed.")
+        if versions:
+            observations = tuple((path, "directory", identity) for path, identity in parents.items())
+            scope._require_path_observations(observations)
+            if any(_version(path.lstat()) != version for path, version in versions.items()):
+                raise UserPatchConflict("Inventory changed during the scan.")
+            scope._require_path_observations(observations)
+    except (OSError, scope._SnapshotCaptureError) as exc:
+        raise UserPatchConflict("Inventory unavailable.") from exc

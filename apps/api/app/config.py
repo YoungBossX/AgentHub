@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     validation_frontend_image_id: str | None = None
     validation_backend_image_id: str | None = None
     validation_docker_context: str | None = None
+    project_tests_enabled: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

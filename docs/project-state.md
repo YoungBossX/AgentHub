@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-22 · [受管项目增量验收](../openspec/changes/agenthub-incremental-project-validation/acceptance.md)支持最多 2,048 个候选文件、16 MiB。两次满容量演练都完成了分工、验收和人工采纳。测试使用模拟写入者，真实 Git 和编译器。带基线 Node 测试的一组在本机 Docker 中通过 3/3，缺失的类型声明仍单独标注。可[配置声明式用例](local-usage.md#为项目添加声明式用例)或启用默认关闭的[隔离项目测试](local-usage.md#隔离项目测试)。
+
 2026-12-21 · [首次脚本任务提速](../openspec/changes/agenthub-first-script-performance/acceptance.md)在 Windows 上保留写入前后的完整工作树核验。6 组首任务对照中，自动发送或手动启动到完成并生成 Diff 的中位耗时从 78.58 秒降至 26.18 秒。测试使用内置脚本和固定的按钮修改指令，不含模型推理时间。
 
 2026-12-21 · [全新安装与真实仓库交付](../openspec/changes/agenthub-local-readiness/clean-install.md)在 Windows 上验证无模型的首次修改、项目导入、跨 CLI 交接、导出补丁和重启后复查。以 d3-format 一次历史修复为例，Codex 和 Claude Code 各调用一次，合并结果通过上游 168 项测试。另做的 348 次边界对照中有 28 次差异，使用工作台的人工编辑入口修正后全部一致。两版补丁独立核验。

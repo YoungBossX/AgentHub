@@ -9,9 +9,9 @@ from sqlmodel import select
 
 from app.agent_creation import _digest
 from app.agent_profile_drafts import supported_targets_for_draft
-from app.managed_projects import _snapshot, metadata, project_target
+from app.managed_projects import PROJECT_MAX_BYTES, _snapshot, metadata, project_target
 from app.models import AgentProfileDraft, Session
-from app.session_files import _check_text, MAX_BYTES
+from app.session_files import _check_text
 from app.user_edit_files import UserEditFiles
 
 
@@ -38,7 +38,7 @@ def sources(db, session, kind, names=None):
         except (OSError, ValueError):
             continue
         total += len(raw)
-        if total > MAX_BYTES:
+        if total > PROJECT_MAX_BYTES:
             raise ValueError("Search budget exceeded")
         # A small diff only. Do not run Git helpers, textconv or repository hooks.
         if kind == "diff":

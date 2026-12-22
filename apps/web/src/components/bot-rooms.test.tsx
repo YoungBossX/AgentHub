@@ -430,6 +430,9 @@ it("shows an evidence-based recommendation but never selects or applies it autom
   let checks = 0
   const evaluation = { profile:"query", reason:"唯一通过全部检查", recommendation:"anna", fingerprint:"a".repeat(64),
     results: writers.map((w,i) => ({ runIds:[w.id], status:i ? "failed" : "passed",
+      scopes: [{ mode:"incremental", language:"js", totalFiles:420, affectedFiles:i ? 86 : 2,
+        batches:i ? 2 : 1, completedBatches:1,
+        files:["src/query.ts","src/view.ts"], checkedBytes:2048, limitations:i ? ["影响范围超出预算"] : [] }],
       checks:[{kind:"behavior",status:i ? "failed" : "passed",detail:i ? "固定样例通过 2/4" : "固定样例通过 4/4",files:[]}] })) }
   vi.stubGlobal("fetch", vi.fn(async (url:string, options?: RequestInit) => {
     if (url.endsWith("/evaluate")) {
@@ -447,6 +450,12 @@ it("shows an evidence-based recommendation but never selects or applies it autom
   fireEvent.click(screen.getByText("验收各候选"))
   await screen.findByText(/建议选择 @anna/)
   expect(screen.getByText(/固定样例通过 2\/4/)).toBeTruthy()
+  expect(screen.getAllByText(/增量检查 · 已检查 2 个文件/)).toHaveLength(2)
+  expect(screen.getByText(/影响 86 个 · 同语言共 420 个/)).toBeTruthy()
+  expect(screen.getByText(/已检查 1\/2 批/)).toBeTruthy()
+  expect(screen.getByText(/影响范围超出预算/)).toBeTruthy()
+  fireEvent.click(screen.getAllByText("查看检查文件")[0])
+  expect(screen.getAllByText("src/view.ts")).toHaveLength(2)
   expect(checks).toBe(1)
   expect((screen.getByText("核对选中方案") as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getAllByRole("radio").some(r => (r as HTMLInputElement).checked)).toBe(false)

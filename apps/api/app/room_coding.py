@@ -20,7 +20,7 @@ from app.room_teams import roster, safe
 from app.session_git import _commands
 from app.session_repository import managed_head
 from app.user_code_edits import _idle
-from app.user_edit_files import UserEditFiles
+from app.user_edit_files import read_inventory
 from app.user_edit_fences import pending_user_edit
 
 PLANNER = "room_candidates_v1"
@@ -37,10 +37,9 @@ def checked_files(root, target, base, working=None):
     snapshot = _snapshot(root, target, base)
     if set(snapshot) != set(names):
         raise ValueError("Unapproved project files")
-    with UserEditFiles(root) as files:
-        for name, (_, content) in snapshot.items():
-            if files.read(name) != content:
-                raise ValueError("Project checkout has changed")
+    for name, content in read_inventory(root, snapshot):
+        if content != snapshot[name][1]:
+            raise ValueError("Project checkout has changed")
     return names
 
 

@@ -7,11 +7,11 @@ checked against the Session again before dispatch and delivery.
 from pathlib import Path
 
 from app.agent_creation import _digest
-from app.managed_projects import _snapshot, metadata
-from app.session_files import _check_text, _ignored, MAX_BYTES
+from app.managed_projects import PROJECT_MAX_BYTES, _snapshot, metadata
+from app.session_files import _check_text, _ignored
 from app.session_git import _commands, _entries
 from app.session_repository import OBJECT_ID
-from app.user_edit_files import UserEditFiles
+from app.user_edit_files import read_inventory
 from app.user_patch import FileChange, render_text_patch
 
 
@@ -39,18 +39,17 @@ def _read(root, target, head):
         raise ValueError("Hidden, ignored or unapproved files")
     changes = []
     size = 0
-    with UserEditFiles(root) as files:
-        for name, (mode, before) in sorted(snapshot.items()):
-            actual = files.read(name)
-            if actual is None or not target.permits_path(name):
-                raise ValueError("Missing or forbidden file")
-            size += len(actual)
-            if size > MAX_BYTES:
-                raise ValueError("Snapshot exceeds project size")
-            if actual != before:
-                _check_text(actual)
-                changes.append(FileChange(name, before, actual))
-                snapshot[name] = (mode, actual)
+    for name, actual in read_inventory(root, sorted(snapshot)):
+        mode, before = snapshot[name]
+        if not target.permits_path(name):
+            raise ValueError("Missing or forbidden file")
+        size += len(actual)
+        if size > PROJECT_MAX_BYTES:
+            raise ValueError("Snapshot exceeds project size")
+        if actual != before:
+            _check_text(actual)
+            changes.append(FileChange(name, before, actual))
+            snapshot[name] = (mode, actual)
     if names != [item.path for item in changes]:
         raise ValueError("Unreported changes")
     proof = dict(head=head, paths=names, digest=_digest([item.metadata() for item in changes]))

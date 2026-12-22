@@ -153,9 +153,46 @@ def repair_writer(session_id: str, room_id: str, batch_id: str, data: Repair, ba
     return result
 
 
+class ProjectTests(Confirm):
+    runIds: list[str] = Field(min_length=2, max_length=4)
+
+
+@router.post("/{batch_id}/project-tests")
+def project_tests(session_id: str, room_id: str, batch_id: str, data: ProjectTests, db: DB = Depends(get_db),
+                  service=Depends(get_worktree_service)):
+    from app import room_evaluation, room_project_tests, room_test_sandbox
+    from app.validation_policy import ValidationUnavailable
+
+    if not room_test_sandbox.get_settings().project_tests_enabled:
+        raise HTTPException(409, "本机尚未开启隔离项目测试。")
+    if data.confirm != bool(data.ticket):
+        raise HTTPException(409, "请先核对隔离测试范围，再确认运行。")
+    session = scope(db, session_id)
+    room = find_room(db, session, room_id)
+    if not room_evaluation.GATE.acquire(blocking=False):
+        raise HTTPException(409, "已有验收正在进行，请稍后重试。")
+    try:
+        key = ("room-project-tests", session_id, room_id, batch_id)
+        return room_evaluation.evaluate(
+            db, session, room, batch_id, service, data.runIds, "isolated",
+            authorize=lambda review: check(data, key, review),
+        )
+    except room_project_tests.SelectionError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except room_test_sandbox.CleanupRequired as exc:
+        raise HTTPException(409, "未能核实本次隔离容器已清理，已停止后续测试。") from exc
+    except ValidationUnavailable as exc:
+        raise HTTPException(409, "本机 Docker、固定镜像或隔离策略无法核实。未改用本机执行。") from exc
+    except ERRORS as exc:
+        db.rollback()
+        raise HTTPException(409, "项目、候选或确认信息已变化，请重新核对隔离测试。") from exc
+    finally:
+        room_evaluation.GATE.release()
+
+
 class Evaluation(Input):
     runIds: list[str] = Field(min_length=2, max_length=4)
-    profile: Literal["source", "query", "results", "search"]
+    profile: Literal["source", "query", "results", "search", "project"]
 
 
 @router.post("/{batch_id}/evaluate")
