@@ -16,6 +16,7 @@ from app.external_workspaces import (
 )
 from app.models import ExternalProjectTarget
 from app.project_profiles import ProjectProfile, build_project_profile
+from app.repository_paths import is_canonical_repository_path
 
 TargetType = Literal["frontend", "backend", "platform"]
 AgentRole = Literal["orchestrator", "frontend", "backend", "qa", "review"]
@@ -325,25 +326,6 @@ def _normalize_path(path: str) -> str:
     while normalized.startswith("./"):
         normalized = normalized[2:]
     return normalized.rstrip("/")
-
-
-def is_canonical_repository_path(path: object) -> bool:
-    if (
-        not isinstance(path, str)
-        or not path
-        or path != path.strip()
-        or "\\" in path
-        or path.startswith("/")
-        or "*" in path
-        or "?" in path
-        or any(ord(character) < 32 or ord(character) == 127 for character in path)
-    ):
-        return False
-    components = path.split("/")
-    return all(
-        component not in {"", ".", ".."} and ":" not in component
-        for component in components
-    )
 
 
 def protected_repository_path_category(

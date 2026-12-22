@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-21 · [首次脚本任务提速](../openspec/changes/agenthub-first-script-performance/acceptance.md)在 Windows 上保留写入前后的完整工作树核验。6 组首任务对照中，自动发送或手动启动到完成并生成 Diff 的中位耗时从 78.58 秒降至 26.18 秒。测试使用内置脚本和固定的按钮修改指令，不含模型推理时间。
+
 2026-12-21 · [全新安装与真实仓库交付](../openspec/changes/agenthub-local-readiness/clean-install.md)在 Windows 上验证无模型的首次修改、项目导入、跨 CLI 交接、导出补丁和重启后复查。以 d3-format 一次历史修复为例，Codex 和 Claude Code 各调用一次，合并结果通过上游 168 项测试。另做的 348 次边界对照中有 28 次差异，使用工作台的人工编辑入口修正后全部一致。两版补丁独立核验。
 
 2026-12-20 · [第七阶段 7.1–7.4](../openspec/changes/agenthub-in-session-collaboration/acceptance.md)为单 Bot 增加可选的 Claude Code 运行中补充、历史对话分叉与文本快照恢复。受管项目可带入原有未暂存修改，邀请团队复核、分工或择优。群内新增[点名接力和话题分支](local-usage.md#点名接力与话题分支)，普通发言只保存到本地。复用现有数据库结构。四条隔离场景的真实 CLI 验收首轮通过三条，修复分叉结束状态并单独复测后全部通过。详见[验收记录](../openspec/changes/agenthub-in-session-collaboration/acceptance.md#真实-cli-验收)。

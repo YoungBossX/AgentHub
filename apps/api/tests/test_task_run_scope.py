@@ -3969,6 +3969,274 @@ def test_safe_audit_metadata_only_exposes_protected_categories_and_count(
     assert scope_snapshot_from_metadata(invalid_count).available is False
 
 
+@pytest.mark.parametrize("layer", ["index", "tree"])
+def test_scope_git_layer_resolves_fixed_exclusions_once(tmp_path, monkeypatch, layer):
+    root, observations = task_run_scope._lexical_worktree_root(tmp_path)
+    excluded = (root / ".git", root.parent / "external-gitdir")
+    paths = [f"src/{i}.py" for i in range(40)]
+    record = _git_index_record if layer == "index" else _git_tree_record
+    parse = getattr(task_run_scope, f"_parse_{layer}_entries")
+    calls = []
+    original = task_run_scope._relative_to_root
+
+    def observe(root, path, **kwargs):
+        calls.append(path)
+        return original(root, path, **kwargs)
+
+    monkeypatch.setattr(task_run_scope, "_relative_to_root", observe)
+    result = parse(
+        root,
+        b"".join(record(p) for p in [*paths, ".git/config", "src/.env"]),
+        excluded_roots=excluded,
+        root_observations=observations,
+        case_context=task_run_scope._CaseSemanticsContext(),
+    )
+    assert list(result) == paths
+    assert calls == list(excluded)
+
+
+def _scope_batch_fixture(tmp_path, monkeypatch):
+    _write_git_control_state(tmp_path)
+    paths = [f"area-{i % 6}/data/{i}.txt" for i in range(36)]
+    for path in paths:
+        file = tmp_path / path
+        file.parent.mkdir(exist_ok=True, parents=True)
+        file.write_text(path, encoding="utf-8")
+    (tmp_path / "area-0" / "empty").mkdir()
+    (tmp_path / "area-1" / ".env").write_bytes(b"isolated-protected-value")
+    (tmp_path / "area-2" / "data" / "extra").write_bytes(b"untracked")
+    _stub_git_layers(
+        monkeypatch,
+        index_output=b"".join(_git_index_record(p) for p in [*paths, "missing.txt"]),
+        tree_output=b"".join(_git_tree_record(p) for p in [*paths[1:], "missing.txt"]),
+    )
+
+
+def test_scope_workers_match_serial_and_do_not_reuse_evidence(tmp_path, monkeypatch):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    baseline = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert baseline.available
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    pools = []
+    factory = task_run_scope.ProcessPoolExecutor
+
+    def new_pool(**kwargs):
+        pools.append(kwargs["max_workers"])
+        return factory(**kwargs)
+
+    monkeypatch.setattr(task_run_scope, "ProcessPoolExecutor", new_pool)
+    parallel = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert pools == [2]
+    assert parallel.available
+    assert parallel.to_metadata(include_internal=True) == baseline.to_metadata(include_internal=True)
+    assert parallel._trusted_git_dir == baseline._trusted_git_dir
+    assert parallel._transitioned_protected_paths == baseline._transitioned_protected_paths
+    (tmp_path / "area-1" / ".env").write_bytes(b"changed")
+    (tmp_path / "area-2" / "data" / "extra").write_bytes(b"edited")
+    current = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert pools == [2, 2]
+    assert current.available
+    assert current.protected_control_digest != parallel.protected_control_digest
+    assert task_run_scope._changed_paths(parallel.entries, current.entries) == (
+        "area-2/data/extra",
+    )
+
+
+@pytest.mark.parametrize("fault", ["raised", "short", "changed", "missing_directory"])
+def test_scope_workers_reject_incomplete_or_unstable_pass(tmp_path, monkeypatch, fault):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    closed = []
+
+    class FaultyPool:
+        def __init__(self, **kwargs):
+            self.batches = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            closed.append(True)
+
+        def map(self, fn, items, **kwargs):
+            results = list(map(fn, items))
+            if fn.func is task_run_scope._scan_directory and fault == "missing_directory":
+                return iter(results[:-1])
+            if fn.func is task_run_scope._fingerprint_worktree_path:
+                self.batches += 1
+                if self.batches == 2:
+                    if fault == "raised":
+                        raise OSError("private worker details")
+                    if fault == "short":
+                        return iter(results[:-1])
+                    (tmp_path / "area-0/data/0.txt").write_bytes(b"late change")
+            return iter(results)
+
+    monkeypatch.setattr(task_run_scope, "ProcessPoolExecutor", FaultyPool)
+    snapshot = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert closed == [True]
+    assert not snapshot.available
+    assert not snapshot.entries
+    assert snapshot.reason == "scope_capture_unavailable"
+    assert "private" not in str(snapshot.to_metadata(include_internal=True))
+
+
+def test_scope_worker_count_limits_spawn_to_eligible_windows_hosts(monkeypatch):
+    host = SimpleNamespace(name="nt", cpu_count=lambda: 28)
+    main = SimpleNamespace(__file__="server.py")
+    process = SimpleNamespace(daemon=False)
+    monkeypatch.setattr(task_run_scope, "os", host)
+    monkeypatch.setattr(task_run_scope, "sys", SimpleNamespace(modules={"__main__": main}))
+    monkeypatch.setattr(task_run_scope, "multiprocessing", SimpleNamespace(current_process=lambda: process))
+    count = task_run_scope._scope_worker_count
+    assert count(511) == 0
+    assert count(512) == 8
+    host.process_cpu_count = lambda: 5
+    assert count(512) == 2
+    host.process_cpu_count = lambda: 3
+    assert count(512) == 0
+    host.process_cpu_count = lambda: 4
+    assert count(512) == 2
+    process.daemon = True
+    assert count(512) == 0
+    process.daemon = False
+    main.__file__ = "<stdin>"
+    assert count(512) == 0
+    main.__file__ = "server.py"
+    host.name = "posix"
+    assert count(512) == 0
+
+
+def test_scope_workers_reserve_one_pool_and_release_on_failure(monkeypatch):
+    created = []
+    closed = []
+
+    class Pool:
+        def __init__(self, *, max_workers, mp_context):
+            assert mp_context.get_start_method() == "spawn"
+            created.append(max_workers)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            closed.append(True)
+
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    monkeypatch.setattr(task_run_scope, "ProcessPoolExecutor", Pool)
+    with pytest.raises(RuntimeError, match="aborted"):
+        with task_run_scope._SnapshotWorkers(enabled=True) as outer:
+            outer.start(5000)
+            outer.start(5000)
+            with task_run_scope._SnapshotWorkers(enabled=True) as other:
+                other.start(5000)
+                assert other.pool is None
+            assert created == [2]
+            raise RuntimeError("aborted")
+    assert closed == [True]
+    with task_run_scope._SnapshotWorkers(enabled=True) as again:
+        again.start(5000)
+        assert again.pool is not None
+    assert created == [2, 2] and closed == [True, True]
+
+
+def test_scope_workers_preserve_all_capture_barriers(tmp_path, monkeypatch):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    order = []
+    active = []
+    for name, marker in (
+        ("_capture_protected_control_footprint", "protected"),
+        ("_capture_scope_entries", "ordinary"),
+    ):
+        original = getattr(task_run_scope, name)
+
+        def record(*args, _original=original, _marker=marker, **kwargs):
+            order.append(_marker)
+            result = _original(*args, **kwargs)
+            active.append(kwargs["workers"].pool is not None)
+            return result
+
+        monkeypatch.setattr(task_run_scope, name, record)
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    snapshot = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert snapshot.available
+    assert order == ["protected", "ordinary"] * 3 + ["protected"]
+    assert all(active)
+    entries = {e.path: e.status for e in snapshot.entries}
+    assert entries["area-0/empty"] == entries["area-2/data/extra"] == "untracked-present"
+    assert entries["missing.txt"] == "staged-modified-missing"
+    assert entries["area-0/data/0.txt"] == "staged-added-present"
+    assert set(snapshot.protected_categories) == {".env", ".git"}
+    assert "area-1/.env" not in entries
+
+
+def test_scope_workers_do_not_follow_hardlinks(tmp_path, monkeypatch):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    link = tmp_path / "area-1" / "linked"
+    os.link(tmp_path / "area-0/data/0.txt", link)
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    rejected = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert not rejected.available and not rejected.entries
+    assert rejected.reason == "scope_capture_unavailable"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows named data streams")
+def test_scope_workers_check_named_streams(tmp_path, monkeypatch):
+    _scope_batch_fixture(tmp_path, monkeypatch)
+    Path(str(tmp_path / "area-0/data/0.txt") + ":hidden").write_bytes(b"extra")
+    monkeypatch.setattr(task_run_scope, "_scope_worker_count", lambda _: 2)
+    rejected = capture_worktree_scope_snapshot(tmp_path, control_key="test")
+    assert not rejected.available and not rejected.entries
+    assert rejected.reason == "scope_capture_unavailable"
+
+
+def test_scope_git_layer_resolves_case_alias_again_for_each_record(tmp_path):
+    root = tmp_path / "CaseSensitive"
+    root.mkdir()
+    observations = task_run_scope._lexical_worktree_root(root)[1]
+    alias = root.with_name("casesensitive") / "control"
+    rules = iter(["sensitive", "insensitive"])
+    entries = task_run_scope._parse_index_entries(
+        root,
+        _git_index_record("control/one") + _git_index_record("control/two"),
+        excluded_roots=(alias,),
+        root_observations=observations,
+        case_context=task_run_scope._CaseSemanticsContext(lambda *_: next(rules)),
+    )
+    assert list(entries) == ["control/one"]
+
+
+def test_scope_worker_import_does_not_load_database_stack():
+    # Spawned workers must not initialize the server's model registry.
+    subprocess.run(
+        [
+            sys.executable, "-I", "-B", "-c",
+            "import sys; sys.path.insert(0, sys.argv[1]); import app.task_run_scope; "
+            "assert not {'app.models', 'sqlmodel', 'sqlalchemy'} & sys.modules.keys()",
+            str(Path(task_run_scope.__file__).resolve().parents[1]),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_scope_workers_recheck_empty_directory_after_scan(tmp_path, monkeypatch):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    scan = task_run_scope._scan_directory
+
+    def replace_after_scan(*args, **kwargs):
+        result = scan(*args, **kwargs)
+        if "empty" in result.files:
+            empty.rename(tmp_path / "original")
+            empty.mkdir()
+        return result
+
+    monkeypatch.setattr(task_run_scope, "_scan_directory", replace_after_scan)
+    with pytest.raises(task_run_scope._SnapshotCaptureError):
+        task_run_scope._collect_regular_files(tmp_path, ())
+
+
 def _write_git_control_state(tmp_path, gitdir_name: str = "git-control") -> None:
     gitdir = tmp_path / gitdir_name
     gitdir.mkdir()

@@ -1,23 +1,25 @@
 from __future__ import annotations
 
 import ctypes
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import ExitStack
 from ctypes import wintypes
 from dataclasses import dataclass, field
+from functools import partial
 import hashlib
 import hmac
+import multiprocessing
 import os
 from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
-from threading import RLock
-from typing import Any, Callable, Literal
+import sys
+from threading import BoundedSemaphore, RLock
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Literal
 
-from app.target_registry import (
-    TargetProject,
-    is_canonical_repository_path,
-)
+from app.repository_paths import is_canonical_repository_path
 from app.scope_runtime import (
     ScopeRuntimeContext,
     TargetLockAcquisitionContext,
@@ -32,6 +34,10 @@ from app.scope_runtime import (
     require_task_run_scope_runtime_context,
     _is_sha256,
 )
+
+
+if TYPE_CHECKING:
+    from app.target_registry import TargetProject
 
 
 SCOPE_SNAPSHOT_SCHEMA_VERSION = "agenthub.task_run_scope.v2"
@@ -99,6 +105,44 @@ _CASE_SEMANTICS_ALIASES = {
     "unknown": "unknown",
 }
 _WINDOWS_STREAM_API_LOCK = RLock()
+_SCOPE_POOL_SLOT = BoundedSemaphore(1)
+
+
+def _scope_worker_count(entries: int) -> int:
+    """Reserve CPU for the API and avoid spawning for small or embedded runs."""
+    if os.name != "nt" or entries < 512 or multiprocessing.current_process().daemon:
+        return 0
+    main = getattr(sys.modules.get("__main__"), "__file__", None)
+    if not main or str(main).startswith("<") or getattr(sys, "frozen", False):
+        return 0
+    cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+    return min(8, cpus // 2) if cpus >= 4 else 0
+
+
+class _SnapshotWorkers(ExitStack):
+    """One optional pool per capture. Never share work or results across runs."""
+
+    def __init__(self, *, enabled: bool) -> None:
+        super().__init__()
+        self._pending = enabled
+        self.pool: ProcessPoolExecutor | None = None
+
+    def start(self, entries: int) -> None:
+        if not self._pending:
+            return
+        count = _scope_worker_count(entries)
+        if not count:
+            return
+        self._pending = False
+        if not _SCOPE_POOL_SLOT.acquire(blocking=False):
+            return
+        # Drain workers before releasing the slot, including on capture failure.
+        self.callback(_SCOPE_POOL_SLOT.release)
+        self.pool = self.enter_context(
+            ProcessPoolExecutor(
+                max_workers=count, mp_context=multiprocessing.get_context("spawn")
+            )
+        )
 
 
 def _resolve_git_executable() -> str | None:
@@ -394,77 +438,44 @@ def capture_worktree_scope_snapshot(
         root, root_observations = _lexical_worktree_root(worktree_path)
         key = _control_key_bytes(control_key)
         case_context = _CaseSemanticsContext(case_semantics_resolver)
-        _require_path_observations(root_observations)
-        protected_initial = _capture_protected_control_footprint(
-            root,
-            key,
-            trusted_git_dir=trusted_git_dir,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        entries_initial = _capture_scope_entries(
-            root,
-            protected_initial.trusted_git_dir,
-            protected_initial.excluded_roots,
-            trusted_git_dir_identity=protected_initial.trusted_git_dir_identity,
-            runner=runner,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        protected_middle = _capture_protected_control_footprint(
-            root,
-            key,
-            trusted_git_dir=protected_initial.trusted_git_dir,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        entries_final = _capture_scope_entries(
-            root,
-            protected_initial.trusted_git_dir,
-            protected_middle.excluded_roots,
-            trusted_git_dir_identity=protected_initial.trusted_git_dir_identity,
-            runner=runner,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        protected_final = _capture_protected_control_footprint(
-            root,
-            key,
-            trusted_git_dir=protected_initial.trusted_git_dir,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        entries_terminal = _capture_scope_entries(
-            root,
-            protected_initial.trusted_git_dir,
-            protected_final.excluded_roots,
-            trusted_git_dir_identity=protected_initial.trusted_git_dir_identity,
-            runner=runner,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        protected_terminal = _capture_protected_control_footprint(
-            root,
-            key,
-            trusted_git_dir=protected_initial.trusted_git_dir,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-        _require_path_observations(root_observations)
-        if not (
-            protected_initial
-            == protected_middle
-            == protected_final
-            == protected_terminal
-            and entries_initial == entries_final == entries_terminal
+        # Keep the original barriers: protected, then three independent
+        # (ordinary, protected) pairs. Only siblings within a pass can overlap.
+        ordinary: list[tuple[ScopeEntry, ...]] = []
+        protected: list[_ProtectedFootprint] = []
+        with _SnapshotWorkers(
+            enabled=runner is None and case_semantics_resolver is None
+        ) as workers:
+            for index in range(4):
+                _require_path_observations(root_observations)
+                control = _capture_protected_control_footprint(
+                    root,
+                    key,
+                    trusted_git_dir=trusted_git_dir if not protected else protected[0].trusted_git_dir,
+                    root_observations=root_observations,
+                    case_context=case_context,
+                    workers=workers,
+                )
+                protected.append(control)
+                _require_path_observations(root_observations)
+                if index == 3:
+                    break
+                entries = _capture_scope_entries(
+                    root,
+                    protected[0].trusted_git_dir,
+                    control.excluded_roots,
+                    trusted_git_dir_identity=protected[0].trusted_git_dir_identity,
+                    runner=runner,
+                    root_observations=root_observations,
+                    case_context=case_context,
+                    workers=workers,
+                )
+                ordinary.append(entries)
+        protected_initial = protected[0]
+        if any(item != protected_initial for item in protected[1:]) or not (
+            ordinary[0] == ordinary[1] == ordinary[2]
         ):
             raise _SnapshotCaptureError
+        entries_initial = ordinary[0]
         _require_path_observations(root_observations)
     except Exception:
         return _unavailable_snapshot("scope_capture_unavailable")
@@ -671,6 +682,7 @@ def _capture_protected_control_footprint(
     trusted_git_dir: str | os.PathLike[str] | None,
     root_observations: _PathObservations,
     case_context: _CaseSemanticsContext,
+    workers: _SnapshotWorkers | None = None,
 ) -> _ProtectedFootprint:
     _require_root_observations(root, root_observations)
     resolved_git_control = _resolve_child_entry(
@@ -722,6 +734,7 @@ def _capture_protected_control_footprint(
             excluded_roots,
             root_observations=root_observations,
             case_context=case_context,
+            workers=workers,
         )
         _collect_tree_records(
             gitdir,
@@ -742,6 +755,7 @@ def _capture_protected_control_footprint(
             excluded_roots,
             root_observations=root_observations,
             case_context=case_context,
+            workers=workers,
         )
         _collect_tree_records(
             gitdir,
@@ -796,6 +810,7 @@ def _capture_protected_control_footprint(
             excluded_roots,
             root_observations=root_observations,
             case_context=case_context,
+            workers=workers,
         )
         _collect_tree_records(
             gitdir,
@@ -1016,6 +1031,7 @@ def _capture_scope_entries(
     runner: Callable[..., Any] | None,
     root_observations: _PathObservations,
     case_context: _CaseSemanticsContext,
+    workers: _SnapshotWorkers,
 ) -> tuple[ScopeEntry, ...]:
     _require_root_observations(root, root_observations)
     index_output = _run_scope_git_command(
@@ -1051,21 +1067,26 @@ def _capture_scope_entries(
         case_context=case_context,
     )
 
-    worktree_fingerprints = {
-        path: _fingerprint_worktree_path(
-            root,
-            path,
-            absent_allowed=False,
-            root_observations=root_observations,
-        )
-        for path in _collect_regular_files(
-            root,
-            excluded_roots,
-            root_observations=root_observations,
-            case_context=case_context,
-        )
-    }
     metadata_paths = set(index_entries) | set(tree_entries)
+    paths = _collect_regular_files(
+        root,
+        excluded_roots,
+        root_observations=root_observations,
+        case_context=case_context,
+        workers=workers,
+    )
+    read_path = partial(
+        _fingerprint_worktree_path,
+        root,
+        absent_allowed=False,
+        root_observations=root_observations,
+    )
+    fingerprints = (
+        workers.pool.map(read_path, paths, chunksize=16)
+        if workers.pool is not None
+        else map(read_path, paths)
+    )
+    worktree_fingerprints = dict(zip(paths, fingerprints, strict=True))
     for path in metadata_paths - set(worktree_fingerprints):
         fingerprint = _fingerprint_worktree_path(
             root,
@@ -1236,6 +1257,7 @@ def _parse_index_entries(
     case_context: _CaseSemanticsContext,
 ) -> dict[str, tuple[_GitLayerEntry, ...]]:
     parsed: dict[str, dict[int, _GitLayerEntry]] = {}
+    excluded = _metadata_exclusions(root, excluded_roots, root_observations, case_context)
     for field in _nul_fields(output):
         metadata, raw_path = _split_git_record(field)
         try:
@@ -1254,13 +1276,7 @@ def _parse_index_entries(
         path = _decode_repository_path(raw_path)
         if not _is_valid_repository_path(path):
             raise _SnapshotCaptureError
-        if _is_protected_or_excluded_path(
-            root,
-            path,
-            excluded_roots,
-            root_observations=root_observations,
-            case_context=case_context,
-        ):
+        if excluded(path):
             continue
         stage = int(stage_text)
         path_entries = parsed.setdefault(path, {})
@@ -1268,6 +1284,7 @@ def _parse_index_entries(
             raise _SnapshotCaptureError
         path_entries[stage] = _GitLayerEntry(mode=mode, oid=oid, stage=stage)
 
+    _require_root_observations(root, root_observations)
     return {
         path: tuple(entry for _, entry in sorted(entries.items()))
         for path, entries in parsed.items()
@@ -1283,6 +1300,7 @@ def _parse_tree_entries(
     case_context: _CaseSemanticsContext,
 ) -> dict[str, _GitLayerEntry]:
     entries: dict[str, _GitLayerEntry] = {}
+    excluded = _metadata_exclusions(root, excluded_roots, root_observations, case_context)
     for field in _nul_fields(output):
         metadata, raw_path = _split_git_record(field)
         try:
@@ -1301,17 +1319,12 @@ def _parse_tree_entries(
         path = _decode_repository_path(raw_path)
         if not _is_valid_repository_path(path):
             raise _SnapshotCaptureError
-        if _is_protected_or_excluded_path(
-            root,
-            path,
-            excluded_roots,
-            root_observations=root_observations,
-            case_context=case_context,
-        ):
+        if excluded(path):
             continue
         if path in entries:
             raise _SnapshotCaptureError
         entries[path] = _GitLayerEntry(mode=mode, oid=oid)
+    _require_root_observations(root, root_observations)
     return entries
 
 
@@ -1336,15 +1349,13 @@ def _split_git_record(field: bytes) -> tuple[bytes, bytes]:
     return metadata, raw_path
 
 
-def _is_protected_or_excluded_path(
+def _relative_exclusions(
     root: Path,
-    path: str,
     excluded_roots: tuple[Path, ...],
-    *,
     root_observations: _PathObservations,
     case_context: _CaseSemanticsContext,
-) -> bool:
-    excluded_relative_roots = tuple(
+) -> tuple[str, ...]:
+    return tuple(
         relative
         for excluded_root in excluded_roots
         if (
@@ -1357,6 +1368,48 @@ def _is_protected_or_excluded_path(
         )
         is not None
     )
+
+
+def _metadata_exclusions(
+    root: Path,
+    excluded_roots: tuple[Path, ...],
+    root_observations: _PathObservations,
+    case_context: _CaseSemanticsContext,
+) -> Callable[[str], bool]:
+    # Only the root projection is invariant within a Git byte stream. A
+    # differently-cased absolute prefix may require a live filesystem probe.
+    def needs_case_probe(path: Path) -> bool:
+        for left, right in zip(path.parts, root.parts):
+            if left != right:
+                return _ascii_casefold(left) == _ascii_casefold(right)
+        return False
+
+    _require_root_observations(root, root_observations)
+    dynamic = any(needs_case_probe(path) for path in excluded_roots)
+    fixed = None if dynamic else _relative_exclusions(
+        root, excluded_roots, root_observations, case_context
+    )
+    return partial(
+        _is_protected_or_excluded_path,
+        root,
+        excluded_roots=excluded_roots,
+        root_observations=root_observations,
+        case_context=case_context,
+        fixed=fixed,
+    )
+
+
+def _is_protected_or_excluded_path(
+    root: Path,
+    path: str,
+    excluded_roots: tuple[Path, ...],
+    *,
+    root_observations: _PathObservations,
+    case_context: _CaseSemanticsContext,
+    fixed: tuple[str, ...] | None = None,
+) -> bool:
+    if fixed is None:
+        fixed = _relative_exclusions(root, excluded_roots, root_observations, case_context)
     return _is_protected_repository_path_at(
         path,
         root=root,
@@ -1364,7 +1417,7 @@ def _is_protected_or_excluded_path(
         case_context=case_context,
     ) or _is_excluded_relative_path(
         path,
-        excluded_relative_roots,
+        fixed,
         root=root,
         root_observations=root_observations,
         case_context=case_context,
@@ -1523,61 +1576,49 @@ def _scope_entry_fingerprint(
     return digest.hexdigest()
 
 
-def _collect_regular_files(
-    root: Path,
-    excluded_roots: tuple[Path, ...],
-    *,
-    root_observations: _PathObservations | None = None,
-    case_context: _CaseSemanticsContext | None = None,
-) -> tuple[str, ...]:
-    case_context = case_context or _CaseSemanticsContext()
-    root_observations = _root_observations_or_capture(root, root_observations)
-    excluded_relative_roots = tuple(
-        relative
-        for excluded_root in excluded_roots
-        if (
-            relative := _relative_to_root(
-                root,
-                excluded_root,
-                root_observations=root_observations,
-                case_context=case_context,
-            )
-        )
-        is not None
-    )
-    files: list[str] = []
+@dataclass
+class _DirectoryScan:
+    child_count: int
+    directories: list[tuple[str, _PathObservations]] = field(default_factory=list)
+    files: list[str] = field(default_factory=list)
+    protected: list[tuple[str, str, _PathObservations]] = field(default_factory=list)
 
-    def visit(
-        directory: Path,
-        prefix: str,
-        observations: _PathObservations,
-    ) -> bool:
-        children = _stable_scandir(directory, observations)
+
+def _scan_directory(
+    item: tuple[str, _PathObservations],
+    *,
+    root: Path,
+    root_observations: _PathObservations,
+    excluded: tuple[str, ...],
+    case_context: _CaseSemanticsContext,
+    protected: bool,
+) -> _DirectoryScan:
+    """Check a single directory against its parent's observed identity chain."""
+    prefix, observations = item
+    directory = observations[-1][0]
+    children = _stable_scandir(directory, observations)
+    result = _DirectoryScan(child_count=len(children))
+    _require_path_observations(observations)
+    if prefix and not children and not protected:
+        result.files.append(prefix)
+    for child in children:
         _require_path_observations(observations)
-        if not children:
-            _require_path_observations(observations)
-            return True
-        for child in children:
-            _require_path_observations(observations)
-            if not prefix and _is_top_level_git_name(
-                child.name,
-                directory,
-                observations,
-                case_context,
-            ):
-                continue
-            relative = f"{prefix}/{child.name}" if prefix else child.name
-            path = Path(child.path)
-            if _is_excluded_relative_path(
-                relative,
-                excluded_relative_roots,
-                root=root,
-                root_observations=root_observations,
-                directory=directory,
-                observations=observations,
-                case_context=case_context,
-            ):
-                continue
+        if not prefix and _is_top_level_git_name(
+            child.name, directory, observations, case_context
+        ):
+            continue
+        relative = f"{prefix}/{child.name}" if prefix else child.name
+        if _is_excluded_relative_path(
+            relative,
+            excluded,
+            root=root,
+            root_observations=root_observations,
+            directory=directory,
+            observations=observations,
+            case_context=case_context,
+        ):
+            continue
+        if not protected:
             if _is_protected_repository_path_at(
                 relative,
                 root=root,
@@ -1589,25 +1630,93 @@ def _collect_regular_files(
                 continue
             if not _is_valid_repository_path(relative):
                 raise _SnapshotCaptureError
-            kind, child_observations = _stable_dir_entry_observations(
-                child,
-                observations,
+        kind, child_observations = _stable_dir_entry_observations(child, observations)
+        if protected:
+            category = _protected_category_at(
+                relative,
+                root=root,
+                root_observations=root_observations,
+                directory=directory,
+                observations=observations,
+                case_context=case_context,
             )
-            if kind == "symlink":
+            if category is not None:
+                result.protected.append((category, relative, child_observations))
+                continue
+        if kind == "directory":
+            result.directories.append((relative, child_observations))
+        elif not protected:
+            if kind != "file":
                 raise _SnapshotCaptureError
-            if kind == "file":
-                _require_path_observations(child_observations)
-                files.append(relative)
-            elif kind == "directory":
-                if visit(path, relative, child_observations):
-                    _require_path_observations(child_observations)
-                    files.append(relative)
-        _require_path_observations(observations)
-        return False
+            _require_path_observations(child_observations)
+            result.files.append(relative)
+    _require_path_observations(observations)
+    return result
 
-    visit(root, "", root_observations)
+
+def _walk_worktree(
+    root: Path,
+    excluded_roots: tuple[Path, ...],
+    *,
+    root_observations: _PathObservations,
+    case_context: _CaseSemanticsContext,
+    protected: bool,
+    workers: _SnapshotWorkers | None,
+) -> Iterator[_DirectoryScan]:
     _require_root_observations(root, root_observations)
-    return tuple(files)
+    scan = partial(
+        _scan_directory,
+        root=root,
+        root_observations=root_observations,
+        excluded=_relative_exclusions(root, excluded_roots, root_observations, case_context),
+        case_context=case_context,
+        protected=protected,
+    )
+    level = [("", root_observations)]
+    visited: list[_PathObservations] = []
+    seen = 0
+    while level:
+        # Descend only after the previous level validated every child. A
+        # worker receives identities, never the control key or file contents.
+        pool = workers.pool if workers is not None else None
+        scans = (
+            pool.map(scan, level)
+            if pool is not None and len(level) > 1
+            else map(scan, level)
+        )
+        next_level: list[tuple[str, _PathObservations]] = []
+        for (_, observations), result in zip(level, scans, strict=True):
+            seen += result.child_count
+            visited.append(observations)
+            next_level.extend(result.directories)
+            yield result
+        if workers is not None:
+            workers.start(seen)
+        level = next_level
+    # Re-check the whole chain after descent, including empty directories
+    # that may have been replaced after the worker returned.
+    for observations in reversed(visited):
+        _require_path_observations(observations)
+    _require_root_observations(root, root_observations)
+
+
+def _collect_regular_files(
+    root: Path,
+    excluded_roots: tuple[Path, ...],
+    *,
+    root_observations: _PathObservations | None = None,
+    case_context: _CaseSemanticsContext | None = None,
+    workers: _SnapshotWorkers | None = None,
+) -> tuple[str, ...]:
+    scans = _walk_worktree(
+        root,
+        excluded_roots,
+        root_observations=_root_observations_or_capture(root, root_observations),
+        case_context=case_context or _CaseSemanticsContext(),
+        protected=False,
+        workers=workers,
+    )
+    return tuple(path for result in scans for path in result.files)
 
 
 def _stable_scandir(
@@ -1893,76 +2002,21 @@ def _collect_worktree_protected_records(
     *,
     root_observations: _PathObservations,
     case_context: _CaseSemanticsContext,
+    workers: _SnapshotWorkers | None = None,
 ) -> None:
-    _require_root_observations(root, root_observations)
-    excluded_relative_roots = tuple(
-        relative
-        for excluded_root in excluded_roots
-        if (
-            relative := _relative_to_root(
-                root,
-                excluded_root,
-                root_observations=root_observations,
-                case_context=case_context,
-            )
-        )
-        is not None
+    scans = _walk_worktree(
+        root,
+        tuple(excluded_roots),
+        root_observations=root_observations,
+        case_context=case_context,
+        protected=True,
+        workers=workers,
     )
-
-    def visit(
-        directory: Path,
-        prefix: str,
-        observations: _PathObservations,
-    ) -> None:
-        children = _stable_scandir(directory, observations)
-        for child in children:
-            _require_path_observations(observations)
-            if not prefix and _is_top_level_git_name(
-                child.name,
-                directory,
-                observations,
-                case_context,
-            ):
-                continue
-            relative = f"{prefix}/{child.name}" if prefix else child.name
-            path = Path(child.path)
-            if _is_excluded_relative_path(
-                relative,
-                excluded_relative_roots,
-                root=root,
-                root_observations=root_observations,
-                directory=directory,
-                observations=observations,
-                case_context=case_context,
-            ):
-                continue
-            kind, child_observations = _stable_dir_entry_observations(
-                child,
-                observations,
+    for result in scans:
+        for category, relative, observations in result.protected:
+            _collect_tree_records(
+                observations[-1][0], f"protected/{relative}", records, audit, category, observations
             )
-            category = _protected_category_at(
-                relative,
-                root=root,
-                root_observations=root_observations,
-                directory=directory,
-                observations=observations,
-                case_context=case_context,
-            )
-            if category is not None:
-                _collect_tree_records(
-                    path,
-                    f"protected/{relative}",
-                    records,
-                    audit,
-                    category,
-                    child_observations,
-                )
-            elif kind == "directory":
-                visit(path, relative, child_observations)
-        _require_path_observations(observations)
-
-    visit(root, "", root_observations)
-    _require_root_observations(root, root_observations)
 
 
 def _collect_tree_records(

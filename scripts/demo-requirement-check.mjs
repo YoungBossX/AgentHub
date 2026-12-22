@@ -55,6 +55,8 @@ try {
   assert.ok(["msedge", "chrome", "chromium"].includes(channel))
   phase = "browser_launch"
   browser = await chromium.launch({ headless: true, chromiumSandbox: true, timeout: 10000,
+    // Routes serve all content locally. Avoid pending DNS lookups delaying Edge shutdown.
+    ...(process.platform === "win32" ? { args: ["--host-resolver-rules=MAP * ^NOTFOUND"] } : {}),
     ...(channel === "chromium" ? {} : { channel }) })
   phase = "browser_execution"
   browserVersion = browser.version()

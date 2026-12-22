@@ -67,7 +67,7 @@ def test_browser_receipts_require_exact_coverage_and_successful_process(tamper):
     assert parse_browser_result(result, frozen)["status"] == "unavailable"
 
 
-@pytest.mark.parametrize("case", ["login", "heading", "button", "wrong_text", "disabled", "missing_required", "runtime_error", "network"])
+@pytest.mark.parametrize("case", ["login", "heading", "button", "wrong_text", "disabled", "missing_required", "runtime_error", "network", "websocket"])
 def test_real_browser_requirement_checks(app_copy, case):
     path = app_copy / "apps/demo/src/App.tsx"
     source = path.read_text(encoding="utf-8")
@@ -85,6 +85,7 @@ def test_real_browser_requirement_checks(app_copy, case):
         if case == "disabled": source = source.replace('type="button"', 'type="button" disabled')
         if case == "runtime_error": source = 'throw new Error("runtime fixture");\n' + source
         if case == "network": source = 'void fetch("https://example.invalid/blocked").catch(() => {});\n' + source
+        if case == "websocket": source = 'new WebSocket("wss://example.invalid/blocked");\n' + source
     path.write_text(source, encoding="utf-8")
     before = path.read_bytes()
     result = validate_copy(app_copy, threading.Event(), requirement_contract=frozen)
@@ -94,6 +95,10 @@ def test_real_browser_requirement_checks(app_copy, case):
     assert result["functional"]["status"] == expected
     assert len(result["functional"]["checks"]) == len(check_ids(frozen))
     assert result["functional"]["browserVersion"] != "unknown"
+    if case in {"network", "websocket"}:
+        failures = [check for check in result["functional"]["checks"] if check["status"] == "failed"]
+        assert [check["id"] for check in failures] == ["desktop.runtime", "narrow.runtime"]
+        assert all("Unexpected network" in check["detail"] for check in failures)
     assert path.read_bytes() == before
 
 
