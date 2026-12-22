@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 from xml.etree import ElementTree as ET
 
+import pytest
+
 
 ROOM_MODES = {
     "split": "讨论分工", "compare": "同题择优", "repair": "冲突返工",
@@ -28,6 +30,40 @@ WINDOWS_SKIPS = {
     "test_windows_directory_path_observation_ignores_transient_enumeration_bit":
         "runtime does not expose the transient directory bit",
 }
+
+GROUPS = ("acceptance", "collaboration", "core")
+
+
+def group_for(module, frozen):
+    if module in frozen:
+        return "acceptance"
+    if module.startswith(("tests/test_room_", "tests/test_session_", "tests/test_work")):
+        return "collaboration"
+    return "core"
+
+
+def pytest_addoption(parser):
+    parser.addoption("--ci-group", choices=GROUPS, required=True)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """Enabled explicitly with -p. Keep module fixtures and Agent Eval together."""
+    from benchmarks.agent_eval import load_catalog
+
+    group = config.getoption("--ci-group")
+    catalog, _ = load_catalog()
+    frozen = {row["node"].split("::", 1)[0] for row in catalog["regression"]}
+    frozen.add("tests/test_room_browser.py")
+    selected, other = [], []
+    for item in items:
+        module = item.nodeid.split("::", 1)[0]
+        (selected if group_for(module, frozen) == group else other).append(item)
+    if not selected:
+        raise pytest.UsageError(f"Empty CI group: {group}")
+    print(f"API group {group}: {len(selected)} of {len(items)} cases")
+    config.hook.pytest_deselected(items=other)
+    items[:] = selected
 
 
 def verify(report: ET.Element, *, windows: bool) -> str:

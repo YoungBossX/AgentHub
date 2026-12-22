@@ -1,144 +1,150 @@
 name: CI
 
 on:
-  pull_request:
   push:
+    branches: [V1, dev, main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: Publish the current V1 homepage after full verification
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-jobs:
-  checks:
-    name: AgentHub checks
-    runs-on: ubuntu-24.04
-    env:
-      # The system Chrome has Ubuntu's AppArmor user-namespace profile.
-      # Keep chromiumSandbox enabled; never fall back to --no-sandbox.
-      AGENTHUB_VALIDATION_BROWSER_CHANNEL: chrome
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
+jobs:
+  plan:
+    name: Check changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Check whether the previous push passed
+        if: github.event_name == 'push'
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=$GITHUB_REF_NAME&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""') || sha=""
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the committed diff and select checks
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GREEN_SHA: ${{ steps.previous.outputs.sha }}
+          PUBLISH_PAGES: ${{ inputs.publish_pages }}
+        run: python3 scripts/ci_delivery.py plan
+
+  checks:
+    name: AgentHub checks
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      AGENTHUB_VALIDATION_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          version: 10.33.4
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: Verify sandboxed browser for requirement validation
         timeout-minutes: 3
         run: node scripts/ci-browser-probe.mjs
 
-      - name: Install API dependencies
+      - name: Validate public examples and recorded results
         run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install -r apps/api/requirements.txt
-
-      - name: Verify decision records and interactive timelines
-        run: node scripts/check-agent-decisions.mjs
-
-      - name: Replay repository repairs and verify the comparison page offline
-        run: |
-          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_engineering --replay)
+          node scripts/check-agent-decisions.mjs
           (cd apps/api && ../../.venv/bin/python -m benchmarks.engineering_page)
           node scripts/check-engineering.mjs
+          node examples/code-search/check.mjs
 
-      - name: Verify the interactive code search example
-        run: node examples/code-search/check.mjs
+      - name: Check tooling, frontend and demo
+        if: needs.plan.outputs.mode == 'full'
+        run: |
+          pnpm check
+          pnpm test:local
+          pnpm test:web
+          pnpm demo:api:test
+          .venv/bin/python -m pytest -q examples/refund
 
-      - name: Test local refund example and browser flow
-        run: .venv/bin/python -m pytest -q examples/refund
+      - name: Verify archived receipts and reference solutions offline
+        if: needs.plan.outputs.mode == 'full'
+        run: |
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_engineering --replay)
+          bash scripts/agent-eval.sh evidence
+          for suite in coding repo history multilingual compound; do
+            bash "scripts/$suite-eval.sh" audit
+          done
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_compound audit)
+          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_multilingual audit)
+          bash scripts/coding-eval.sh qualify
 
-      - name: Run checks
-        run: pnpm check
-
-      - name: Run tests
+      - name: Test API acceptance, Chrome and Agent Eval
+        if: needs.plan.outputs.mode == 'full'
         env:
           AGENTHUB_EVAL_CI: "1"
           AGENTHUB_CI_ACCEPTANCE: ubuntu
           AGENTHUB_TEST_ROOM_BROWSER: "1"
-          PYTEST_ADDOPTS: -rs
-        run: pnpm test
+        run: bash scripts/test-api.sh -rs --durations=10 -p benchmarks.ci_acceptance --ci-group acceptance
 
-      - name: Verify archived Agent Eval receipts offline
-        run: |
-          bash scripts/agent-eval.sh evidence
-          bash scripts/coding-eval.sh audit
-          bash scripts/repo-eval.sh audit
-          bash scripts/history-eval.sh audit
-          bash scripts/multilingual-eval.sh audit
-          bash scripts/compound-eval.sh audit
-          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_compound audit)
-          (cd apps/api && ../../.venv/bin/python -m benchmarks.verify_multilingual audit)
-
-      - name: Check programming tasks and reference solutions offline
-        run: bash scripts/coding-eval.sh qualify
-
-      - name: Check diff whitespace
-        run: git diff --check
+  api:
+    name: API · ${{ matrix.group }}
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        group: [core, collaboration]
+    env:
+      AGENTHUB_VALIDATION_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bash scripts/test-api.sh -rs --durations=10 -p benchmarks.ci_acceptance --ci-group ${{ matrix.group }}
 
   windows:
     name: Windows checks and Edge collaboration
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
     runs-on: windows-2025
     timeout-minutes: 35
     env:
       AGENTHUB_VALIDATION_BROWSER_CHANNEL: msedge
       PYTHONUTF8: "1"
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup
         with:
-          version: 10.33.4
-          run_install: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
+          python: "3.12"
       - name: Verify sandboxed Edge
         timeout-minutes: 3
         run: node scripts/ci-browser-probe.mjs
-
-      - name: Install API dependencies
-        shell: bash
-        run: |
-          python -m venv .venv
-          .venv/Scripts/python.exe -m pip install -r apps/api/requirements.txt
-
       - name: Test desktop and local tooling
         run: pnpm test:local
-
       - name: Test Windows platform and collaboration flows
         shell: bash
         timeout-minutes: 25
@@ -147,8 +153,43 @@ jobs:
           AGENTHUB_TEST_ROOM_BROWSER: "1"
           AGENTHUB_PYTEST_TEMP_ROOT: ${{ runner.temp }}
         run: |
-          bash scripts/test-api.sh -v -rs --tb=short \
+          bash scripts/test-api.sh -v -rs --tb=short --durations=10 \
             tests/test_business_contracts.py tests/test_execution_worktrees.py \
             tests/test_external_workspaces.py tests/test_target_registry.py \
             tests/test_task_run_scope.py tests/test_user_code_edits.py \
             tests/test_windows_connection_cleanup.py tests/test_room_browser.py
+
+  gate:
+    name: CI result
+    needs: [plan, checks, api, windows]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every selected job
+        env:
+          PLAN: ${{ needs.plan.result }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          CHECKS: ${{ needs.checks.result }}
+          API: ${{ needs.api.result }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          test "$PLAN" = success
+          case "$MODE:$CHECKS:$API:$WINDOWS" in
+            full:success:success:success|site:success:skipped:skipped|docs:skipped:skipped:skipped) ;;
+            *) exit 1 ;;
+          esac
+          echo "Verified $MODE on $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  pages:
+    needs: [plan, gate]
+    if: >-
+      !cancelled() && needs.gate.result == 'success' &&
+      needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/V1' &&
+      github.repository == 'YoungBossX/AgentHub' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

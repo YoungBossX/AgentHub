@@ -1,0 +1,31 @@
+name: Prepare AgentHub
+description: Reuse package downloads and install the pinned project dependencies.
+inputs:
+  python:
+    description: Python version for this platform
+    required: false
+    default: "3.11"
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      with:
+        run_install: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: pnpm-lock.yaml
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      with:
+        python-version: ${{ inputs.python }}
+        cache: pip
+        cache-dependency-path: apps/api/requirements.txt
+    - name: Install locked dependencies
+      shell: bash
+      run: |
+        pnpm install --frozen-lockfile --prefer-offline
+        python -m venv .venv
+        source scripts/python-env.sh
+        "$AGENTHUB_PYTHON_BIN" -m pip install --disable-pip-version-check -r apps/api/requirements.txt

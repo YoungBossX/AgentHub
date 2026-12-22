@@ -1,59 +1,50 @@
 name: Publish project homepage
 
 on:
-  push:
-    branches: [V1]
-    paths:
-      - index.html
-      - docs/images/showcase/brand-icon.png
-      - assets/showcase/*.png
-      - assets/showcase/*.svg
-      - .github/workflows/pages.yml
-  workflow_dispatch:
+  workflow_call:
 
 permissions: {}
 
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
-
 jobs:
   package:
-    if: github.ref == 'refs/heads/V1'
+    if: >-
+      github.repository == 'YoungBossX/AgentHub' && github.ref == 'refs/heads/V1' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Copy only the homepage and its public images
-        shell: bash
-        run: |
-          set -eu
-          site="$RUNNER_TEMP/agenthub-pages"
-          mkdir "$site"
-          for asset in index.html docs/images/showcase/brand-icon.png \
-            assets/showcase/{desk,assistants,integrated,pair,stale,receipt}.png \
-            assets/showcase/{arch,seq,branches}.svg; do
-            test -f "$asset" && test ! -L "$asset" || exit 1
-            install -Dm644 "$asset" "$site/$asset"
-          done
-
-      - uses: actions/upload-pages-artifact@v5
+      - name: Package the verified homepage and public images
+        run: python3 scripts/ci_delivery.py pack
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: ${{ runner.temp }}/agenthub-pages
+          retention-days: 1
 
   deploy:
     needs: package
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Reject stale V1 deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/V1" --jq '.object.sha')
+          test "$current" = "$GITHUB_SHA"
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

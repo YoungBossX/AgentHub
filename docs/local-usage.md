@@ -707,9 +707,32 @@ GitHub CI 在 Ubuntu 24.04 上用预装的 Chrome 做全量回归，在 Windows 
 配置错误或执行中断；诊断只返回固定分类，隐藏原始启动参数和主机路径。修复环境后发起新运行。
 未知或没有明确 `target` 的任务不会根据网页内容猜测验收目标，显示“未覆盖此需求”。
 
+### CI 与主页发布
+
+[CI](../.github/workflows/ci.yml) 处理 V1、dev、main 的推送、拉取请求和手动检查。开发分支通过拉取请求验证。同一分支连续推送或同一拉取请求更新时，会取消上一次同类运行。查看 `CI result` 可判断本次应跑的任务是否都已成功。
+
+| 变更 | 执行内容 |
+| --- | --- |
+| 仅普通说明文档 | 检查提交差异和主页文件清单。涉及 README 时增加网页交互检查 |
+| 仅主页或发布清单里的图片 | 再核对公开数据和交互示例 |
+| 代码、工作流、混合变更、未知范围或手动运行 | Ubuntu 全量检查、Windows 专项、双浏览器验收和历史评测复核 |
+
+比较时保留改名前后的路径。若推送基线和最近一次成功推送不符，如上一轮被取消，按全量处理，V1 同时重新核对发布。普通代码推送无需重复发布相同图片。V1 的主页或发布流程变更通过检查后，才会调用 [Pages](../.github/workflows/pages.yml)。发布前再次核对 V1 的当前提交。发布包只含 `index.html` 和 [10 张图片](../scripts/ci_delivery.py)，保留 1 天。其他分支与拉取请求都不会部署。
+
+在 GitHub Actions 中选择 **CI → Run workflow** 即可全量复验。手动发布需选择 V1 并勾选发布选项。固定容器镜像的校验仍需单独启动。各任务只缓存 pnpm 与 pip 下载的包，使用锁定依赖重建运行环境。
+
+Ubuntu 的 API 测试按模块分三组并行运行。`acceptance` 包含 Agent Eval 冻结清单涉及的全部模块和九条浏览器测试。`collaboration` 运行其余的 `test_room_*`、`test_session_*` 和 `test_work*`，`core` 接收其他所有模块。每组有独立的测试库和 JUnit 报告。`pnpm test` 仍在本地一次执行全部测试。需要复现某组时，可在配置好浏览器的 Bash 中运行以下命令。
+
+```bash
+AGENTHUB_EVAL_CI=1 AGENTHUB_TEST_ROOM_BROWSER=1 AGENTHUB_VALIDATION_BROWSER_CHANNEL=msedge \
+  bash scripts/test-api.sh -p benchmarks.ci_acceptance --ci-group acceptance
+bash scripts/test-api.sh -p benchmarks.ci_acceptance --ci-group collaboration
+bash scripts/test-api.sh -p benchmarks.ci_acceptance --ci-group core
+```
+
 ### 协作界面自动验收
 
-每次推送和拉取请求都会在两个系统上运行[九条协作流程](../apps/api/tests/test_room_browser.py)，包括讨论分工、同题择优、冲突返工、分工求助、连续追问、运行中补充、历史分叉、带入未提交改动和群内接力。
+全量检查会在两个系统上运行[九条协作流程](../apps/api/tests/test_room_browser.py)，包括讨论分工、同题择优、冲突返工、分工求助、连续追问、运行中补充、历史分叉、带入未提交改动和群内接力。
 浏览器使用实际组件和 FastAPI 路由，分别检查 1280 和 375 像素宽度。测试通过本地进程模拟助手，不启动真实模型或连接手机。
 
 在已准备好依赖的仓库根目录，使用 Bash 单独复验。Windows 使用 Git Bash，已安装 Chrome 的 Linux 环境将 `msedge` 改为 `chrome`。

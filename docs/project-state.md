@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-22 · [CI 与主页发布](local-usage.md#ci-与主页发布)按提交分流。完整检查保留 Ubuntu、Windows、Agent Eval 和双浏览器协作验收，Ubuntu 的 API 用例分三组并行。主页由同一工作流在核对 V1 提交后发布。具体运行结果以对应 SHA 的 Actions 记录为准。
+
 2026-12-22 · [受管项目增量验收](../openspec/changes/agenthub-incremental-project-validation/acceptance.md)支持最多 2,048 个候选文件、16 MiB。两次满容量演练都完成了分工、验收和人工采纳。测试使用模拟写入者，真实 Git 和编译器。带基线 Node 测试的一组在本机 Docker 中通过 3/3，缺失的类型声明仍单独标注。可[配置声明式用例](local-usage.md#为项目添加声明式用例)或启用默认关闭的[隔离项目测试](local-usage.md#隔离项目测试)。
 
 2026-12-21 · [首次脚本任务提速](../openspec/changes/agenthub-first-script-performance/acceptance.md)在 Windows 上保留写入前后的完整工作树核验。6 组首任务对照中，自动发送或手动启动到完成并生成 Diff 的中位耗时从 78.58 秒降至 26.18 秒。测试使用内置脚本和固定的按钮修改指令，不含模型推理时间。

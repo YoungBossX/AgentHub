@@ -22,7 +22,10 @@ def test_ci_enables_browser_and_evidence_checks_in_the_same_step(job, profile, c
         for module in (*ci.WINDOWS_CHECKS, "tests.test_room_browser"):
             assert module.replace(".", "/") + ".py" in step["run"].split()
     else:
-        assert step["run"] == "pnpm test"
+        assert "scripts/test-api.sh" in step["run"]
+        assert "-p benchmarks.ci_acceptance --ci-group acceptance" in step["run"]
+        commands = "\n".join(s.get("run", "") for s in config["steps"]).splitlines()
+        assert {"pnpm check", "pnpm test:local", "pnpm test:web", "pnpm demo:api:test"} <= set(commands)
         assert step["env"]["AGENTHUB_EVAL_CI"] == "1"
 
 
