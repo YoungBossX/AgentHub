@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, readFile, realpath } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -89,7 +89,8 @@ test("invalid explicit Python fails rather than falling back; paths with spaces 
 
 test("doctor reads the selected SQLite schema without creating, migrating or seeding it", async t => {
   const root = path.resolve(import.meta.dirname, "..");
-  const dir = await mkdtemp(path.join(os.tmpdir(), "agenthub doctor 数据 "));
+  // Windows TEMP can use an 8.3 alias. The database guard requires a canonical path.
+  const dir = await mkdtemp(path.join(await realpath(os.tmpdir()), "agenthub doctor 数据 "));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const python = await resolvePython(root);
   const inspect = (file, doctor = true) => preflight({ apiPort: 0, webPort: 0, doctor }, root, {
