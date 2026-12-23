@@ -15,6 +15,7 @@ from app.adapters import AgentEvent
 from app.models import TaskRun
 from app.planner_providers import PlannerProviderResult
 from app.provider_gateway import ProviderHealthResult
+from app.requirement_validation import UNAVAILABLE_REASONS
 from app.scripted_mock import ScriptedMockAdapter
 from app.workflow_acceptance import contacts_acceptance, evaluate_scenario
 from app.workflow_suite import prepare_source, select_scenarios
@@ -102,13 +103,38 @@ def fake_writer(monkeypatch, scenario):
                         ProviderHealthResult(provider.provider_id, "codex", "healthy", True, "Explicit workflow test double"))
 
 
+def baseline_diagnostic(baseline):
+    # The full case is large enough to hide the failure stage in truncated CI logs.
+    stages = {**baseline.get("results", {}), "baseline": baseline}
+    parts = []
+    for name in ("baseline", "frontend", "backend", "integration", "environment"):
+        status = stages.get(name, {}).get("status")
+        if status in ("passed", "failed", "incomplete", "unavailable", "stale", "timeout", "cancelled"):
+            parts.append(f"{name}={status}")
+    code = stages.get("frontend", {}).get("functional", {}).get("diagnosticCode")
+    if isinstance(code, str) and code in UNAVAILABLE_REASONS:
+        parts.append(f"browser={code}")
+    return " ".join(parts)
+
+
+def test_baseline_diagnostic_keeps_browser_stage_without_echoing_logs_or_paths():
+    functional = {"diagnosticCode": "browser_launch_failed", "reason": "/private/chrome"}
+    baseline = {"status": "unavailable", "results": {
+        "frontend": {"status": "incomplete", "functional": functional, "log": "private page"},
+    }}
+    assert baseline_diagnostic(baseline) == "baseline=unavailable frontend=incomplete browser=browser_launch_failed"
+    functional["diagnosticCode"] = "/private/argument"
+    baseline["results"]["environment"] = {"status": "/private/path"}
+    assert baseline_diagnostic(baseline) == "baseline=unavailable frontend=incomplete"
+
+
 @pytest.mark.parametrize("case_id", [case.id for case in select_scenarios()])
 def test_real_prepare_proves_failing_baseline_without_provider(tmp_path, monkeypatch, case_id):
     async def forbidden(*args, **kwargs): pytest.fail("Prepare-only invoked provider")
     monkeypatch.setattr(run_engine.RunWorker, "run_once", forbidden)
     report = asyncio.run(workflow.run_benchmark(tmp_path / "fresh", case_id=case_id, prepare_only=True))
     case = report["cases"][0]
-    assert case["baselineFailing"] and case["verdict"] == "prepared", case
+    assert case["baselineFailing"] and case["verdict"] == "prepared", baseline_diagnostic(case["baseline"])
     assert report["summary"]["finalSuccessRate"] is None
     assert not (tmp_path / "fresh" / f"{case_id}-1" / "workflow.sqlite3").exists()
 

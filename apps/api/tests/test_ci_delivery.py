@@ -123,6 +123,19 @@ def workflow(name):
     return yaml.load((ROOT / ".github/workflows" / name).read_text("utf8"), Loader=yaml.BaseLoader)
 
 
+@pytest.mark.parametrize("job,channel", [("checks", "chrome"), ("api", "chrome"), ("windows", "msedge")])
+def test_every_api_runner_probes_its_own_browser_before_testing(job, channel):
+    config = workflow("ci.yml")["jobs"][job]
+    assert config["env"]["AGENTHUB_VALIDATION_BROWSER_CHANNEL"] == channel
+    steps = config["steps"]
+    [setup] = [i for i, step in enumerate(steps) if step.get("uses") == "./.github/actions/setup"]
+    [probe] = [i for i, step in enumerate(steps) if step.get("run") == "node scripts/ci-browser-probe.mjs"]
+    first_test = next(i for i, step in enumerate(steps) if "scripts/test-api.sh" in step.get("run", ""))
+    assert setup < probe < first_test
+    assert steps[probe]["timeout-minutes"] == "3"
+    assert not {"if", "continue-on-error", "env"}.intersection(steps[probe])
+
+
 def test_required_jobs_and_publish_permissions():
     cfg = workflow("ci.yml")
     assert set(cfg["on"]["push"]["branches"]) == {"V1", "main", "dev"}
@@ -137,8 +150,6 @@ def test_required_jobs_and_publish_permissions():
     assert jobs["pages"]["uses"] == "./.github/workflows/pages.yml"
     for job in ["plan", "checks", "api", "windows", "gate"]:
         assert "write" not in jobs[job].get("permissions", {}).values()
-    for job in ["checks", "api", "windows"]:
-        assert any(step.get("uses") == "./.github/actions/setup" for step in jobs[job]["steps"])
     pages = workflow("pages.yml")
     assert set(pages["on"]) == {"workflow_call"}
     assert pages["jobs"]["package"]["permissions"] == {"contents": "read"}

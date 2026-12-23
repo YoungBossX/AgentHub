@@ -1,5 +1,10 @@
 # AgentHub 变更日志
 
+## 2026-12-23 · CI 分组浏览器预检
+
+- Ubuntu 核心组和协作组各自在安装依赖后检查沙箱 Chrome。回归测试按任务核对预检顺序、浏览器通道和三分钟上限，避免拆分任务后漏检。
+- 多文件样例的基线准备失败时，只报告阶段状态和允许公开的浏览器诊断类别。保留原有验收条件和产品超时，见[复验记录](../openspec/changes/agenthub-ci-delivery/acceptance.md#独立运行器的浏览器预检)。
+
 ## 2026-12-23 · AI 指令与执行约束
 
 - 精简根目录 `AGENTS.md`，保留授权范围、工作树隔离和证据要求。`pnpm check` 与 CI 检查指令入口、引用、示例密钥和私有文件。`python scripts/check_ai_rules.py --staged` 按实际暂存内容检查工程改动与变更记录。

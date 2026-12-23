@@ -122,6 +122,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Verify sandboxed Chrome for this API group
+        timeout-minutes: 3
+        run: node scripts/ci-browser-probe.mjs
       - run: bash scripts/test-api.sh -rs --durations=10 -p benchmarks.ci_acceptance --ci-group ${{ matrix.group }}
 
   windows:
