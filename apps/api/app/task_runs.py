@@ -385,9 +385,11 @@ def create_task_run(
         metrics["fallbackFromRunId"] = fallback_from_run_id
     if retry_metadata is not None:
         metrics.update(retry_metadata)
+    runtime_role = _role_for_runtime_config(task, agent)
+    profile_id = custom_profile.id if custom_profile else None
     binding = capture_agent_instruction(
         db, workspace_id=session.workspace_id, agent=agent,
-        role=_role_for_runtime_config(task, agent),
+        role=runtime_role,
         profile=custom_profile, room_assignment=bool(room_batch_id),
     )
     if custom_profile and binding.get("launch"):
@@ -395,21 +397,22 @@ def create_task_run(
     metrics[AGENT_INSTRUCTION_BINDING_KEY] = binding
     metrics["agentInstruction"] = agent_instruction_receipt(binding)
     from app.skills import BINDING as SKILL_BINDING, SkillError, capture_binding, receipt
+    from app.mcp_connections import BINDING as MCP_BINDING, capture_binding as capture_mcp, receipt as mcp_receipt
 
     try:
+        previous_id = retry_of_run_id or fallback_from_run_id
         skills = capture_binding(db, workspace_id=session.workspace_id, agent_id=agent.id,
-            role=_role_for_runtime_config(task, agent), profile_id=custom_profile.id if custom_profile else None,
-            task=task, previous_run=retry_of_run_id or fallback_from_run_id)
+            role=runtime_role, profile_id=profile_id,
+            task=task, previous_run=previous_id)
+        mcp_binding = None if room_batch_id or plan.get("turnHandoff") else capture_mcp(
+            db, session.workspace_id, agent.id, runtime_role, profile_id,
+            previous=db.get(TaskRun, previous_id) if previous_id else None,
+        )
     except SkillError as exc:
         db.rollback()
         raise TaskRunLifecycleError(str(exc)) from exc
     metrics[SKILL_BINDING] = skills
     metrics["skills"] = receipt(skills, selected_adapter)
-    from app.mcp_connections import BINDING as MCP_BINDING, capture_binding as capture_mcp, receipt as mcp_receipt
-
-    previous_mcp = db.get(TaskRun, retry_of_run_id or fallback_from_run_id) if retry_of_run_id or fallback_from_run_id else None
-    mcp_binding = None if room_batch_id or plan.get("turnHandoff") else capture_mcp(db, session.workspace_id, agent.id, _role_for_runtime_config(task, agent),
-        custom_profile.id if custom_profile else None, previous=previous_mcp)
     if mcp_binding:
         metrics[MCP_BINDING] = mcp_binding
         metrics["mcp"] = mcp_receipt(mcp_binding, selected_adapter)

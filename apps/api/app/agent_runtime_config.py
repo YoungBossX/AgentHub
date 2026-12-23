@@ -9,6 +9,7 @@ from sqlmodel import Session as DbSession
 from sqlmodel import select
 
 from app.models import AgentRuntimeConfig, utc_now
+from app.instruction_contracts import PROMPT_LIMIT, valid_system_prompt
 from app.planner_providers import (
     API_KEY_ENV_PATTERN,
     PlannerProviderError,
@@ -463,7 +464,7 @@ def _roles_from_json(value: str) -> dict[str, RuntimeRoleConfig]:
             base_url=_optional_string(payload.get("baseUrl")),
             timeout_seconds=_optional_int(payload.get("timeoutSeconds")),
             api_key_env=_optional_string(payload.get("apiKeyEnv")),
-            system_prompt=_optional_string(payload.get("systemPrompt")),
+            system_prompt=_optional_string(_checked_prompt(role, payload.get("systemPrompt"))),
         )
     return roles
 
@@ -483,16 +484,17 @@ def _normalize_roles(
             raise AgentRuntimeConfigError(
                 f"Runtime config role `{role}` apiKeyEnv must be an uppercase environment variable name."
             )
+        _checked_prompt(role, role_config.system_prompt)
         normalized[role] = role_config
-        if role_config.system_prompt is not None and (
-            not isinstance(role_config.system_prompt, str)
-            or len(role_config.system_prompt) > 8000
-            or "\x00" in role_config.system_prompt
-        ):
-            raise AgentRuntimeConfigError(
-                f"Runtime config role `{role}` systemPrompt must be text without NUL, at most 8000 characters."
-            )
     return normalized
+
+
+def _checked_prompt(role: str, value: object) -> str | None:
+    if value is None or (isinstance(value, str) and valid_system_prompt(value)):
+        return value
+    raise AgentRuntimeConfigError(
+        f"Runtime config role `{role}` systemPrompt must be text without NUL, at most {PROMPT_LIMIT} characters."
+    )
 
 
 def _default_mode_for_role(role: str) -> str:

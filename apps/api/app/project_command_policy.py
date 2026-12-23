@@ -40,7 +40,7 @@ def evaluate_project_command(
             command_type=normalized_type,
             command=normalized_command,
         )
-    if _commands_equal(normalized_command, configured_command):
+    if normalized_command == configured_command:
         return ProjectCommandDecision(
             allowed=True,
             reason="Command matches the registered target command policy.",
@@ -79,20 +79,15 @@ def _configured_command_for_type(
     configured = getattr(target, field_name)
     if not isinstance(configured, str) or not configured.strip():
         return None
-    return _normalize_command(configured)
-
-
-def _commands_equal(left: str, right: str) -> bool:
-    return _command_parts(left) == _command_parts(right)
+    return _normalize_command(configured) or None
 
 
 def _normalize_command(command: str) -> str:
-    parts = _command_parts(command)
-    return shlex.join(parts) if parts else command.strip()
-
-
-def _command_parts(command: str) -> list[str]:
+    """Only a valid argv may participate in exact command matching."""
+    if not isinstance(command, str) or "\0" in command:
+        return ""
     try:
-        return shlex.split(command)
+        parts = shlex.split(command)
     except ValueError:
-        return []
+        return ""
+    return shlex.join(parts) if parts and parts[0] else ""

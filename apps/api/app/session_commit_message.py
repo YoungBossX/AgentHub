@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from app.agent_creation import select_no_tool_planner
 from app.canonical_context import filter_protected_values
 from app.config import get_settings
+from app.model_output import model_object
 from app.models import Session
 from app.planner_providers import resolve_planner_provider
 from app.session_git import TARGETS, GitConflict, _sensitive, inspect
@@ -66,14 +67,7 @@ def _prepared(db, session, worktrees, revision):
 
 
 def _subject(raw):
-    def unique(pairs):
-        if len(dict(pairs)) != len(pairs):
-            raise ValueError
-        return dict(pairs)
-
-    if not isinstance(raw, str) or len(raw.encode()) > 4096:
-        raise ValueError
-    text = CommitSubject.model_validate(json.loads(raw, object_pairs_hook=unique)).message
+    text = CommitSubject.model_validate(model_object(raw, max_bytes=4096)).message
     if (not text.strip() or not text.isprintable() or len(text) > 160 or _sensitive(text)
             or "[redacted]" in text.lower() or filter_protected_values(text) != text):
         raise ValueError

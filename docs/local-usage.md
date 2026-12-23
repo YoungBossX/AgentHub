@@ -711,11 +711,13 @@ GitHub CI 在 Ubuntu 24.04 上用预装的 Chrome 做全量回归，在 Windows 
 
 [CI](../.github/workflows/ci.yml) 处理 V1、dev、main 的推送、拉取请求和手动检查。开发分支通过拉取请求验证。同一分支连续推送或同一拉取请求更新时，会取消上一次同类运行。查看 `CI result` 可判断本次应跑的任务是否都已成功。
 
+每次 CI 都先核对[指令入口与工程规则](../openspec/changes/agenthub-executable-ai-rules/acceptance.md)。`pnpm check` 用 Git 跟踪清单检查本地文件。暂存后用 `python scripts/check_ai_rules.py --staged` 复查即将提交的版本，包括未暂存编辑可能掩盖的问题。涉及工程文件时要同步更新 `docs/change-log.md`。CI 在能取得基线时检查这次提交范围。变更记录是否切题、是否已获授权仍由人工确认。
+
 | 变更 | 执行内容 |
 | --- | --- |
 | 仅普通说明文档 | 检查提交差异和主页文件清单。涉及 README 时增加网页交互检查 |
 | 仅主页或发布清单里的图片 | 再核对公开数据和交互示例 |
-| 代码、工作流、混合变更、未知范围或手动运行 | Ubuntu 全量检查、Windows 专项、双浏览器验收和历史评测复核 |
+| 代码、AI 指令、专项计划、工作流、混合变更、未知范围或手动运行 | Ubuntu 全量检查、Windows 专项、双浏览器验收和历史评测复核 |
 
 比较时保留改名前后的路径。若推送基线和最近一次成功推送不符，如上一轮被取消，按全量处理，V1 同时重新核对发布。普通代码推送无需重复发布相同图片。V1 的主页或发布流程变更通过检查后，才会调用 [Pages](../.github/workflows/pages.yml)。发布前再次核对 V1 的当前提交。发布包只含 `index.html` 和 [10 张图片](../scripts/ci_delivery.py)，保留 1 天。其他分支与拉取请求都不会部署。
 

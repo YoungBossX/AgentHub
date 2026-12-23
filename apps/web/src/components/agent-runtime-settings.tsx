@@ -9,6 +9,7 @@ import type {
   RuntimeRoleConfigInput,
 } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { SYSTEM_PROMPT_LIMIT, systemPromptError } from "@/lib/system-prompt"
 
 const CONFIGURABLE_ROLES = [
   {
@@ -115,6 +116,9 @@ export function AgentRuntimeSettings({
     )
   }
 
+  const invalidPrompt = CONFIGURABLE_ROLES.some(({ role }) =>
+    systemPromptError((draftRoles[role] ?? config.roles[role]).systemPrompt),
+  )
   return (
     <section className="rounded-lg border border-[var(--border)] bg-white p-5">
       <div className="flex items-start justify-between gap-3">
@@ -174,7 +178,7 @@ export function AgentRuntimeSettings({
           <RotateCcw aria-hidden="true" size={15} />
           取消
         </Button>
-        <Button disabled={busy} onClick={onSave} type="button">
+        <Button disabled={busy || invalidPrompt} onClick={onSave} type="button">
           <Save aria-hidden="true" size={15} />
           保存
         </Button>
@@ -202,6 +206,7 @@ function RuntimeRoleSelector({
   onChange: (nextRole: RuntimeRoleConfigInput) => void
   role: string
 }) {
+  const promptError = systemPromptError(draftRole.systemPrompt)
   const profileOptions = config.availableProfiles.filter((profile) =>
     profileSupportsRole(profile, role),
   )
@@ -331,15 +336,16 @@ function RuntimeRoleSelector({
           aria-label={`${label} System Prompt`}
           className="mt-1 min-h-28 w-full resize-y rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-xs font-normal text-[var(--foreground)] disabled:opacity-50"
           disabled={!draftRole.enabled}
-          maxLength={8000}
+          aria-invalid={Boolean(promptError)}
           onChange={(event) => patchRole({ systemPrompt: event.target.value || null })}
           placeholder={selectedProfile?.origin === "custom" ? "留空使用此自定义 Agent 的提示词" : "留空使用内置 Agent 的默认提示词"}
           rows={5}
           value={draftRole.systemPrompt ?? ""}
         />
       </label>
+      {promptError ? <p role="alert" className="text-xs text-red-700">{promptError}</p> : null}
       <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
-        启用此角色配置后生效，最多 8000 字符。保存只影响新运行；提示词不能扩大文件或工具权限。
+        启用此角色配置后生效，最多 {SYSTEM_PROMPT_LIMIT} 字符。保存只影响新运行，提示词不能扩大文件或工具权限。
         {role === "planner" ? "仅 LLM 规划使用；确定性兜底不执行提示词。" : "脚本兜底不执行模型提示词。"}
       </p>
 

@@ -1,11 +1,5 @@
-from app.instruction_adapters.base import (
-    ProviderInstructionAdapter,
-    ProviderInstructionRequest,
-)
+from app.instruction_adapters.base import ProviderInstructionAdapter
 
 
 class ScriptedMockInstructionAdapter(ProviderInstructionAdapter):
     provider_id = "scripted_mock"
-
-    def render(self, request: ProviderInstructionRequest) -> str:
-        return request.core_instruction

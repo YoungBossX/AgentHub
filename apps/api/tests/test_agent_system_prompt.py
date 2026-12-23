@@ -1,5 +1,6 @@
 from dataclasses import replace
 import hashlib
+import json
 
 import pytest
 from pydantic import ValidationError
@@ -68,7 +69,7 @@ def test_disabled_and_blank_prompt_inherit_agent_default(db, enabled, prompt):
     assert capture_agent_instruction(db, workspace_id="workspace", agent=agent, role="frontend")["text"] == "Default behavior"
 
 
-@pytest.mark.parametrize("text", ["x" * 8001, "bad\x00prompt", 123])
+@pytest.mark.parametrize("text", ["x" * 8001, "bad\x00prompt", 123], ids=["oversize", "nul", "wrong-type"])
 def test_invalid_prompt_is_rejected(db, text):
     if text != "bad\x00prompt":
         with pytest.raises(ValidationError):
@@ -101,3 +102,25 @@ def test_all_planner_transports_include_prompt_and_mandatory_contract():
         assert "Return ONLY one JSON object" in prompt
         assert "Never execute code or call agents directly" in prompt
         assert prompt.index("Explain plans in Chinese.") < prompt.index("Return ONLY")
+
+
+@pytest.mark.parametrize("transport", ["responses", "compatible", "messages", "cli"])
+def test_planner_preferences_appear_only_in_system_text(transport):
+    pref = "独立行为偏好 marker"
+    data = {"originalUserRequest": "修复搜索", "nested": {"agentSystemPrompt": "user data"}}
+    payload = {**data, "agentSystemPrompt": pref}
+    if transport == "responses":
+        request = _openai_responses_payload("example", payload)["input"]
+        system, user = (turn["content"][0]["text"] for turn in request)
+    elif transport == "compatible":
+        request = _openai_compatible_chat_payload("example", payload)["messages"]
+        system, user = (turn["content"] for turn in request)
+    elif transport == "messages":
+        request = _anthropic_messages_payload("example", payload)
+        system, user = request["system"], request["messages"][0]["content"]
+    else:
+        command = ClaudeCliPlannerProvider(claude_binary="claude")._build_command(payload)
+        system, user = command[-1].split("PlannerRequest JSON:\n")
+    assert system.count(pref) == 1
+    assert json.loads(user) == data
+    assert payload["agentSystemPrompt"] == pref

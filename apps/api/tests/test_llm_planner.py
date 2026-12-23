@@ -343,6 +343,20 @@ def test_llm_planner_rejects_invalid_json_or_unsafe_files(db: DbSession) -> None
         create_llm_plan_tasks(db, message, provider=provider)
 
 
+@pytest.mark.parametrize("risk,approval", [("high", False), ("medium", True)])
+def test_direct_planner_entry_never_persists_elevated_work(db, risk, approval):
+    provider = _provider_for_single_task({
+        "title": "Update title", "intentType": "frontend_change", "role": "frontend",
+        "targetId": DEMO_FRONTEND_TARGET_ID, "plannedFiles": ["apps/demo/src/App.tsx"],
+        "expectedArtifactTypes": ["diff"], "acceptanceCriteria": ["The title changes."],
+        "riskLevel": risk, "requiresApproval": approval,
+    })
+    with pytest.raises(LLMPlannerError) as raised:
+        create_llm_plan_tasks(db, _message(db, "Update title"), provider=provider)
+    assert raised.value.error_code == "LLM_APPROVAL_REQUIRED"
+    assert not db.exec(select(Task)).all()
+
+
 def test_api_planner_provider_output_flows_through_plan_validator(db: DbSession) -> None:
     message = _message(db, "Build a playable canvas game")
     provider = OpenAIResponsesPlannerProvider(

@@ -13,6 +13,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlmodel import Session as DbSession
 
+from app.instruction_contracts import RiskLevel
+from app.model_output import model_object
 from app.models import Session as AgentHubSession
 from app.models import Task, TaskRun
 from app.handoffs import review_handoff_inputs, review_write_dependency
@@ -51,7 +53,7 @@ class NativeAssessment(BaseModel):
     taskRunId: str
     inputFingerprint: str
     status: Literal["passed", "warning", "failed"]
-    riskLevel: Literal["low", "medium", "high"]
+    riskLevel: RiskLevel
     summary: str = Field(min_length=1, max_length=4000)
     filesReviewed: list[str] = Field(min_length=1, max_length=MAX_FILES)
     findings: list[NativeFinding] = Field(max_length=32)
@@ -251,22 +253,8 @@ def native_review_instruction(binding: dict[str, Any]) -> str:
 
 def validate_native_assessment(output: str, binding: dict[str, Any], reads: dict[str, str]) -> dict[str, Any]:
     try:
-        if not isinstance(output, str) or len(output.encode("utf-8")) > 64 * 1024:
-            raise ValueError("Output is missing or exceeds its budget.")
-        def unique_pairs(pairs):
-            result = {}
-            for key, value in pairs:
-                if key in result:
-                    raise ValueError("Duplicate JSON key.")
-                result[key] = value
-            return result
-        structured = output.strip()
-        # Some native providers wrap their sole JSON result in a code block.
-        # Accept only a whole-output JSON fence, never prose or extracted fragments.
-        lines = structured.splitlines()
-        if len(lines) >= 3 and lines[0] in {"```json", "```"} and lines[-1] == "```":
-            structured = "\n".join(lines[1:-1])
-        result = NativeAssessment.model_validate(json.loads(structured, object_pairs_hook=unique_pairs))
+        data = model_object(output, max_bytes=64 * 1024, fenced=True)
+        result = NativeAssessment.model_validate(data)
         if result.taskRunId != binding["taskRunId"] or result.inputFingerprint != binding["inputFingerprint"]:
             raise ValueError("Mismatched result binding.")
         if not result.summary.strip() or len(set(result.filesReviewed)) != len(result.filesReviewed):

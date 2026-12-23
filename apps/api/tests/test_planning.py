@@ -1,5 +1,6 @@
 from fixture_database import flush_fixture_rows
 from collections.abc import Iterator
+from dataclasses import replace
 import asyncio
 import json
 from pathlib import Path
@@ -692,6 +693,72 @@ def test_llm_writer_plan_cannot_override_non_write_intent(client, monkeypatch, c
     assert "LLM_ACTION_CONFLICT" in response.json()["intentDecision"]["reasonCodes"]
 
 
+@pytest.mark.parametrize(("case", "reason"), [
+    ("task-risk", "LLM_APPROVAL_REQUIRED"),
+    ("task-approval", "LLM_APPROVAL_REQUIRED"),
+    ("plan-risk", "LLM_APPROVAL_REQUIRED"),
+    ("reply-risk", "LLM_APPROVAL_REQUIRED"),
+    ("approval-and-bad-path", "LLM_APPROVAL_REQUIRED"),
+    ("invalid-approval", "LLM_INVALID_OUTPUT"),
+    ("invalid-risk", "LLM_INVALID_OUTPUT"),
+    ("duplicate-outcome", "LLM_INVALID_OUTPUT"),
+    ("truncated-object", "LLM_INVALID_OUTPUT"),
+    ("wrapped-array", "LLM_INVALID_OUTPUT"),
+    ("trailing-array", "LLM_INVALID_OUTPUT"),
+    ("conflicting-approval", "LLM_INVALID_OUTPUT"),
+    ("misplaced-approval", "LLM_INVALID_OUTPUT"),
+    ("misplaced-risk", "LLM_INVALID_OUTPUT"),
+    ("invalid-reply-risk", "LLM_INVALID_OUTPUT"),
+])
+def test_planner_cannot_turn_unapproved_or_ambiguous_output_into_work(client, monkeypatch, case, reason):
+    payload = _intent_test_writer_plan()
+    task = payload["planDraft"]["tasks"][0]
+    if case == "task-risk":
+        task["riskLevel"] = "high"
+    elif case == "task-approval":
+        task["requiresApproval"] = True
+    elif case == "plan-risk":
+        payload["riskLevel"] = "high"
+    elif case == "reply-risk":
+        payload = {"outcomeType": "assistant_reply", "reply": "Please confirm.", "riskLevel": "high"}
+    elif case == "approval-and-bad-path":
+        task.update(requiresApproval=True, plannedFiles=[".env"])
+    elif case == "invalid-approval":
+        task["requiresApproval"] = "false"
+    elif case == "invalid-risk":
+        task["riskLevel"] = "unknown"
+    elif case == "conflicting-approval":
+        task["requires_approval"] = True
+    elif case == "misplaced-approval":
+        payload["requiresApproval"] = True
+    elif case == "misplaced-risk":
+        payload["planDraft"]["riskLevel"] = "high"
+    elif case == "invalid-reply-risk":
+        payload = {"reply": "Ask first.", "riskLevel": "unknown"}
+
+    class Provider(FakePlannerProvider):
+        def create_plan(self, planner_input):
+            result = super().create_plan(planner_input)
+            if case == "duplicate-outcome":
+                return replace(result, raw_output='{"outcomeType":"approval_required",' + result.raw_output[1:])
+            if case == "truncated-object":
+                return replace(result, raw_output='{"outcomeType":"approval_required"')
+            if case == "wrapped-array":
+                return replace(result, raw_output="Plan: [" + result.raw_output + "]")
+            if case == "trailing-array":
+                return replace(result, raw_output=result.raw_output + ' ["approval_required"]')
+            return result
+
+    monkeypatch.setattr(planning_module, "resolve_planner_provider", lambda *args, **kwargs: Provider(payload))
+    monkeypatch.setattr(messages_module, "schedule_task_run_execution", lambda tasks: None)
+    with next(db_from_override()) as db:
+        session_id = db.exec(select(Session)).one().id
+    response = client.post(f"/sessions/{session_id}/messages", json={"contentMd": "change the demo app title to Hello"})
+    assert response.status_code == 201, response.text
+    assert not client.get(f"/sessions/{session_id}/tasks").json()
+    assert reason in response.json()["intentDecision"]["reasonCodes"]
+
+
 @pytest.mark.parametrize("content", [
     "把标题改成欢迎，同时把按钮改成登录",
     "先把标题改成欢迎，按钮也换成登录",
@@ -971,7 +1038,8 @@ def test_plan_validator_rejects_unknown_forward_and_self_dependencies() -> None:
         )
 
 
-def test_plan_validator_rejects_unsafe_task_graph_files() -> None:
+@pytest.mark.parametrize("files", [["apps/api/app/main.py"], ".env", None, {}, [[".env"]]])
+def test_plan_validator_rejects_unsafe_task_graph_files(files) -> None:
     with pytest.raises(PlanValidationError, match="unsupported target files"):
         validate_task_graph(
             [
@@ -980,7 +1048,7 @@ def test_plan_validator_rejects_unsafe_task_graph_files() -> None:
                     intent_type="frontend_change",
                     role="frontend",
                     priority=0,
-                    plan={"files": ["apps/api/app/main.py"]},
+                    plan={"files": files},
                     expected_artifact_types=["diff"],
                 )
             ]

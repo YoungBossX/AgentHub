@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { systemPromptError } from "@/lib/system-prompt"
 import { saveCustomAgent, type AgentDirectoryEntry, type AgentProfile, type BotSettings, type CustomAgentInput, type TargetProject } from "@/lib/api"
 
 const POLICIES = [
@@ -29,6 +30,7 @@ export function CustomAgentEditor({ backendUrl, workspaceId, targets, editing, i
     description: editing?.description ?? "", avatarInitials: editing?.avatarInitials ?? "",
     enabled: editing ? editing.status === "available" : true,
   }))
+  const promptError = systemPromptError(draft.systemPrompt)
   const [busy, setBusy] = useState(false)
   const saving = useRef(false)
   const savedId = useRef(editing?.id)
@@ -66,7 +68,7 @@ export function CustomAgentEditor({ backendUrl, workspaceId, targets, editing, i
 
   return <form className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm" onSubmit={async (event) => {
     event.preventDefault()
-    if (saving.current || disabled) return
+    if (saving.current || disabled || promptError) return
     if (!workspaceId) { setError("请先选择工作区。"); return }
     saving.current = true; setBusy(true); setError(null); onSavingChange?.(true)
     try {
@@ -123,12 +125,19 @@ export function CustomAgentEditor({ backendUrl, workspaceId, targets, editing, i
             {capability}
           </label>)}</div>
       </fieldset>
-      <label className="grid gap-1 text-xs font-semibold">自定义 System Prompt<textarea maxLength={8000} rows={5} className={`${field} resize-y py-2`} placeholder="描述职责、偏好和输出格式" value={draft.systemPrompt} onChange={(event) => patch({ systemPrompt: event.target.value })} /><span className="font-normal text-[var(--muted-foreground)]">仅影响后续运行；运行设置中的提示词可覆盖此项。提示词不能授予额外权限。</span></label>
+      <label className="grid gap-1 text-xs font-semibold">
+        自定义 System Prompt
+        <textarea aria-invalid={Boolean(promptError)} rows={5} className={`${field} resize-y py-2`}
+          placeholder="描述职责、偏好和输出格式" value={draft.systemPrompt}
+          onChange={(event) => patch({ systemPrompt: event.target.value })} />
+        <span className="font-normal text-[var(--muted-foreground)]">仅影响后续运行。运行设置中的提示词可覆盖此项。提示词不能授予额外权限。</span>
+      </label>
+      {promptError ? <p role="alert" className="text-xs text-red-700">{promptError}</p> : null}
       <label className="grid gap-1 text-xs font-semibold">Bot 独立记忆<textarea rows={3} maxLength={2000} className={field + " resize-y py-2"} placeholder="跨会话保留的项目约定、偏好与经验" value={settings.memory} onChange={event => configure({memory: event.target.value})} /><span className="font-normal text-[var(--muted-foreground)]">手动维护，仅随此 Bot 的后续调用发送到对应模型。请勿填写密码或密钥。</span></label>
       <label className="grid gap-1 text-xs font-semibold">职责说明<input maxLength={1000} className={field} value={draft.description} onChange={(event) => patch({ description: event.target.value })} /></label>
       <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={draft.enabled} onChange={(event) => patch({ enabled: event.target.checked })} />启用自定义 Agent</label>
     </fieldset>
     {error ? <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
-    <div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={busy || disabled} className={field} onClick={onCancel}>取消自定义编辑</button><button type="submit" disabled={busy || disabled || !workspaceId} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-50">{busy ? "保存中…" : "保存自定义 Agent"}</button></div>
+    <div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={busy || disabled} className={field} onClick={onCancel}>取消自定义编辑</button><button type="submit" disabled={busy || disabled || !workspaceId || Boolean(promptError)} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-50">{busy ? "保存中…" : "保存自定义 Agent"}</button></div>
   </form>
 }

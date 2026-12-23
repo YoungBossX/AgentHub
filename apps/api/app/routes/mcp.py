@@ -2,12 +2,12 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 from sqlmodel import Session as DbSession, select
 
 from app.dependencies import get_db
 from app.models import TaskRun, TaskRunEvent
-from app.mcp_connections import connection, save_connection, gateway_url, SERVER
+from app.mcp_connections import ConnectionSettings, connection, save_connection, gateway_url, SERVER
 from app.mcp_gateway import authorize, rpc, PROTOCOLS
 from app.routes.skills import require_workspace
 from app.skills import SkillError
@@ -15,12 +15,8 @@ from app.skills import SkillError
 router = APIRouter()
 
 
-class ConnectionRequest(BaseModel):
-    enabled: bool
-    tools: list[str] = Field(max_length=2)
-    default_agents: list[str] = Field(default_factory=list, alias="defaultAgents", max_length=16)
+class ConnectionRequest(ConnectionSettings):
     expected_revision: int = Field(default=0, alias="expectedRevision", ge=0)
-    model_config = ConfigDict(extra="forbid")
 
 
 @router.get("/workspaces/{workspace_id}/mcp")

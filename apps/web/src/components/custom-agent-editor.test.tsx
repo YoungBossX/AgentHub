@@ -8,6 +8,24 @@ vi.mock("@/lib/api", async (original) => ({ ...await original<typeof import("@/l
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 const target = { targetId: "demo-frontend", name: "演示前端", requiresPlatformMode: false, allowedAgents: ["frontend", "qa", "review"] } as TargetProject
 
+it("preserves a full Unicode prompt and prevents submission until it is valid", () => {
+  render(<CustomAgentEditor backendUrl="http://api" workspaceId="workspace" targets={[target]} editing={null} onSaved={vi.fn()} onCancel={vi.fn()} />)
+  const prompt = screen.getByLabelText("自定义 System Prompt", { exact: false })
+  const save = screen.getByText("保存自定义 Agent")
+  const full = "🧪".repeat(8000)
+  expect(prompt.getAttribute("maxlength")).toBeNull()
+  for (const value of [full + "字", "bad\0prompt", "\ud800"]) {
+    fireEvent.change(prompt, { target: { value } })
+    expect(prompt).toHaveProperty("value", value)
+    expect(prompt.getAttribute("aria-invalid")).toBe("true")
+    expect(save).toHaveProperty("disabled", true)
+  }
+  fireEvent.change(prompt, { target: { value: full } })
+  expect(prompt).toHaveProperty("value", full)
+  expect(save).toHaveProperty("disabled", false)
+  expect(mocks.save).not.toHaveBeenCalled()
+})
+
 it("saves an actual custom profile and preserves edits until save succeeds", async () => {
   const saved = vi.fn().mockResolvedValue(undefined)
   mocks.save.mockResolvedValue({ id: "custom" })

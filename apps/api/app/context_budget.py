@@ -118,7 +118,12 @@ def audit(text, *, transport, images=(), managed_bytes=None, sources=()):
 def audit_agent(request, *, sources=()):
     from app.attachment_inputs import claude_input
 
-    sources = list(sources)
+    # A cross-CLI handoff sends its own reviewed report and current task.
+    # The ordinary session pack, personal preferences and Skills stay local.
+    if request.plan_context.get("turnHandoff"):
+        sources = inventory({"originalUserRequest": request.plan_context.get("originalRequest")})
+    else:
+        sources = list(sources)
     native = request.plan_context.get("nativeReviewContract")
     if isinstance(native, dict):
         from app.native_reviews import native_review_instruction
@@ -172,7 +177,7 @@ def audit_planner_cli(planner_input, prompt):
 
     images = image_inputs(planner_input)
     # Always a safe upper bound for the optional stdin envelope; the text value
-    # itself is the exact final prompt, including duplicated custom instructions.
+    # itself is the exact final prompt sent to the CLI.
     try:
         receipt = audit(prompt, transport="claude_cli", images=images,
             managed_bytes=len(claude_input(prompt, images).encode("utf-8")), sources=inventory(planner_input))

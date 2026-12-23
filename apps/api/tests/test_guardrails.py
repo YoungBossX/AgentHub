@@ -12,7 +12,7 @@ from app.db_engine import create_runtime_engine as create_engine
 
 from app.guardrails import (
     ApprovalRequestPayload,
-    _git_subcommand,
+    _git_arguments,
     _is_system_path,
     approve_task_run,
     deny_task_run,
@@ -81,7 +81,7 @@ def create_task_run(db: DbSession, role: str = "frontend") -> tuple[Task, TaskRu
 
 def test_command_policy_allows_p0_commands_and_requires_approval_for_risky_ones() -> None:
     allowed = evaluate_command(["pnpm", "test"])
-    git_with_cwd = evaluate_command(["git", "-C", "/tmp/worktree", "status"])
+    git_with_cwd = evaluate_command(["git", "-C", "/tmp/worktree", "status"], expected_cwd="/tmp/worktree")
     codex_app_path = evaluate_command(
         [
             "/Applications/Codex.app/Contents/Resources/codex",
@@ -628,25 +628,25 @@ def test_approve_and_deny_service_methods_update_waiting_task_run() -> None:
         assert denied_run.error_message == "User denied network access."
 
 
-def test_git_subcommand_extracts_subcommand_skipping_flags_and_cwd() -> None:
-    assert _git_subcommand(["git", "status"]) == "status"
-    assert _git_subcommand(["git", "-C", "/tmp", "diff"]) == "diff"
-    assert _git_subcommand(["git", "--no-pager", "rev-parse", "HEAD"]) == "rev-parse"
-    assert _git_subcommand(["git", "-C", "/tmp", "--no-pager", "log"]) == "log"
+def test_git_arguments_keep_the_full_operation_after_flags_and_cwd() -> None:
+    assert _git_arguments(["git", "status"]) == ("status",)
+    assert _git_arguments(["git", "-C", "/tmp", "diff"], "/tmp") == ("diff",)
+    assert _git_arguments(["git", "--no-pager", "rev-parse", "HEAD"]) == ("rev-parse", "HEAD")
+    assert _git_arguments(["git", "-C", "/tmp", "--no-pager", "log"], "/tmp") == ("log",)
 
 
-def test_git_subcommand_rejects_push_and_non_git_commands() -> None:
-    assert _git_subcommand(["git", "push", "origin", "main"]) == "push"
-    assert _git_subcommand(["git", "-C", "/tmp/secret", "clone"]) == "clone"
-    assert _git_subcommand(["pnpm", "test"]) is None
-    assert _git_subcommand(["bash", "-lc", "echo hi"]) is None
-    assert _git_subcommand([]) is None
-    assert _git_subcommand(["git"]) is None
+def test_git_arguments_do_not_authorize_push_clone_or_other_programs() -> None:
+    assert not evaluate_command(["git", "push", "origin", "main"]).allowed
+    assert not evaluate_command(["git", "-C", "/tmp/secret", "clone"]).allowed
+    assert not _git_arguments(["pnpm", "test"])
+    assert not _git_arguments(["bash", "-lc", "echo hi"])
+    assert not _git_arguments([])
+    assert not _git_arguments(["git"])
 
 
-def test_git_subcommand_with_only_flags_returns_none() -> None:
-    assert _git_subcommand(["git", "-C", "/tmp"]) is None
-    assert _git_subcommand(["git", "--no-pager"]) is None
+def test_git_flags_without_an_operation_produce_no_arguments() -> None:
+    assert not _git_arguments(["git", "-C", "/tmp"])
+    assert not _git_arguments(["git", "--no-pager"])
 
 
 def test_is_system_path_blocks_system_prefixes() -> None:

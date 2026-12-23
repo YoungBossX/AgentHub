@@ -8,7 +8,7 @@ from fastapi import BackgroundTasks
 from sqlmodel import select, SQLModel, Session as DbSession
 from app.db_engine import create_runtime_engine as create_engine
 
-from app.models import Agent, Message, Session, Task, TaskRun, Workspace, WorkspaceSkill
+from app.models import Agent, Message, Session, Task, Workspace, WorkspaceSkill
 from app.skills import (SkillError, BINDING, catalog, capture_binding, instruction, message_selection,
     receipt, rebind_message_selection, save_package, validate_package, verify_binding)
 from app.routes.skills import SkillSaveRequest
@@ -49,6 +49,27 @@ def test_skill_resources_cannot_be_scripts_or_escape_paths(path):
 def test_invalid_skill_packages_are_rejected(markdown):
     with pytest.raises(SkillError):
         validate_package(markdown, {}, ["frontend"], [], True)
+
+
+@pytest.mark.parametrize("name", ["references/secrets/item.md", "assets/node_modules/a.txt",
+                                  "references/SECRETS/item.md", "assets/dir:a.txt"])
+def test_skill_resources_follow_project_path_rules(name):
+    with pytest.raises(SkillError):
+        validate_package(catalog_stub()["markdown"], {name: "content"}, ["frontend"], [], True)
+
+
+def test_mentioning_a_resource_name_does_not_attach_its_content():
+    package = catalog_stub()
+    package["markdown"] += "\n[guide](references/api.md.txt) and mention references/other.md\n"
+    package["references"] = {
+        "references/api.md": "short name marker", "references/api.md.txt": "linked marker",
+        "references/other.md": "unlinked marker",
+    }
+    binding = {"role": "frontend", "source": "message", "sha256": "test", "packages": [package]}
+    text = instruction(binding, "codex")
+    assert "linked marker" in text
+    assert "short name marker" not in text and "unlinked marker" not in text
+    assert receipt(binding, "codex", loaded=True)["skills"][0]["resources"] == ["references/api.md.txt"]
 
 
 def test_yaml_multiline_metadata_and_only_linked_references_are_loaded():
@@ -122,6 +143,37 @@ def test_unknown_or_cross_workspace_agent_binding_is_rejected(client):
             save_package(db, workspace(db).id, request(defaultAgents=["review"]), 0)
 
 
+@pytest.mark.parametrize("field", ["sha256", "role", "profileId", "null", "absent", "source"])
+def test_preparation_checks_selected_skill_receipt_and_role(client, field):
+    from app.run_engine import agent_run_request_for
+    from app.skills import sha
+    from app.task_runs import TaskRunLifecycleError
+
+    with db_from_override() as db:
+        save_package(db, workspace(db).id, request(), 0)
+        run = create_task_run(db, task_id())
+        metrics = json.loads(run.metrics_json)
+        if field == "sha256":
+            metrics["skills"]["sha256"] = "wrong"
+        elif field == "absent":
+            metrics.pop(BINDING)
+        elif field in {"role", "profileId", "source"}:
+            binding = metrics[BINDING]
+            binding[field] = "review"
+            binding.pop("sha256")
+            binding["sha256"] = metrics["skills"]["sha256"] = sha(binding)
+        else:
+            metrics[BINDING] = None
+        run.metrics_json = json.dumps(metrics)
+        db.add(run)
+        db.commit()
+        with pytest.raises(TaskRunLifecycleError, match="Skill"):
+            agent_run_request_for(db, run, adapter_type="codex")
+        with pytest.raises(SkillError):
+            capture_binding(db, workspace_id=workspace(db).id, agent_id=run.agent_id, role="frontend",
+                            task=db.get(Task, run.task_id), previous_run=run.id)
+
+
 def test_real_run_freezes_defaults_and_request_uses_old_content(client):
     from app.run_engine import agent_run_request_for
     with db_from_override() as db:
@@ -172,6 +224,19 @@ def test_snapshot_identity_digest_and_role_compatibility(client):
         with pytest.raises(SkillError): verify_binding(binding, workspace_id="other", agent_id="a")
         tampered = copy.deepcopy(binding); tampered["packages"][0]["markdown"] += "changed"
         with pytest.raises(SkillError): verify_binding(tampered, workspace_id=w.id, agent_id="a")
+
+
+@pytest.mark.parametrize("change", [
+    {"enabled": False}, {"name": "mismatch"}, {"roles": [["review"]]},
+    {"revision": True}, {"defaultAgents": "agent"}, {"references": None},
+])
+def test_invalid_skill_content_is_rejected_even_with_a_fresh_digest(change):
+    from app.skills import VERSION, sha
+
+    value = dict(schemaVersion=VERSION, agentId="a", workspaceId="w", role="frontend",
+                 profileId=None, source="message", messageId="m", packages=[catalog_stub() | change])
+    with pytest.raises(SkillError):
+        verify_binding({**value, "sha256": sha(value)}, workspace_id="w", agent_id="a")
 
 
 def test_skills_api_rejects_invalid_selection_and_updates(client):

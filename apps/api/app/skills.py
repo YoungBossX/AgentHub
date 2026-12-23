@@ -3,19 +3,41 @@ import hashlib
 import json
 import re
 from pathlib import PurePosixPath
+from typing import Literal
 
 import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlmodel import select
 
 from app.models import AgentProfileDraft, Message, Session, TaskRun, WorkspaceSkill, utc_now
+from app.model_output import model_object
+from app.repository_paths import is_canonical_repository_path, protected_repository_path_category
 
 VERSION = "agenthub.skills.v1"
 BINDING = "skillBinding"
 ROLES = {"frontend", "backend", "review", "planner"}
 MAX_SELECTED = 3
 MAX_PROMPT = 24000
+FRONTMATTER = re.compile(r"---\r?\n(.*?)\r?\n---\r?\n(.*)", re.S)
+RESOURCE_LINK = re.compile(r"\]\(((?:references|assets)/[^\s)]+)\)")
+
+
+class SkillContent(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+    markdown: str = Field(max_length=16000)
+    references: dict[str, str] = Field(default_factory=dict, max_length=8)
+    roles: list[str] = Field(min_length=1, max_length=len(ROLES))
+    default_agents: list[str] = Field(default_factory=list, alias="defaultAgents", max_length=16)
+    enabled: bool = True
+
+
+class _FrozenSkill(SkillContent):
+    name: str
+    description: str
+    revision: int = Field(ge=0)
+    source: Literal["builtin", "workspace"]
 
 
 class SkillError(ValueError):
@@ -53,7 +75,7 @@ def builtin_packages():
 def validate_package(markdown, references, roles, default_agents, enabled):
     if not isinstance(markdown, str) or len(markdown.encode()) > 16000 or "\0" in markdown:
         raise SkillError("SKILL.md must be bounded UTF-8 text (16 KB).")
-    match = re.fullmatch(r"---\r?\n(.*?)\r?\n---\r?\n(.*)", markdown, re.S)
+    match = FRONTMATTER.fullmatch(markdown)
     if not match:
         raise SkillError("SKILL.md requires YAML frontmatter and a Markdown body.")
     try:
@@ -71,11 +93,12 @@ def validate_package(markdown, references, roles, default_agents, enabled):
         raise SkillError("At most eight textual resources are supported.")
     total = len(markdown.encode())
     for path, text in references.items():
-        if not isinstance(path, str) or len(path) > 160 or "\\" in path or "\0" in path:
+        if (not is_canonical_repository_path(path) or len(path) > 160
+                or protected_repository_path_category(path, case_sensitive=False)):
             raise SkillError("Invalid skill resource path.")
         parts = path.split("/")
         if (parts[0] not in {"references", "assets"} or len(parts) < 2
-                or any(p in {"", ".", ".."} or p.startswith(".") for p in parts)
+                or any(p.startswith(".") for p in parts)
                 or PurePosixPath(path).suffix.lower() not in {".md", ".txt", ".json", ".yaml", ".yml"}):
             raise SkillError("Only relative references/assets text files are supported; scripts are not executed.")
         if not isinstance(text, str) or len(text.encode()) > 12000 or "\0" in text:
@@ -88,7 +111,7 @@ def validate_package(markdown, references, roles, default_agents, enabled):
     if len(default_agents) > 16 or len(set(default_agents)) != len(default_agents):
         raise SkillError("Invalid default Agent bindings.")
     # Missing directly referenced resources must not silently disappear.
-    linked = set(re.findall(r"\]\(((?:references|assets)/[^\s)]+)\)", match[2]))
+    linked = set(RESOURCE_LINK.findall(match[2]))
     if not linked.issubset(references):
         raise SkillError("A referenced skill resource is missing.")
     return {"name": name, "description": description.strip(), "markdown": markdown,
@@ -164,14 +187,19 @@ def selected_packages(db, workspace_id, ids):
     return packages
 
 
+def _selected_content(package):
+    body = FRONTMATTER.fullmatch(package["markdown"])[2].strip()
+    links = set(RESOURCE_LINK.findall(body))
+    return body, {path: text for path, text in package["references"].items() if path in links}
+
+
 def render_packages(packages):
     sections = []
     for p in packages:
-        body = re.fullmatch(r"---\r?\n(.*?)\r?\n---\r?\n(.*)", p["markdown"], re.S)[2].strip()
+        body, resources = _selected_content(p)
         sections.append(f"Skill: {p['name']}\n{body}")
-        for path, text in p["references"].items():
-            if path in body:
-                sections.append(f"Skill reference: {p['name']}/{path}\n{text}")
+        for path, text in resources.items():
+            sections.append(f"Skill reference: {p['name']}/{path}\n{text}")
     return "\n\n".join(sections)
 
 
@@ -186,14 +214,16 @@ def rebind_message_selection(source, created):
     selection = context.get("skillSelection")
     if selection is None:
         return
-    if selection is not None:
-        value = {k: v for k, v in selection.items() if k != "sha256"}
-        if (selection.get("sha256") != sha(value) or selection.get("messageId") != source.id
-                or selection.get("sessionId") != source.session_id or created.session_id != source.session_id):
-            raise SkillError("Original message Skill snapshot failed integrity validation.")
-        value["originMessageId"] = value.get("originMessageId", source.id)
-        value["messageId"] = created.id
-        context["skillSelection"] = {**value, "sha256": sha(value)}
+    if not isinstance(selection, dict):
+        raise SkillError("Invalid message Skill snapshot.")
+    value = {k: v for k, v in selection.items() if k != "sha256"}
+    if (selection.get("sha256") != sha(value) or selection.get("schemaVersion") != VERSION
+            or selection.get("messageId") != source.id or selection.get("sessionId") != source.session_id
+            or created.session_id != source.session_id):
+        raise SkillError("Original message Skill snapshot failed integrity validation.")
+    value.setdefault("originMessageId", source.id)
+    value["messageId"] = created.id
+    context["skillSelection"] = {**value, "sha256": sha(value)}
     created.context_json = json.dumps(context, separators=(",", ":"))
 
 
@@ -203,10 +233,13 @@ def capture_binding(db, *, workspace_id, agent_id, role, profile_id=None, task=N
         prior = db.get(TaskRun, previous_run)
         if prior is None or task is None or prior.task_id != task.id:
             raise SkillError("Retry Skill source is not this task's run.")
-        metrics = object_json(prior.metrics_json)
-        stored = metrics.get(BINDING)
-        if BINDING in metrics:
-            return verify_binding(stored, workspace_id=workspace_id, agent_id=agent_id)
+        try:
+            metrics = model_object(prior.metrics_json)
+        except ValueError:
+            raise SkillError("Invalid previous Skill metadata.") from None
+        stored = selected_binding(metrics, workspace_id, agent_id, role, profile_id)
+        if stored is not None:
+            return stored
         packages, source = [], "historical"
     else:
         if message is None and task and task.created_by_message_id:
@@ -222,7 +255,7 @@ def capture_binding(db, *, workspace_id, agent_id, role, profile_id=None, task=N
                     or selection.get("sessionId") != message.session_id or session is None
                     or session.workspace_id != workspace_id or task and task.session_id != message.session_id):
                 raise SkillError("Message Skill snapshot failed identity/integrity validation.")
-            packages, source = selection["packages"], "message"
+            packages, source = selection.get("packages"), "message"
         else:
             keys = {profile_id} if profile_id else {role}
             packages = [p for p in catalog(db, workspace_id) if p["enabled"] and keys.intersection(p["defaultAgents"])]
@@ -237,22 +270,45 @@ def capture_binding(db, *, workspace_id, agent_id, role, profile_id=None, task=N
 def verify_binding(binding, *, workspace_id, agent_id):
     if (not isinstance(binding, dict) or binding.get("schemaVersion") != VERSION
             or binding.get("workspaceId") != workspace_id or binding.get("agentId") != agent_id
+            or binding.get("source") not in ("message", "agent_default", "historical")
+            or not isinstance(binding.get("role"), str) or not binding["role"].strip()
+            or (binding.get("profileId") is not None and not isinstance(binding["profileId"], str))
             or binding.get("sha256") != sha({k: v for k, v in binding.items() if k != "sha256"})):
         raise SkillError("Skill snapshot failed identity/integrity validation.")
     packages = binding.get("packages")
     if not isinstance(packages, list) or len(packages) > MAX_SELECTED:
         raise SkillError("Invalid Skill snapshot selection.")
-    for p in packages:
-        validate_package(p["markdown"], p["references"], p["roles"], p["defaultAgents"], p["enabled"])
+    names = set()
+    for raw in packages:
+        try:
+            p = _FrozenSkill.model_validate(raw)
+        except ValidationError:
+            raise SkillError("Invalid Skill snapshot content.") from None
+        content = validate_package(p.markdown, p.references, p.roles, p.default_agents, p.enabled)
+        if (not p.enabled or p.name in names
+                or raw != {**content, "source": p.source, "revision": p.revision}):
+            raise SkillError("Skill snapshot metadata or selection is inconsistent.")
+        names.add(p.name)
     if len(render_packages(packages).encode()) > MAX_PROMPT:
         raise SkillError("Skill snapshot exceeds the instruction budget.")
+    return binding
+
+
+def selected_binding(metrics, workspace_id, agent_id, role, profile_id):
+    if BINDING not in metrics and "skills" not in metrics:
+        return None
+    binding = verify_binding(metrics.get(BINDING), workspace_id=workspace_id, agent_id=agent_id)
+    selection = metrics.get("skills")
+    if (not isinstance(selection, dict) or selection.get("sha256") != binding["sha256"]
+            or binding["role"] != normalized_role(role) or binding.get("profileId") != profile_id):
+        raise SkillError("Skill selection differs from its original receipt or assignment.")
     return binding
 
 
 def receipt(binding, adapter_type, *, loaded=False):
     return {"schemaVersion": VERSION, "source": binding["source"], "sha256": binding["sha256"],
             "skills": [{"name": p["name"], "description": p["description"], "revision": p["revision"],
-                "source": p["source"], "sha256": sha(p), "resources": list(p["references"]),
+                "source": p["source"], "sha256": sha(p), "resources": list(_selected_content(p)[1]),
                 "status": "incompatible_role" if binding["role"] not in p["roles"]
                 else "unsupported_adapter" if adapter_type == "scripted_mock"
                 else "loaded" if loaded else "selected"} for p in binding["packages"]]}

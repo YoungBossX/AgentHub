@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.attachment_inputs import ImageInput, PlannerPayload
+from app.instruction_contracts import RiskLevel
 
 
 SECRET_VALUE_PATTERN = re.compile(
@@ -50,7 +51,26 @@ class PlannerRequest(BaseModel):
         return PlannerPayload(_redact_provider_visible_value(payload), self.images)
 
 
-class PlannerTaskResponse(BaseModel):
+class _PlannerOutput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def validate_field_names(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        if any(
+            field.alias and field.alias != name and name in value and field.alias in value
+            for name, field in cls.model_fields.items()
+        ):
+            raise ValueError("Planner field supplied under two names.")
+        for name, alias in (("risk_level", "riskLevel"), ("requires_approval", "requiresApproval")):
+            if name not in cls.model_fields and (name in value or alias in value):
+                raise ValueError("Misplaced risk or approval field.")
+        return value
+
+
+class PlannerTaskResponse(_PlannerOutput):
     title: str
     role: str
     target_id: str = Field(alias="targetId")
@@ -59,18 +79,16 @@ class PlannerTaskResponse(BaseModel):
     depends_on: Optional[list[str]] = Field(default=None, alias="dependsOn")
     expected_artifact_types: list[str] = Field(alias="expectedArtifactTypes")
     acceptance_criteria: list[str] = Field(alias="acceptanceCriteria")
-    risk_level: str = Field(alias="riskLevel")
-    requires_approval: bool = Field(alias="requiresApproval")
+    risk_level: RiskLevel = Field(alias="riskLevel")
+    requires_approval: bool = Field(alias="requiresApproval", strict=True)
     validation_expectations: list[str] = Field(
         default_factory=list,
         alias="validationExpectations",
     )
     rationale: str = ""
 
-    model_config = ConfigDict(populate_by_name=True)
 
-
-class PlannerProjectSetupTarget(BaseModel):
+class PlannerProjectSetupTarget(_PlannerOutput):
     target_id: str = Field(alias="targetId")
     role: str
     root_path: str = Field(alias="rootPath")
@@ -78,10 +96,8 @@ class PlannerProjectSetupTarget(BaseModel):
     allowed_paths: list[str] = Field(alias="allowedPaths")
     validation_commands: list[str] = Field(default_factory=list, alias="validationCommands")
 
-    model_config = ConfigDict(populate_by_name=True)
 
-
-class PlannerProjectSetup(BaseModel):
+class PlannerProjectSetup(_PlannerOutput):
     project_kind: str = Field(alias="projectKind")
     planned_project_root: str = Field(alias="plannedProjectRoot")
     default_frontend_stack: Optional[str] = Field(default=None, alias="defaultFrontendStack")
@@ -95,10 +111,8 @@ class PlannerProjectSetup(BaseModel):
         alias="approvalRequiredCommands",
     )
 
-    model_config = ConfigDict(populate_by_name=True)
 
-
-class PlannerResponse(BaseModel):
+class PlannerResponse(_PlannerOutput):
     plan_id: str = Field(alias="planId")
     planner: str
     planner_mode: str = Field(alias="plannerMode")
@@ -107,19 +121,15 @@ class PlannerResponse(BaseModel):
     acceptance_criteria: list[str] = Field(alias="acceptanceCriteria")
     validation_expectations: list[str] = Field(alias="validationExpectations")
     intent: str = "real_coding_request"
-    version: int = 1
+    version: int = Field(default=1, strict=True)
     guardrail_notes: list[str] = Field(default_factory=list, alias="guardrailNotes")
     project_setup: Optional[PlannerProjectSetup] = Field(default=None, alias="projectSetup")
-
-    model_config = ConfigDict(populate_by_name=True)
 
     @field_validator("version", mode="before")
     @classmethod
     def normalize_version(cls, value: Any) -> int:
-        if isinstance(value, str):
-            head = value.split(".", 1)[0]
-            if head.isdigit():
-                return int(head)
+        if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", value):
+            return int(value.split(".", 1)[0])
         return value
 
     @field_validator("guardrail_notes", mode="before")
@@ -143,11 +153,11 @@ ConversationOutcomeType = Literal[
 ]
 
 
-class ConversationOutcome(BaseModel):
+class ConversationOutcome(_PlannerOutput):
     outcome_type: ConversationOutcomeType = Field(alias="outcomeType")
     reply: Optional[str] = None
     plan_draft: Optional[PlannerResponse] = Field(default=None, alias="planDraft")
-    risk_level: str = Field(default="low", alias="riskLevel")
+    risk_level: RiskLevel = Field(default="low", alias="riskLevel")
     reason: str = ""
     planner_provider: dict[str, Any] = Field(default_factory=dict, alias="plannerProvider")
     coding_agent_provider: Optional[dict[str, Any]] = Field(
@@ -157,8 +167,6 @@ class ConversationOutcome(BaseModel):
     validation_result: str = Field(default="not_run", alias="validationResult")
     fallback_metadata: dict[str, Any] = Field(default_factory=dict, alias="fallbackMetadata")
     error_metadata: dict[str, Any] = Field(default_factory=dict, alias="errorMetadata")
-
-    model_config = ConfigDict(populate_by_name=True)
 
     @model_validator(mode="after")
     def validate_task_plan_boundary(self) -> "ConversationOutcome":
@@ -310,18 +318,11 @@ def conversation_outcome_json_schema() -> dict[str, Any]:
         "properties": {
             "outcomeType": {
                 "type": "string",
-                "enum": [
-                    "assistant_reply",
-                    "task_plan",
-                    "clarification",
-                    "refusal",
-                    "approval_required",
-                    "unsupported",
-                ],
+                "enum": list(get_args(ConversationOutcomeType)),
             },
             "reply": {"type": ["string", "null"]},
             "reason": {"type": ["string", "null"]},
-            "riskLevel": {"type": ["string", "null"]},
+            "riskLevel": {"type": "string", "enum": list(get_args(RiskLevel))},
             "planDraft": {"type": ["object", "null"], "additionalProperties": True},
             "plannerProvider": {"type": ["object", "null"], "additionalProperties": True},
             "codingAgentProvider": {"type": ["object", "null"], "additionalProperties": True},

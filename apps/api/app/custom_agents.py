@@ -9,6 +9,7 @@ from sqlmodel import Session as DbSession, select
 
 from app.bot_settings import BotSettings, save_settings
 from app.intent_decisions import mention_aliases
+from app.instruction_contracts import PROMPT_LIMIT, valid_system_prompt
 from app.agent_capabilities import validate_capability_tags
 from app.agent_runtime_config import RuntimeRoleConfig, RuntimeRoleResolution, resolve_runtime_role_config
 from app.models import AgentProfileDraft, utc_now
@@ -77,8 +78,8 @@ def validate_custom_agent(
         raise CustomAgentError("Custom Agent alias must be a unique non-reserved ASCII identifier (2-64 characters).")
     if not value.display_name.strip() or len(value.display_name) > 80:
         raise CustomAgentError("Custom Agent displayName must contain 1-80 characters.")
-    if len(value.system_prompt) > 8000 or "\x00" in value.system_prompt:
-        raise CustomAgentError("Custom Agent systemPrompt must contain at most 8000 characters without NUL.")
+    if not valid_system_prompt(value.system_prompt):
+        raise CustomAgentError(f"Custom Agent systemPrompt must contain at most {PROMPT_LIMIT} characters without NUL.")
     policy = TOOL_POLICIES.get(value.tool_policy)
     modes = modes or (value.role,)
     if policy is None or value.role not in policy[1] or not set(modes).issubset(policy[1]):

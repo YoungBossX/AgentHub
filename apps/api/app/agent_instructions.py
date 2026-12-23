@@ -1,14 +1,32 @@
 """Trusted per-run behavior settings. Prompts never grant permissions."""
 
 import hashlib
-from typing import Any
+from typing import Any, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlmodel import Session as DbSession
 
 from app.agent_runtime_config import resolve_runtime_role_config
+from app.bot_settings import BotSettings
+from app.instruction_contracts import valid_system_prompt
 from app.models import Agent, AgentProfileDraft
 
 AGENT_INSTRUCTION_BINDING_KEY = "agentInstructionBinding"
+
+
+class _FrozenInstruction(BaseModel):
+    # The stored text can include separately bounded duty and memory sections.
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+    version: int = Field(ge=1, le=1)
+    workspaceId: str
+    agentId: str
+    role: str = Field(min_length=1)
+    source: Literal["workspace_override", "agent_default", "custom_profile"]
+    profileId: str | None
+    text: str
+    sha256: str
+    privateInput: bool = False
+    launch: dict[str, str] = Field(default_factory=dict)
 
 
 def capture_agent_instruction(
@@ -27,6 +45,8 @@ def capture_agent_instruction(
     if profile is not None and (not resolution or resolution.role_config.agent_profile_id != profile.id):
         override = None
     text = override if override and override.strip() else (profile.system_prompt if profile else agent.system_prompt)
+    if not valid_system_prompt(text):
+        raise ValueError("Agent systemPrompt is invalid.")
     launch = {}
     private_input = False
     if profile is not None:
@@ -64,19 +84,31 @@ def capture_agent_instruction(
 def bound_agent_instruction(
     value: object, *, workspace_id: str, agent_id: str,
 ) -> dict[str, Any]:
+    try:
+        item = _FrozenInstruction.model_validate(value)
+        launch = BotSettings.model_validate(item.launch).launch()
+    except ValidationError:
+        raise ValueError("Agent instruction binding identity is invalid.") from None
     if (
-        not isinstance(value, dict)
-        or value.get("version") != 1
-        or value.get("workspaceId") != workspace_id
-        or value.get("agentId") != agent_id
-        or not isinstance(value.get("role"), str)
-        or value.get("source") not in {"workspace_override", "agent_default", "custom_profile"}
-        or not isinstance(value.get("text"), str)
+        item.workspaceId != workspace_id or item.agentId != agent_id
+        or not item.role.strip() or "\x00" in item.text
+        or (item.source == "custom_profile" and not item.profileId)
+        or (item.source == "agent_default" and item.profileId is not None)
+        or (not item.profileId and (item.launch or item.privateInput))
+        or item.launch != launch
     ):
         raise ValueError("Agent instruction binding identity is invalid.")
-    if value.get("sha256") != hashlib.sha256(value["text"].encode("utf-8")).hexdigest():
+    if item.sha256 != hashlib.sha256(item.text.encode("utf-8")).hexdigest():
         raise ValueError("Agent instruction binding digest is invalid.")
-    return dict(value)
+    return item.model_dump(exclude_unset=True)
+
+
+def verify_instruction_receipt(binding: dict[str, Any], receipt: object, role: str) -> None:
+    expected = agent_instruction_receipt(binding)
+    # Equality alone treats True and 1 (or 1.0) as the same version.
+    if (binding["role"] != role or not isinstance(receipt, dict) or receipt != expected
+            or any(type(receipt[key]) is not type(value) for key, value in expected.items())):
+        raise ValueError("Agent instruction binding does not match its recorded identity.")
 
 
 def agent_instruction_receipt(binding: dict[str, Any]) -> dict[str, Any]:

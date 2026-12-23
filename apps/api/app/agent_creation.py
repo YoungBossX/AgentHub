@@ -13,6 +13,8 @@ from app.agent_runtime_config import get_effective_runtime_config
 from app.canonical_context import filter_protected_values
 from app.config import get_settings
 from app.custom_agent_schemas import CustomAgentRequest
+from app.instruction_contracts import SystemPrompt, valid_system_prompt
+from app.model_output import model_object
 from app.custom_agents import CustomAgentInput, RESERVED_ALIASES, ROLE_CAPABILITIES, TOOL_POLICIES, require_custom_agent, validate_custom_agent
 from app.models import Agent, AgentProfileDraft, Workspace
 from app.planner_providers import resolve_planner_provider
@@ -35,8 +37,10 @@ class AgentCreationRequest(BaseModel):
 
     @model_validator(mode="after")
     def bounded_dialogue(self):
-        if not self.message.strip() or "\x00" in self.message:
+        if not self.message.strip() or "\x00" in self.message or any("\x00" in turn.content for turn in self.history):
             raise ValueError("Describe the Agent without empty or NUL input.")
+        if self.current_draft is not None and not valid_system_prompt(self.current_draft.system_prompt):
+            raise ValueError("The current draft contains an invalid systemPrompt.")
         if sum(len(turn.content) for turn in self.history) + len(self.message) > 16000:
             raise ValueError("Conversation exceeds 16000 characters. Start a new configuration conversation.")
         return self
@@ -51,7 +55,7 @@ class ProposedAgent(BaseModel):
     toolPolicy: Literal["codex_coding", "claude_file_edit", "claude_read_only", "planner_no_tools"]
     supportedTargets: list[str] = Field(min_length=1, max_length=16)
     capabilityTags: list[str] = Field(min_length=1, max_length=4)
-    systemPrompt: str = Field(min_length=1, max_length=8000)
+    systemPrompt: SystemPrompt = Field(min_length=1, pattern=r"\S")
     description: str = Field(min_length=1, max_length=1000)
     avatarInitials: str = Field(min_length=1, max_length=3)
 
@@ -170,22 +174,8 @@ def generate_agent_configuration(db: DbSession, workspace_id: str, request: Agen
     if db.get(Workspace, workspace_id) is None or select_no_tool_planner(db, workspace_id)[3] != identity:
         raise HTTPException(409, "生成期间规划配置已改变，请核对设置后重新生成。")
     try:
-        raw = result.raw_output
-        if len(raw.encode()) > 32 * 1024:
-            raise ValueError("Oversized output")
-        lines = raw.strip().splitlines()
-        if len(lines) >= 3 and lines[0] in {"```json", "```"} and lines[-1] == "```":
-            raw = "\n".join(lines[1:-1])
-
-        def unique_pairs(pairs):
-            value = {}
-            for key, item in pairs:
-                if key in value:
-                    raise ValueError("Duplicate output key")
-                value[key] = item
-            return value
-
-        output = AgentCreationResult.model_validate(json.loads(raw, object_pairs_hook=unique_pairs)).model_dump()
+        data = model_object(result.raw_output, max_bytes=32 * 1024, fenced=True)
+        output = AgentCreationResult.model_validate(data).model_dump()
         output = filter_protected_values(redact_process_evidence(output))
         # Sanitization cannot replace structural validation.
         output = AgentCreationResult.model_validate(output).model_dump()

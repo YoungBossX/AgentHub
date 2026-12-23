@@ -38,11 +38,10 @@ def validate_task_graph(
         if not expected.issubset(GRAPH_EXPECTED_ARTIFACTS):
             raise PlanValidationError("Manager planner generated unsupported artifacts.")
         files = spec.plan.get("files", [])
-        if not isinstance(files, list):
-            continue
+        if not isinstance(files, list) or any(not isinstance(path, str) or not path for path in files):
+            raise PlanValidationError("Manager planner generated unsupported target files.")
         if allowed_targets is not None:
-            _validate_registered_target_files(spec, files, allowed_targets)
-            _validate_registered_target_policy(spec, allowed_targets)
+            _validate_registered_target(spec, files, allowed_targets)
         elif not set(files).issubset(GRAPH_ALLOWED_FILES):
             raise PlanValidationError("Manager planner generated unsupported target files.")
         if agent_profiles is not None:
@@ -51,9 +50,9 @@ def validate_task_graph(
     _validate_dependency_keys(task_specs)
 
 
-def _validate_registered_target_files(
+def _validate_registered_target(
     spec: TaskGraphTaskSpec,
-    files: list[object],
+    files: list[str],
     allowed_targets: dict[str, TargetProject],
 ) -> None:
     target_id = spec.plan.get("targetId")
@@ -61,21 +60,8 @@ def _validate_registered_target_files(
         raise PlanValidationError("Manager planner generated an unknown target.")
 
     target = allowed_targets[target_id]
-    for file_path in files:
-        if not isinstance(file_path, str) or not file_path:
-            raise PlanValidationError("Manager planner generated unsupported target files.")
-        if not target.permits_path(file_path):
-            raise PlanValidationError("Manager planner generated unsupported target files.")
-
-
-def _validate_registered_target_policy(
-    spec: TaskGraphTaskSpec,
-    allowed_targets: dict[str, TargetProject],
-) -> None:
-    target_id = spec.plan.get("targetId")
-    if not isinstance(target_id, str) or target_id not in allowed_targets:
-        raise PlanValidationError("Manager planner generated an unknown target.")
-    target = allowed_targets[target_id]
+    if any(not target.permits_path(path) for path in files):
+        raise PlanValidationError("Manager planner generated unsupported target files.")
     if target.requires_platform_mode and (
         spec.plan.get("platformMode") is not True
         or spec.plan.get("requiresApproval") is not True

@@ -34,6 +34,36 @@ it("generates without saving, refines actual manual edits, and explicitly saves 
   expect(screen.getByRole("link", { name: "返回聊天" }).getAttribute("href")).toBe("/")
 })
 
+it.each([
+  { ...result, kind: "clarification" },
+  { ...result, draft: { ...result.draft, enabled: true } },
+  { ...result, draft: { ...result.draft, systemPrompt: "" } },
+  { ...result, provenance: { ...result.provenance, outputSha256: [] } },
+  { ...result, draft: { ...result.draft, role: ["review"] } },
+  { ...result, draft: { ...result.draft, systemPrompt: "x".repeat(8001) } },
+  { ...result, draft: { ...result.draft, systemPrompt: "bad\0prompt" } },
+])("keeps manual draft edits on an inconsistent configuration response %#", async (bad) => {
+  mocks.generate.mockResolvedValueOnce(result).mockResolvedValueOnce(bad)
+  render(<AgentCreationChat {...props} />); open(); describe()
+  await screen.findByText("检查生成的 Agent 配置")
+  fireEvent.change(screen.getByLabelText("自定义名称"), { target: { value: "保留此名称" } })
+  fireEvent.change(screen.getByLabelText("补充或调整 Agent 要求"), { target: { value: "补充要求" } })
+  fireEvent.click(screen.getByText("发送调整要求"))
+  await screen.findByText(/生成结果格式无效/)
+  expect(screen.getByLabelText("自定义名称")).toHaveProperty("value", "保留此名称")
+  expect(mocks.save).not.toHaveBeenCalled()
+})
+
+it("does not send an invalid draft as planner input", async () => {
+  mocks.generate.mockResolvedValue(result)
+  render(<AgentCreationChat {...props} />); open(); describe()
+  await screen.findByText("检查生成的 Agent 配置")
+  fireEvent.change(screen.getByLabelText("自定义 System Prompt", { exact: false }), { target: { value: "x".repeat(8001) } })
+  fireEvent.change(screen.getByLabelText("补充或调整 Agent 要求"), { target: { value: "补充要求" } })
+  fireEvent.click(screen.getByText("发送调整要求"))
+  expect(mocks.generate).toHaveBeenCalledOnce()
+})
+
 it("restores edited draft and conversation after remount without an automatic request", async () => {
   mocks.generate.mockResolvedValue(result)
   const first = render(<AgentCreationChat {...props} />); open(); describe()

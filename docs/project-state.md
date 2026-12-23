@@ -5,6 +5,8 @@
 
 ## 当前快照
 
+2026-12-23 · [AI 指令审计](../openspec/changes/agenthub-executable-ai-rules/acceptance.md)将可验证的约束放进仓库检查、请求类型和任务启动校验。在同一组 262 条离线用例上，基线通过 120 条，本轮通过 262 条。实际授权、任务是否切题和文字结论是否符合证据仍须人工核对。本轮没有调用外部模型。
+
 2026-12-22 · [CI 与主页发布](local-usage.md#ci-与主页发布)按提交分流。完整检查保留 Ubuntu、Windows、Agent Eval 和双浏览器协作验收，Ubuntu 的 API 用例分三组并行。主页由同一工作流在核对 V1 提交后发布。具体运行结果以对应 SHA 的 Actions 记录为准。
 
 2026-12-22 · [受管项目增量验收](../openspec/changes/agenthub-incremental-project-validation/acceptance.md)支持最多 2,048 个候选文件、16 MiB。两次满容量演练都完成了分工、验收和人工采纳。测试使用模拟写入者，真实 Git 和编译器。带基线 Node 测试的一组在本机 Docker 中通过 3/3，缺失的类型声明仍单独标注。可[配置声明式用例](local-usage.md#为项目添加声明式用例)或启用默认关闭的[隔离项目测试](local-usage.md#隔离项目测试)。

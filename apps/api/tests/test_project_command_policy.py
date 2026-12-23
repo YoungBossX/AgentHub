@@ -1,5 +1,7 @@
 from typing import Optional
 
+import pytest
+
 from app.project_command_policy import (
     allowed_validation_commands,
     evaluate_project_command,
@@ -25,6 +27,14 @@ def test_project_command_policy_allows_configured_profile_command() -> None:
     assert decision.target_id == "external-vite"
     assert decision.command_type == "build"
     assert "registered target command policy" in decision.reason
+
+
+@pytest.mark.parametrize("configured", ["pnpm 'unfinished", "\0tool", "'' --check"])
+def test_invalid_command_cannot_match_a_broken_target_configuration(configured):
+    target = _target(target_id="malformed", check_command=configured)
+    assert "check" not in allowed_validation_commands(target)
+    assert not evaluate_project_command(target=target, command_type="check", command=configured).allowed
+    assert not evaluate_project_command(target=target, command_type="check", command='"broken').allowed
 
 
 def test_project_command_policy_rejects_missing_command() -> None:

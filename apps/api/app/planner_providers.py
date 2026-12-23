@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import time
 from dataclasses import dataclass, replace
-from pathlib import Path
 from typing import Any, Mapping, Protocol
 from urllib.parse import urlparse, urlunparse
 from urllib.request import Request, urlopen
@@ -648,7 +647,7 @@ class ClaudeCliPlannerProvider:
         prompt = (
             f"{_request_system_prompt(planner_input)}\n\n"
             "PlannerRequest JSON:\n"
-            f"{json.dumps(planner_input, ensure_ascii=False, sort_keys=True)}"
+            f"{_request_data_json(planner_input)}"
         )
         audit_planner_cli(planner_input, prompt)
         custom_policy = planner_input.get("agentToolPolicy")
@@ -1148,6 +1147,13 @@ def _planner_error_code_for_text(text: str) -> str:
     return "PLANNER_RUNTIME_ERROR"
 
 
+def _request_data_json(planner_input: Mapping[str, Any]) -> str:
+    # Preferences already occupy the system section. Keep the original
+    # snapshot (including attached images) intact for evidence and retries.
+    data = {key: value for key, value in planner_input.items() if key != "agentSystemPrompt"}
+    return json.dumps(data, ensure_ascii=False, sort_keys=True)
+
+
 def _request_system_prompt(planner_input: Mapping[str, Any]) -> str:
     if planner_input.get("roomQuestion"):
         return ("Answer the programming question in the user's language from the requested member role. "
@@ -1211,11 +1217,7 @@ def _openai_responses_payload(model: str, planner_input: Mapping[str, Any]) -> d
                 "content": [
                     {
                         "type": "input_text",
-                        "text": json.dumps(
-                            planner_input,
-                            ensure_ascii=False,
-                            sort_keys=True,
-                        ),
+                        "text": _request_data_json(planner_input),
                     }
                 ],
             },
@@ -1257,11 +1259,7 @@ def _openai_compatible_chat_payload(
             },
             {
                 "role": "user",
-                "content": json.dumps(
-                    planner_input,
-                    ensure_ascii=False,
-                    sort_keys=True,
-                ),
+                "content": _request_data_json(planner_input),
             },
         ],
     }
@@ -1291,11 +1289,7 @@ def _anthropic_messages_payload(model: str, planner_input: Mapping[str, Any]) ->
         "messages": [
             {
                 "role": "user",
-                "content": json.dumps(
-                    planner_input,
-                    ensure_ascii=False,
-                    sort_keys=True,
-                ),
+                "content": _request_data_json(planner_input),
             }
         ],
         "tools": [

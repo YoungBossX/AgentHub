@@ -3,12 +3,14 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session as DbSession
 from sqlmodel import SQLModel
 from app.db_engine import create_runtime_engine as create_engine
 
 from app.external_memory_scan import (
+    SCAN_FILE_LIMIT_CHARS,
     planned_external_memory_sources,
     scan_repo_external_memory,
 )
@@ -19,6 +21,37 @@ from app.memory_store import (
     list_memory_items,
 )
 from app.models import Agent, Session, Workspace
+from app.user_patch import MAX_FILE_BYTES
+
+
+@pytest.mark.parametrize("kind", ["hardlink", "binary", "oversized"])
+def test_scan_rejects_unsafe_sources_before_saving_either_file(tmp_path, kind):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "AGENTS.md").write_text("Normal suggestion.", encoding="utf-8")
+    source = repo / "CLAUDE.md"
+    if kind == "hardlink":
+        outside = tmp_path / "outside.md"
+        outside.write_text("unassigned content", encoding="utf-8")
+        source.hardlink_to(outside)
+    else:
+        source.write_bytes(b"x\x00" if kind == "binary" else b"x" * (MAX_FILE_BYTES + 1))
+    with _db() as db:
+        workspace, session = _seed(db)
+        with pytest.raises(ValueError, match="instruction source"):
+            scan_repo_external_memory(db, session=session, repo_root=repo)
+        assert not list_memory_items(db, MemoryFilter(workspace_id=workspace.id))
+
+
+def test_bounded_external_text_is_still_an_unapproved_suggestion(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("文" * (SCAN_FILE_LIMIT_CHARS + 1), encoding="utf-8")
+    with _db() as db:
+        _, session = _seed(db)
+        result = scan_repo_external_memory(db, session=session, repo_root=tmp_path)
+        item, = result.suggestions
+        assert item.status == "pending_review" and item.trust_level == "external"
+        assert item.content_md.count("文") == SCAN_FILE_LIMIT_CHARS
+        assert item.content_md.endswith("[AgentHub truncated external memory scan]")
 
 
 def test_scan_repo_agents_and_claude_md_creates_pending_suggestions(

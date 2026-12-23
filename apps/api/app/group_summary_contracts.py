@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.model_output import model_object
 
 SUMMARY_SCHEMA = "agenthub.group_summary.v1"
 
@@ -44,21 +45,8 @@ def group_summary_prompt(preferences: object, evidence: dict) -> str:
 
 
 def parse_group_summary(output: str, evidence: dict) -> dict:
-    if not isinstance(output, str) or len(output.encode("utf-8")) > 32 * 1024:
-        raise ValueError("Invalid summary output size.")
-    lines = output.strip().splitlines()
-    if len(lines) >= 3 and lines[0] in {"```json", "```"} and lines[-1] == "```":
-        output = "\n".join(lines[1:-1])
-
-    def unique_pairs(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("Duplicate summary key.")
-            result[key] = value
-        return result
-
-    result = GroupSummaryResult.model_validate(json.loads(output, object_pairs_hook=unique_pairs)).model_dump()
+    data = model_object(output, max_bytes=32 * 1024, fenced=True)
+    result = GroupSummaryResult.model_validate(data).model_dump()
     if any(result[key] != evidence[key] for key in ("groupId", "inputFingerprint", "outcome")):
         raise ValueError("Summary evidence binding mismatch.")
     if not result["summary"].strip() or any(not text.strip() or len(text) > 600 for text in result["nextSteps"]):

@@ -380,6 +380,7 @@ def test_native_custom_planner_group_uses_actual_content_prompt_scope_and_atomic
 
 
 @pytest.mark.parametrize("violation", [
+    "plan-risk",
     "omit", "extra", "swap", "target", "intent", "files", "artifacts", "high-risk", "approval", "empty-title", "empty-acceptance", "command", "global-command", "unknown-dependency", "forward-dependency", "duplicate-dependency", "project-setup", "planner-identity", "non-task",
 ])
 def test_invalid_native_group_is_atomic_and_never_substitutes_roles(db, monkeypatch, violation):
@@ -394,6 +395,7 @@ def test_invalid_native_group_is_atomic_and_never_substitutes_roles(db, monkeypa
         elif violation == "files": item["plannedFiles"] = [".env"]
         elif violation == "artifacts": item["expectedArtifactTypes"] = ["review"]
         elif violation == "high-risk": item["riskLevel"] = "high"
+        elif violation == "plan-risk": value["riskLevel"] = "high"
         elif violation == "approval": item["requiresApproval"] = True
         elif violation == "empty-title": item["title"] = " "
         elif violation == "empty-acceptance": item["acceptanceCriteria"] = []

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from typing import Any, Protocol, get_args
 
 from pydantic import ValidationError
 from sqlmodel import Session as DbSession
@@ -25,9 +25,10 @@ from app.memory_snapshots import (
 )
 from app.memory_usage import memory_usage_receipt, planner_memory_evidence
 from app.memory_retrieval import select_memory_context
+from app.model_output import AmbiguousOutput, model_object
 from app.planner_trace_context import build_planner_mission_trace
 from app.plan_validator import PlanValidationError, validate_task_graph
-from app.planner_contracts import ConversationOutcome, PlannerRequest, PlannerResponse
+from app.planner_contracts import ConversationOutcome, ConversationOutcomeType, PlannerRequest, PlannerResponse
 from app.planner_service import build_plan_draft
 from app.planner_providers import (
     PlannerProvider,
@@ -345,15 +346,34 @@ def create_llm_conversation_outcome(
             error_code=provider_result.error_code,
         )
 
+    raw = provider_result.raw_output
     try:
-        outcome = parse_conversation_outcome_output(provider_result.raw_output)
+        outcome = parse_conversation_outcome_output(raw)
     except LLMPlannerError as exc:
-        raise LLMPlannerError(str(exc), memory_evidence=memory_evidence) from exc
+        # With no JSON decision, only the original request can qualify for
+        # rule-based fallback. A broken structured decision must stop instead.
+        no_decision = isinstance(raw, str) and not any(token in raw for token in '{}[]"')
+        code = None if no_decision else "LLM_INVALID_OUTPUT"
+        raise LLMPlannerError(str(exc), memory_evidence=memory_evidence, error_code=code) from exc
     return LLMConversationOutcomeResult(
         outcome=outcome,
         planner_input=planner_input,
         provider_result=provider_result,
     )
+
+
+def require_automatic_dispatch(outcome: dict[str, Any]) -> None:
+    """An elevated plan needs a separate approved operation, including on fallback."""
+    if outcome["outcomeType"] not in {"task_plan", "assistant_reply"}:
+        return
+    tasks = (outcome.get("planDraft") or {}).get("tasks", [])
+    if outcome.get("riskLevel") == "high" or any(
+        task["riskLevel"] == "high" or task["requiresApproval"] for task in tasks
+    ):
+        raise LLMPlannerError(
+            "Planner requires a separate approved task for elevated risk.",
+            error_code="LLM_APPROVAL_REQUIRED",
+        )
 
 
 def create_llm_plan_tasks_from_outcome(
@@ -391,6 +411,7 @@ def create_llm_plan_tasks_from_outcome(
         raise LLMPlannerError(str(exc)) from exc
 
     _validate_llm_targets_and_roles(task_specs, targets)
+    require_automatic_dispatch(conversation.outcome)
     plan_draft = _llm_plan_draft_metadata(
         message=message,
         raw_output=raw_output,
@@ -434,52 +455,40 @@ def parse_llm_plan_output(raw_text: str) -> dict[str, Any]:
 
 
 def parse_conversation_outcome_output(raw_text: str) -> dict[str, Any]:
-    payload = _extract_json_payload(raw_text)
-    if not isinstance(payload, dict):
-        raise LLMPlannerError("LLM planner output must be a JSON object.")
-    if "outcomeType" in payload:
-        payload = _normalize_non_task_conversation_payload(payload)
-        try:
-            outcome = ConversationOutcome.model_validate(payload)
-        except ValidationError as exc:
-            raise LLMPlannerError(
-                "LLM conversation outcome failed ConversationOutcome schema validation."
-            ) from exc
-        outcome_payload = outcome.to_payload()
-        if outcome.outcome_type == "task_plan":
-            _validate_plan_response_payload(outcome_payload["planDraft"])
-        return outcome_payload
-    reply = _reply_from_loose_assistant_payload(payload)
-    if reply is not None:
-        return ConversationOutcome(
-            outcomeType="assistant_reply",
-            reply=reply,
-            riskLevel=_string_value(payload.get("riskLevel")) or "low",
-            reason=_string_value(payload.get("reason"))
-            or "Loose assistant reply normalized by AgentHub.",
-            plannerProvider={},
-            validationResult="not_required",
-        ).to_payload()
-    # Backward compatibility for existing tests and deterministic fake planner
-    # payloads that still emit a raw PlannerResponse.
-    _validate_plan_response_payload(payload)
-    return ConversationOutcome(
-        outcomeType="task_plan",
-        planDraft=PlannerResponse.model_validate(payload),
-        riskLevel="medium",
-        reason=_string_value(payload.get("rationale")) or "Legacy PlannerResponse payload.",
-        plannerProvider={},
-        validationResult="pending",
-    ).to_payload()
-
-
-def _validate_plan_response_payload(payload: dict[str, Any]) -> None:
     try:
-        response = PlannerResponse.model_validate(payload)
+        payload = model_object(raw_text, embedded=True)
+    except AmbiguousOutput:
+        raise LLMPlannerError("LLM planner returned ambiguous JSON payloads.") from None
+    except ValueError:
+        raise LLMPlannerError("LLM planner returned invalid JSON.") from None
+    schema = "ConversationOutcome"
+    try:
+        if "outcomeType" in payload or "outcome_type" in payload:
+            outcome = ConversationOutcome.model_validate(_normalize_non_task_conversation_payload(payload))
+        elif (reply := _reply_from_loose_assistant_payload(payload)) is not None:
+            # Preserve risk checks, but a loose reply cannot supply provider or result evidence.
+            outcome = ConversationOutcome.model_validate({
+                **{k: payload[k] for k in ("riskLevel", "risk_level", "requiresApproval", "requires_approval") if k in payload},
+                "outcomeType": "assistant_reply", "reply": reply,
+                "reason": _string_value(payload.get("reason")) or "Loose assistant reply normalized by AgentHub.",
+                "validationResult": "not_required",
+            })
+        else:
+            # Legacy providers may return the plan directly.
+            schema = "PlannerResponse"
+            plan = PlannerResponse.model_validate(payload)
+            outcome = ConversationOutcome(
+                outcomeType="task_plan", planDraft=plan, riskLevel="medium",
+                reason=plan.rationale, validationResult="pending",
+            )
     except ValidationError as exc:
-        raise LLMPlannerError(
-            "LLM planner output failed PlannerResponse schema validation."
-        ) from exc
+        raise LLMPlannerError(f"LLM planner output failed {schema} schema validation.") from exc
+    if outcome.plan_draft is not None:
+        _validate_plan_response(outcome.plan_draft)
+    return outcome.to_payload()
+
+
+def _validate_plan_response(response: PlannerResponse) -> None:
     if response.planner != LLM_PLANNER_MODE or response.planner_mode != LLM_PLANNER_MODE:
         raise LLMPlannerError("LLM planner output must use planner llm_v1.")
     if not response.tasks:
@@ -499,57 +508,14 @@ def _reply_from_loose_assistant_payload(payload: dict[str, Any]) -> str | None:
 
 
 def _normalize_non_task_conversation_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    outcome_type = _string_value(payload.get("outcomeType"))
-    if outcome_type == "task_plan":
-        return payload
-    if outcome_type not in {
-        "assistant_reply",
-        "clarification",
-        "refusal",
-        "approval_required",
-        "unsupported",
-    }:
+    outcome_type = _string_value(payload.get("outcomeType", payload.get("outcome_type")))
+    if outcome_type == "task_plan" or outcome_type not in get_args(ConversationOutcomeType):
         return payload
 
     normalized = dict(payload)
-    normalized.pop("planDraft", None)
-    normalized.pop("codingAgentProvider", None)
+    for key in ("planDraft", "plan_draft", "codingAgentProvider", "coding_agent_provider"):
+        normalized.pop(key, None)
     return normalized
-
-
-def _extract_json_payload(raw_text: str) -> Any:
-    try:
-        return json.loads(raw_text)
-    except json.JSONDecodeError:
-        pass
-
-    decoder = json.JSONDecoder()
-    candidates: list[tuple[int, int, Any]] = []
-    for index, char in enumerate(raw_text):
-        if char != "{":
-            continue
-        try:
-            payload, end = decoder.raw_decode(raw_text[index:])
-        except json.JSONDecodeError:
-            continue
-        if isinstance(payload, dict):
-            candidates.append((index, index + end, payload))
-
-    outermost = [
-        candidate
-        for candidate in candidates
-        if not any(
-            other_start <= candidate[0]
-            and candidate[1] <= other_end
-            and (other_start, other_end) != (candidate[0], candidate[1])
-            for other_start, other_end, _ in candidates
-        )
-    ]
-    if not outermost:
-        raise LLMPlannerError("LLM planner returned invalid JSON.")
-    if len(outermost) > 1:
-        raise LLMPlannerError("LLM planner returned ambiguous JSON payloads.")
-    return outermost[0][2]
 
 
 def task_specs_from_llm_plan(payload: dict[str, Any]) -> list[TaskGraphTaskSpec]:
@@ -574,7 +540,7 @@ def task_specs_from_llm_plan(payload: dict[str, Any]) -> list[TaskGraphTaskSpec]
             "acceptanceCriteria": _string_list(item.get("acceptanceCriteria")),
             "validationExpectations": _string_list(item.get("validationExpectations")),
             "riskLevel": _string_value(item.get("riskLevel")),
-            "requiresApproval": bool(item.get("requiresApproval")),
+            "requiresApproval": item["requiresApproval"],
             "rationale": _string_value(item.get("rationale")),
         }
         if item.get("dependsOn") is not None:

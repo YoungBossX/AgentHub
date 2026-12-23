@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 import re
 from dataclasses import dataclass
 from typing import Literal, Optional
@@ -16,7 +15,7 @@ from app.external_workspaces import (
 )
 from app.models import ExternalProjectTarget
 from app.project_profiles import ProjectProfile, build_project_profile
-from app.repository_paths import is_canonical_repository_path
+from app.repository_paths import is_canonical_repository_path, protected_repository_path_category
 
 TargetType = Literal["frontend", "backend", "platform"]
 AgentRole = Literal["orchestrator", "frontend", "backend", "qa", "review"]
@@ -326,37 +325,6 @@ def _normalize_path(path: str) -> str:
     while normalized.startswith("./"):
         normalized = normalized[2:]
     return normalized.rstrip("/")
-
-
-def protected_repository_path_category(
-    path: object,
-    *,
-    case_sensitive: bool | None = None,
-) -> str | None:
-    """Classify a repository path for the rootless policy API.
-
-    This helper has no filesystem root and therefore cannot observe a mounted
-    volume's case rule.  ``case_sensitive`` is available to callers that have
-    an assigned-root observation, while the default keeps the existing
-    platform policy fallback (sensitive on POSIX, insensitive on Windows).
-    Snapshot collection supplies its own root-bound resolver and does not rely
-    on this fallback for protected aliases.
-    """
-    if not isinstance(path, str):
-        return None
-    if case_sensitive is None:
-        case_sensitive = os.name != "nt"
-    for component in path.split("/"):
-        normalized = component if case_sensitive else component.casefold()
-        if normalized == (".git" if case_sensitive else ".git"):
-            return ".git"
-        if normalized == ("node_modules" if case_sensitive else "node_modules"):
-            return "node_modules"
-        if normalized == ("secrets" if case_sensitive else "secrets"):
-            return "secrets"
-        if normalized.startswith(".env"):
-            return ".env"
-    return None
 
 
 def canonical_write_scope_pattern(pattern: object) -> str:

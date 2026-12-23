@@ -10,6 +10,8 @@ from app.memory_store import MemoryFilter, list_memory_items
 from app.memory_write_policy import create_external_memory_suggestion
 from app.models import MemoryItem
 from app.models import Session as AgentHubSession
+from app.user_edit_files import UserEditFiles
+from app.user_patch import UserPatchError
 
 SCAN_FILE_LIMIT_CHARS = 12000
 REPO_MEMORY_FILES = ("AGENTS.md", "CLAUDE.md")
@@ -28,20 +30,23 @@ def scan_repo_external_memory(
     session: AgentHubSession,
     repo_root: Path,
 ) -> ExternalMemoryScanResult:
+    # Check both bounded UTF-8 inputs before saving the first suggestion.
+    try:
+        with UserEditFiles(repo_root.absolute()) as reader:
+            sources = {name: reader.read(name) for name in REPO_MEMORY_FILES}
+    except UserPatchError:
+        raise ValueError("Unavailable or unsafe project instruction source.") from None
     suggestions: list[MemoryItem] = []
-    for file_name in REPO_MEMORY_FILES:
-        path = repo_root / file_name
-        if not path.exists() or not path.is_file():
-            continue
-        content = path.read_text(encoding="utf-8", errors="replace")
-        if not content.strip():
+    for file_name, raw in sources.items():
+        content = _bounded_content(raw.decode("utf-8-sig")) if raw else ""
+        if not content:
             continue
         suggestion = create_external_memory_suggestion(
             db,
             session=session,
             source="external_memory",
             title=f"{file_name} external memory suggestion",
-            content=_bounded_content(content),
+            content=content,
         )
         suggestions.append(suggestion)
     conflicts = detect_external_memory_conflicts(

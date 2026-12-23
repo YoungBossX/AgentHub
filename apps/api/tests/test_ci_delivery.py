@@ -37,6 +37,7 @@ def delivery(monkeypatch):
     (["docs/notes.md\nmalformed.md"], "full", False),
     (["docs/AGENTS.md"], "full", False),
     (["docs/evidence/receipt.md"], "full", False),
+    (["docs/superpowers/specs/durable.md"], "full", False),
     (["openspec/changes/example/tasks.md"], "full", False),
     (["unexpected"], "full", False),
     ([], "full", False),
@@ -69,6 +70,16 @@ def test_plan_does_not_trust_a_document_after_an_unverified_push(delivery, monke
     ]
     with pytest.raises(ValueError, match="Checkout"):
         delivery.plan(dict(env, GITHUB_SHA="c" * 40))
+
+
+def test_full_fallback_does_not_skip_the_actual_change_log_check(delivery, monkeypatch, tmp_path):
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    monkeypatch.setattr(delivery, "changes", lambda *args: ["scripts/example.py"])
+    with pytest.raises(ValueError, match="change-log"):
+        delivery.plan(dict(GITHUB_SHA=head, GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="V1",
+                           BASE_SHA="a" * 40, GREEN_SHA="", GITHUB_OUTPUT=str(tmp_path / "output"),
+                           GITHUB_STEP_SUMMARY=str(tmp_path / "summary")))
+    assert not (tmp_path / "output").exists()
 
 
 def test_pages_pack_is_closed_and_never_reuses_a_directory(delivery, tmp_path):

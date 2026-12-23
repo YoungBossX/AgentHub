@@ -214,7 +214,9 @@ def test_runtime_config_validate_does_not_persist_candidate() -> None:
         assert persisted.json()["roles"]["frontend"]["enabled"] is False
 
 
-@pytest.mark.parametrize("prompt,status", [("中文行为\nKeep edits bounded.", 200), ("x" * 8001, 422), (123, 422), ("bad\x00prompt", 400)])
+@pytest.mark.parametrize("prompt,status", [
+    ("中文行为\nKeep edits bounded.", 200), ("x" * 8001, 422), (123, 422), ("bad\x00prompt", 400),
+], ids=["valid", "oversize", "wrong-type", "nul"])
 def test_runtime_config_api_prompt_save_reload_or_rejection(prompt, status):
     with _client() as client:
         workspace_id = _workspace_id(client)
@@ -226,6 +228,9 @@ def test_runtime_config_api_prompt_save_reload_or_rejection(prompt, status):
             "mode": "frontend", "enabled": True, "systemPrompt": prompt,
         }}})
         assert response.status_code == status
+        if status == 422:
+            issue, = response.json()["detail"]
+            assert "input" not in issue and issue["loc"][-1] == "systemPrompt"
         current = client.get(url).json()
         if status == 200:
             assert current["roles"]["frontend"]["systemPrompt"] == prompt

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, writeFile, rm, readFile, realpath } from "node:fs/promises";
+import { createRequire } from "node:module";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,13 @@ import {
   parseOptions, projectEnvironment, serviceEnvironments, resolvePython, preflight,
   checkPort, startService, waitReady, stopServices,
 } from "./local-dev.mjs";
+
+test("Next.js recognizes the checked-in web instructions without rewriting them", () => {
+  const web = createRequire(new URL("../apps/web/package.json", import.meta.url));
+  const { hasCurrentAgentRules } = web("next/dist/server/lib/generate-agent-files");
+  assert.ok(hasCurrentAgentRules(path.resolve(import.meta.dirname, "../apps/web")),
+    "Review the installed Next.js agent rules and update the managed block in apps/web/AGENTS.md");
+});
 
 test("Windows Codex discovery uses only a native executable and only for the API", () => {
   const options = parseOptions([], {});

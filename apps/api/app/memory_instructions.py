@@ -11,6 +11,7 @@ AGENTS_MANAGED_BEGIN = "<!-- AGENTHUB:MANAGED:BEGIN -->"
 AGENTS_MANAGED_END = "<!-- AGENTHUB:MANAGED:END -->"
 AGENTS_CUSTOM_BEGIN = "<!-- AGENTHUB:USER-CUSTOM:BEGIN -->"
 AGENTS_CUSTOM_END = "<!-- AGENTHUB:USER-CUSTOM:END -->"
+_MARKERS = (AGENTS_MANAGED_BEGIN, AGENTS_MANAGED_END, AGENTS_CUSTOM_BEGIN, AGENTS_CUSTOM_END)
 DEFAULT_CUSTOM_BLOCK = "Add project-specific human notes here. AgentHub preserves this block."
 CLAUDE_BRIDGE_MAX_CHARS = 3000
 
@@ -84,6 +85,18 @@ def compile_instruction_artifacts(
     )
 
 
+def _region(text: str, begin: str, end: str) -> tuple[str, str, str] | None:
+    if begin not in text and end not in text:
+        return None
+    if text.count(begin) != 1 or text.count(end) != 1:
+        raise ValueError("Missing or duplicate instruction marker.")
+    prefix, _, tail = text.partition(begin)
+    body, closing, suffix = tail.partition(end)
+    if not closing or any(marker in body for marker in _MARKERS):
+        raise ValueError("Out-of-order instruction markers.")
+    return prefix + begin, body, end + suffix
+
+
 def compile_agents_md(
     memory: CanonicalInstructionMemory,
     *,
@@ -91,21 +104,24 @@ def compile_agents_md(
     targets: Sequence[TargetProject] | None = None,
 ) -> str:
     managed = _managed_agents_block(memory, tuple(targets or ()))
-    custom = extract_custom_block(existing_agents_md)
-    return "\n".join(
-        [
-            "# AgentHub Instructions",
-            "",
-            AGENTS_MANAGED_BEGIN,
-            managed,
-            AGENTS_MANAGED_END,
-            "",
-            AGENTS_CUSTOM_BEGIN,
-            custom,
-            AGENTS_CUSTOM_END,
-            "",
-        ]
-    )
+    if any(marker in managed for marker in _MARKERS):
+        raise ValueError("Reserved instruction marker in managed content.")
+    existing = existing_agents_md or ""
+    if existing:
+        notes = _region(existing, AGENTS_CUSTOM_BEGIN, AGENTS_CUSTOM_END)
+        region = _region(existing, AGENTS_MANAGED_BEGIN, AGENTS_MANAGED_END)
+        if region is not None:
+            prefix, body, suffix = region
+            newline = "\r\n" if body.startswith("\r\n") else "\n"
+            return newline.join((prefix, managed.replace("\r\n", "\n").replace("\n", newline), suffix))
+        if notes is None:
+            raise ValueError("Existing instructions have no managed or custom marker.")
+
+    # New output may start with an explicit custom fragment. Keep it verbatim.
+    custom = existing or "\n".join((AGENTS_CUSTOM_BEGIN, DEFAULT_CUSTOM_BLOCK, AGENTS_CUSTOM_END, ""))
+    return "\n".join((
+        "# AgentHub Instructions", "", AGENTS_MANAGED_BEGIN, managed, AGENTS_MANAGED_END, "", custom,
+    ))
 
 
 def compile_claude_md() -> str:
@@ -127,15 +143,15 @@ def compile_claude_md() -> str:
 
 
 def extract_custom_block(existing_agents_md: str | None) -> str:
-    if not existing_agents_md:
+    region = _region(existing_agents_md or "", AGENTS_CUSTOM_BEGIN, AGENTS_CUSTOM_END)
+    if region is None:
         return DEFAULT_CUSTOM_BLOCK
-    begin = existing_agents_md.find(AGENTS_CUSTOM_BEGIN)
-    end = existing_agents_md.find(AGENTS_CUSTOM_END)
-    if begin == -1 or end == -1 or end < begin:
-        return DEFAULT_CUSTOM_BLOCK
-    start = begin + len(AGENTS_CUSTOM_BEGIN)
-    custom = existing_agents_md[start:end].strip()
-    return custom or DEFAULT_CUSTOM_BLOCK
+    _, custom, _ = region
+    # Only the two framing newlines belong to the compiler. Indentation,
+    # trailing spaces and intentionally empty blocks belong to the user.
+    return custom.removeprefix("\r\n" if custom.startswith("\r\n") else "\n").removesuffix(
+        "\r\n" if custom.endswith("\r\n") else "\n"
+    )
 
 
 def instruction_hash(content: str) -> str:

@@ -104,6 +104,7 @@ def test_generation_refinement_has_no_persistence_and_explicit_save_uses_existin
     proposed(capabilityTags=["code_write"]), proposed(capabilityTags=["code_review", "platform_change"]),
     proposed(mentionAlias="frontend"), proposed(mentionAlias="../outside"), proposed(displayName=" "),
     proposed(systemPrompt="bad\x00prompt"), proposed(enabled=True), proposed(shellCommands=["rm -rf /"]),
+    proposed(systemPrompt="   "), proposed(systemPrompt=""),
 ])
 def test_invalid_model_configuration_does_not_persist(case, draft):
     before = counts(case.db); case.payload["draft"] = draft
@@ -117,6 +118,28 @@ def test_broken_duplicate_or_oversized_json_is_rejected(case, raw):
     case.raw = raw
     assert case.post().status_code == 502
     assert counts(case.db)["AgentProfileDraft"] == 0
+
+
+@pytest.mark.parametrize("request_data", [
+    {"currentDraft": proposed(systemPrompt="not\x00valid")},
+    {"history": [{"role": "assistant", "content": "not\x00valid"}]},
+])
+def test_invalid_refinement_never_reaches_the_planner(case, request_data):
+    response = case.post(message="private draft marker", **request_data)
+    assert response.status_code == 422
+    assert "private draft marker" not in response.text
+    assert response.json()["detail"][0]["loc"] == ["body"]
+    assert not case.calls
+
+
+def test_rejected_prompt_is_not_echoed_in_api_diagnostics(case):
+    body = proposed(systemPrompt="private prompt marker" + "x" * 8000)
+    response = case.client.post(f"/workspaces/{case.workspace_id}/custom-agents", json=body)
+    assert response.status_code == 422 and "private prompt marker" not in response.text
+    issue, = response.json()["detail"]
+    assert issue["loc"] == ["body", "systemPrompt"]
+    assert issue["type"] == "string_too_long" and issue["msg"]
+    assert not case.calls
 
 
 def test_clarification_and_provider_failures_do_not_mutate_or_expose_exception(case):

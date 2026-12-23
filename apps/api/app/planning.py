@@ -13,6 +13,7 @@ from app.llm_planner import (
     create_llm_conversation_outcome,
     create_llm_plan_tasks_from_outcome,
     llm_planner_fallback_metadata,
+    require_automatic_dispatch,
 )
 from app.memory_usage import planner_memory_evidence
 
@@ -27,9 +28,6 @@ from app.intent_decisions import IntentDecision, boundary_reply, decision_from_o
 from app.repositories import list_session_tasks
 from app.target_registry import DEMO_BACKEND_TARGET_ID, DEMO_FRONTEND_TARGET_ID
 from app.planning_intents import (
-    AppContractIntent,
-    FollowupChange,
-    FrontendIntent,
     MentionParseError,
     ParsedMentions,
     coding_assistant_role,
@@ -39,11 +37,6 @@ from app.planning_intents import (
     parse_mentions,
     recognize_intent,
     _active_external_target_for_role,
-    _clean_target_text,
-    _demo_backend_target_exists,
-    _demo_frontend_task_files,
-    _external_task_files,
-    _fallback_external_target_for_role,
     _friendly_chat_fallback_reply,
     _has_active_external_targets,
     _is_explicit_platform_mode_request,
@@ -52,47 +45,27 @@ from app.planning_intents import (
     _is_safe_demo_frontend_request,
     _is_safe_external_frontend_request,
     _is_unsupported_broad_request,
-    _planner_fallback_detail,
     _primary_allowed_path,
-    _repo_root,
-    _requires_backend_target,
-    _safe_error_excerpt,
     _safe_planner_error_summary,
     _session_for_message,
     _unsupported_or_unregistered_target_reply,
-    _wildcard_external_task_files,
 )
 
 from app.planning_tasks import (
-    TaskSpec,
     _active_planning_tasks,
-    _app_contract_for,
-    _coding_title_for,
     _create_contract_first_plan,
     _create_conversation_outcome_message,
     _create_direct_assignment_tasks,
     _create_dynamic_frontend_tasks,
-    _create_external_assignment_task,
     _create_external_fallback_tasks_for_request,
     _create_login_page_plan,
     _create_orchestrator_boundary_message,
     _create_orchestrator_demo_frontend_task,
-    _create_orchestrator_external_frontend_task,
     _create_platform_maintenance_task,
-    _create_single_task,
-    _default_reply_for_conversation_outcome,
     _enabled_agent_or_raise,
-    _fallback_plan_metadata,
     _fallback_tasks_for_non_task_llm_outcome,
-    _graph_metadata,
     _maybe_handle_explicit_memory_write,
-    _next_priority,
-    _plan_draft_metadata,
-    _planner_evidence_from_fallback,
-    _record_fallback_created_task_ids,
     _should_request_target_setup_for_non_task_llm_outcome,
-    _task_title,
-    _validate_task_graph,
 )
 
 
@@ -459,6 +432,8 @@ def _plan_for_message(
                         provider=planner_provider,
                     )
                     kind = conversation.outcome["outcomeType"]
+                    # Check before either task validation or a rule-based substitute.
+                    require_automatic_dispatch(conversation.outcome)
                     if kind == "task_plan" and (decision.route == "reply" or (
                         decision.request_type == "review" and any(
                             task.get("role") not in {"qa", "review"}
@@ -517,6 +492,16 @@ def _plan_for_message(
                         )
                         return llm_tasks
                 except LLMPlannerError as exc:
+                    if exc.error_code in {"LLM_APPROVAL_REQUIRED", "LLM_INVALID_OUTPUT"}:
+                        blocked = replace(decision, route="clarify", reason_codes=(exc.error_code,))
+                        _record_intent_decision(db, message, blocked)
+                        reply = (
+                            "规划结果涉及高风险或需要单独审批，未创建任务。请缩小操作范围或使用对应的审批流程。"
+                            if exc.error_code == "LLM_APPROVAL_REQUIRED"
+                            else "规划结果格式无效或存在歧义，未创建任务。请检查规划器输出后重试。"
+                        )
+                        _create_orchestrator_boundary_message(db, message, reply)
+                        return []
                     if exc.error_code == "CONTEXT_BUDGET_EXCEEDED":
                         _create_orchestrator_boundary_message(db, message, str(exc), context_budget=exc.memory_evidence.get("contextBudget"))
                         return []

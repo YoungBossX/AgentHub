@@ -46,6 +46,25 @@ def prepared(db, monkeypatch, stopped=False, *, reverse=False):
     return client, url + "/handoff", dict(payload, confirm=True, ticket=preview.json()["ticket"]), calls, ids
 
 
+def test_handoff_does_not_claim_the_recipients_default_skill_was_loaded(runtime, monkeypatch):
+    from app.skills import save_package
+    from test_skills import request
+
+    db, _ = runtime
+    client, url, data, calls, _ = prepared(db, monkeypatch)
+    workspace_id = db.exec(select(Session)).one().workspace_id
+    db.commit()
+    save_package(db, workspace_id, request(defaultAgents=[data["recipientId"]]), 0)
+    reply = client.post(url, json=data)
+    assert reply.is_success, reply.text
+    run = execute(db, db.get(TaskRun, reply.json()["runId"]))
+    assert run.state == "completed" and len(calls) == 2
+    evidence = metrics_for_run(run)
+    assert evidence["skills"]["skills"] == []
+    sources = {item["source"]: item["status"] for item in evidence["contextBudget"]["sources"]}
+    assert sources["skills"] == sources["systemPrompt"] == "not_selected"
+
+
 def test_handoff_rejects_non_coding_turns_before_offering_confirmation(runtime, monkeypatch):
     db, _ = runtime
     client, url, original, calls, _ = prepared(db, monkeypatch)

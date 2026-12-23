@@ -7,6 +7,7 @@ from sqlalchemy import update
 from sqlmodel import select
 
 from app.models import Message, Session, Task, TaskRun, TaskRunEvent, utc_now
+from app.model_output import model_object
 from app.process_environment import redact_process_evidence
 
 KEY = "_workerDialogue"
@@ -301,7 +302,7 @@ def worker_output(request, text, environment=None):
     try:
         if len(body) > 8192 or len(body.splitlines()) != 1:
             raise ValueError
-        action = WorkerAction.model_validate_json(body)
+        action = WorkerAction.model_validate(model_object(body))
         return {"workerAction": redact_process_evidence(action.model_dump(), environment)}
     except ValueError:
         return {"workerAction": {"invalid": True}}

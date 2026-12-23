@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any, Optional
 
 from app.instruction_adapters import adapter_for_provider
-from app.instruction_adapters.base import ProviderInstructionRequest
 from app.instruction_adapters.shared_sections import context_section
 from app.models import Agent, Task
 from app.target_registry import (
@@ -43,21 +42,11 @@ def build_role_instruction(
         skill_instruction,
         _target_section(role, plan, target),
         _contract_guidance(role, plan, target),
-        _context_section(context_pack),
+        context_section(context_pack),
         _guardrails(role, target),
     ]
     core_instruction = "\n\n".join(section for section in sections if section)
-    provider_adapter = adapter_for_provider(adapter_type)
-    rendered = provider_adapter.render(
-        ProviderInstructionRequest(
-            task=task,
-            agent=agent,
-            adapter_type=adapter_type,
-            role=role,
-            context_pack=context_pack,
-            core_instruction=core_instruction,
-        )
-    )
+    rendered = adapter_for_provider(adapter_type).render(core_instruction)
     if target.target_id.startswith("external-session-"):
         # The managed CLI already starts at its assigned project root. Present
         # the same relative root in both the role text and serialized context.
@@ -132,6 +121,49 @@ def _passthrough_body(
     return "\n".join(lines)
 
 
+_KEEP_TARGETS = "deterministic data-agenthub-target attributes intact, do not edit unrelated files"
+_DEMO_FRONTEND_EDITS = {
+    "login_page": (
+        "In apps/demo/src/App.tsx, find the element with "
+        'data-agenthub-target="login-page-slot" and replace only that slot '
+        "content with a compact login form containing email and password "
+        "fields with accessible labels, required inputs, native email validation, "
+        "and a submit button. Prevent default submission; explicitly label this "
+        "as a demo form without account authentication or network requests. "
+        "Keep the existing " + _KEEP_TARGETS
+    ),
+    "primary_action_button_text": (
+        "In apps/demo/src/App.tsx, find the element with "
+        'data-agenthub-target="primary-action-button" and change only its '
+        'visible button text to "{text}". Keep all ' + _KEEP_TARGETS
+    ),
+    "demo_heading_text": (
+        'In apps/demo/src/App.tsx, find the h1 with id="demo-heading" '
+        'and change only its visible heading text to "{text}". Keep ' + _KEEP_TARGETS
+    ),
+    "theme_accent_color": (
+        "In apps/demo/src/styles.css, change only the demo app accent color "
+        'to "{text}". Keep the change bounded to existing color '
+        "values used by the eyebrow, slot label, primary action, hover "
+        "state, and soft blue background accent. Do not edit unrelated files"
+    ),
+    "simple_input_field": (
+        "In apps/demo/src/App.tsx, add exactly one simple labeled input "
+        'field for "{text}" inside the element with '
+        'data-agenthub-target="login-page-slot". Keep ' + _KEEP_TARGETS
+    ),
+    "status_help_text": (
+        "In apps/demo/src/App.tsx, add one short status or help text line "
+        'with the copy "{text}" inside the mutation card. Keep ' + _KEEP_TARGETS
+    ),
+    "layout_copy": (
+        "In apps/demo/src/App.tsx, update only one short layout copy block "
+        'to "{text}". Prefer the lede or slot copy text, keep the '
+        "existing component structure and deterministic targets intact, do not edit unrelated files"
+    ),
+}
+
+
 def _frontend_body(
     task: Task,
     plan: dict[str, Any],
@@ -139,107 +171,22 @@ def _frontend_body(
     target: TargetProject,
     context_pack: dict[str, Any],
 ) -> str:
-    allowed_path = _primary_allowed_path(target)
     if target.target_id != DEMO_FRONTEND_TARGET_ID:
         return _external_frontend_body(original_request, target)
 
-    target_kind = plan.get("target")
-    if task.intent_type == "frontend_change" and target_kind == "login_page":
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, find the element with "
-            'data-agenthub-target="login-page-slot" and replace only that slot '
-            "content with a compact login form containing email and password "
-            "fields with accessible labels, required inputs, native email validation, "
-            "and a submit button. Prevent default submission; explicitly label this "
-            "as a demo form without account authentication or network requests. "
-            "Keep the existing deterministic data-agenthub-target "
-            "attributes intact, do not edit unrelated files, do not read the "
-            "OpenSpec change, and do not run setup or dependency install "
-            "commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "primary_action_button_text":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, find the element with "
-            'data-agenthub-target="primary-action-button" and change only its '
-            f'visible button text to "{target_text}". Keep all deterministic '
-            "data-agenthub-target attributes intact, do not edit unrelated "
-            "files, do not read the OpenSpec change, and do not run setup or "
-            "dependency install commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "demo_heading_text":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, find the h1 with id=\"demo-heading\" "
-            f'and change only its visible heading text to "{target_text}". '
-            "Keep deterministic data-agenthub-target attributes intact, do "
-            "not edit unrelated files, do not read the OpenSpec change, and "
-            "do not run setup or dependency install commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "theme_accent_color":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/styles.css, change only the demo app accent color "
-            f'to "{target_text}". Keep the change bounded to existing color '
-            "values used by the eyebrow, slot label, primary action, hover "
-            "state, and soft blue background accent. Do not edit unrelated "
-            "files, do not read the OpenSpec change, and do not run setup or "
-            "dependency install commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "simple_input_field":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, add exactly one simple labeled input "
-            f'field for "{target_text}" inside the element with '
-            'data-agenthub-target="login-page-slot". Keep deterministic '
-            "data-agenthub-target attributes intact, do not edit unrelated "
-            "files, do not read the OpenSpec change, and do not run setup or "
-            "dependency install commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "status_help_text":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, add one short status or help text line "
-            f'with the copy "{target_text}" inside the mutation card. Keep '
-            "deterministic data-agenthub-target attributes intact, do not edit "
-            "unrelated files, do not read the OpenSpec change, and do not run "
-            "setup or dependency install commands."
-        )
-
-    if task.intent_type == "frontend_change" and target_kind == "layout_copy":
-        target_text = str(plan.get("targetText") or "").strip()
-        return (
-            "You are the Frontend Agent for AgentHub's demo app.\n"
-            f"Original user request: {original_request}\n"
-            "In apps/demo/src/App.tsx, update only one short layout copy block "
-            f'to "{target_text}". Prefer the lede or slot copy text, keep the '
-            "existing component structure and deterministic targets intact, "
-            "do not edit unrelated files, do not read the OpenSpec change, and "
-            "do not run setup or dependency install commands."
-        )
-
-    safe_files = _canonical_safe_paths(context_pack)
-    file_list = ", ".join(safe_files) if safe_files else allowed_path
-    return (
+    header = (
         "You are the Frontend Agent for AgentHub's demo app.\n"
         f"Original user request: {original_request}\n"
+    )
+    kind = plan.get("target")
+    if task.intent_type == "frontend_change" and isinstance(kind, str) and kind in _DEMO_FRONTEND_EDITS:
+        edit = _DEMO_FRONTEND_EDITS[kind].format(text=str(plan.get("targetText") or "").strip())
+        return header + edit + ", do not read the OpenSpec change, and do not run setup or dependency install commands."
+
+    allowed_path = _primary_allowed_path(target)
+    safe_files = _canonical_safe_paths(context_pack)
+    file_list = ", ".join(safe_files) if safe_files else allowed_path
+    return header + (
         "Implement a meaningful, bounded frontend change for that request. "
         "Use the session context pack to understand prior changes and follow-up "
         f"intent. Work only inside {allowed_path}, preferably in the existing "
@@ -483,10 +430,6 @@ def _project_profile_lines(target: TargetProject) -> list[str]:
     return lines
 
 
-def _context_section(context_pack: dict[str, Any]) -> str:
-    return context_section(context_pack)
-
-
 def _canonical_safe_paths(context_pack: dict[str, Any]) -> list[str]:
     canonical_context = context_pack.get("canonicalContext")
     if not isinstance(canonical_context, dict):
@@ -621,25 +564,16 @@ def _target_for_role(
         except TargetRegistryError:
             pass
 
-    if role == "backend":
-        return get_target(DEMO_BACKEND_TARGET_ID)
-    if role == "frontend":
-        return get_target(DEMO_FRONTEND_TARGET_ID)
-    if role in {"qa", "review"}:
-        return get_target(DEMO_FRONTEND_TARGET_ID)
-    if role == "orchestrator":
-        return get_target(DEMO_FRONTEND_TARGET_ID)
-    return get_target(DEMO_FRONTEND_TARGET_ID)
+    return get_target(DEMO_BACKEND_TARGET_ID if role == "backend" else DEMO_FRONTEND_TARGET_ID)
 
 
 def _target_from_context_pack(
     context_pack: dict[str, Any],
     target_id: str,
 ) -> Optional[TargetProject]:
-    for key in ("targetProject",):
-        value = context_pack.get(key)
-        if isinstance(value, dict) and value.get("targetId") == target_id:
-            return _target_from_context(value)
+    value = context_pack.get("targetProject")
+    if isinstance(value, dict) and value.get("targetId") == target_id:
+        return _target_from_context(value)
 
     related = context_pack.get("relatedTargetProjects")
     if isinstance(related, list):

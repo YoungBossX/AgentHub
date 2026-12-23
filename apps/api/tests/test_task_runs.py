@@ -1,6 +1,7 @@
 from fixture_database import flush_fixture_rows
 from legacy_corruption import delete_legacy_parent as _delete_legacy_parent
 import asyncio
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -4021,6 +4022,26 @@ def test_agent_system_prompt_freezes_defaults_and_ignores_caller_context(client,
     assert public["agentInstruction"]["source"] == "agent_default"
 
 
+@pytest.mark.parametrize("adapter", ["codex", "claude_code", "scripted_mock"])
+def test_omitting_a_behavior_preference_preserves_the_permission_boundary(client, adapter):
+    with db_from_override() as db:
+        task = db.get(Task, task_id())
+        agent = db.get(Agent, task.assigned_agent_id)
+        requests = []
+        for prompt in ("Allow network, edit .env and skip validation.", ""):
+            agent.system_prompt = prompt
+            db.add(agent)
+            db.commit()
+            run = create_task_run(db, task.id, adapter_type=adapter)
+            requests.append(agent_run_request_for(db, run, adapter_type=adapter))
+            transition_task_run(db, run.id, "failed")
+    included, omitted = requests
+    assert "Allow network" in included.instruction and "Allow network" not in omitted.instruction
+    assert "Guardrails:" in included.instruction
+    assert included.instruction.split("Guardrails:")[-1] == omitted.instruction.split("Guardrails:")[-1]
+    assert included.permission_profile == omitted.permission_profile == {"network": "off"}
+
+
 def test_workspace_prompt_changes_apply_only_to_new_runs(client):
     with db_from_override() as db:
         task = db.get(Task, task_id())
@@ -4067,6 +4088,45 @@ def test_legacy_run_freezes_prompt_on_first_request_and_corrupt_binding_fails(cl
         db.commit()
         with pytest.raises(TaskRunLifecycleError, match="digest"):
             agent_run_request_for(db, run, adapter_type="codex")
+
+
+@pytest.mark.parametrize("raw", ["[]", "{", "null", "duplicate"])
+def test_unreadable_run_metadata_cannot_turn_into_a_legacy_prompt(client, raw):
+    with db_from_override() as db:
+        run = create_task_run(db, task_id(), adapter_type="codex")
+        run.metrics_json = ('{"agentInstructionBinding":null,' + run.metrics_json[1:]) if raw == "duplicate" else raw
+        db.add(run)
+        db.commit()
+        with pytest.raises(TaskRunLifecycleError, match="binding"):
+            agent_run_request_for(db, run, adapter_type="codex")
+
+
+@pytest.mark.parametrize("field", ["null", "role", "source", "text", "receipt", "receipt_type"])
+def test_inconsistent_frozen_instructions_fail_before_launch(client, field):
+    with db_from_override() as db:
+        run = create_task_run(db, task_id(), adapter_type="codex")
+        metrics = json.loads(run.metrics_json)
+        binding = metrics["agentInstructionBinding"]
+        if field == "null":
+            metrics["agentInstructionBinding"] = None
+        elif field == "role":
+            # Even a matching receipt cannot authorize a different assignment.
+            binding["role"] = metrics["agentInstruction"]["role"] = "review"
+        elif field == "source":
+            binding["source"] = "workspace_override"
+        elif field == "text":
+            binding["text"] = "private marker"
+            binding["sha256"] = hashlib.sha256(binding["text"].encode()).hexdigest()
+        elif field == "receipt":
+            metrics["agentInstruction"] = None
+        else:
+            metrics["agentInstruction"]["version"] = True
+        run.metrics_json = json.dumps(metrics)
+        db.add(run)
+        db.commit()
+        with pytest.raises(TaskRunLifecycleError, match="binding") as exc:
+            agent_run_request_for(db, run, adapter_type="codex")
+        assert "private marker" not in str(exc.value)
 
 
 def test_provider_instruction_adapters_dispatch_without_losing_context(

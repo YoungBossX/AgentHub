@@ -17,6 +17,7 @@ from sqlmodel import select
 from app.bot_settings import bot_settings
 from app.custom_agent_schemas import BotSaveRequest
 from app.dependencies import get_db
+from app.model_output import model_object
 from app.models import AgentProfileDraft, WorkspaceSkill
 from app.operations import Name, Strict, ledger, options
 from app.routes.agent_settings import create_custom_agent
@@ -142,7 +143,7 @@ def consult(name, account, text, *, coding=False):
         if not result.strip() or (secret and secret in result):
             raise ValueError()
         if coding:
-            answer = (CodeAnswer.model_validate_json(result) if bot.codeFormat == "json"
+            answer = (CodeAnswer.model_validate(model_object(result)) if bot.codeFormat == "json"
                       else CodeAnswer(code=result))
             if not answer.code.strip() or (secret and secret in answer.code):
                 raise ValueError()

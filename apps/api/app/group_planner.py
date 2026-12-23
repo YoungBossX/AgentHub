@@ -5,7 +5,7 @@ import json
 
 from app.config import get_settings
 from app.custom_agents import require_custom_agent, selected_custom_planner
-from app.llm_planner import LLMPlannerError, create_llm_conversation_outcome
+from app.llm_planner import LLMPlannerError, create_llm_conversation_outcome, require_automatic_dispatch
 from app.memory_usage import planner_memory_evidence
 from app.plan_validator import validate_task_graph, scoped_group_validation_expectations
 from app.planner_providers import PlannerProviderError, resolve_planner_provider
@@ -50,6 +50,7 @@ def apply_native_group_plan(db, message, session, tasks, targets):
     conversation = create_llm_conversation_outcome(db, message, provider=provider, group_assignments=assignments)
     if conversation.outcome["outcomeType"] != "task_plan":
         raise LLMPlannerError(f"Group Planner returned {conversation.outcome['outcomeType']}; no group tasks created.")
+    require_automatic_dispatch(conversation.outcome)
     output = conversation.outcome["planDraft"]
     if output.get("projectSetup"):
         raise LLMPlannerError("Group Planner cannot replace registered targets with project setup.")
@@ -68,8 +69,6 @@ def apply_native_group_plan(db, message, session, tasks, targets):
         required = "review" if assignment["readOnly"] else "diff"
         if not expected or required not in expected or not set(expected).issubset({"diff", "review"}):
             raise LLMPlannerError("Group Planner returned incompatible task artifacts.")
-        if item["riskLevel"] not in {"low", "medium"} or item["requiresApproval"]:
-            raise LLMPlannerError("Group Planner requires a separate approved task for elevated risk.")
         if not item["title"].strip() or not item["acceptanceCriteria"] or any(not value.strip() for value in item["acceptanceCriteria"]):
             raise LLMPlannerError("Group Planner must provide a task title and acceptance criteria.")
         role = "qa" if item["role"] == "review" else item["role"]

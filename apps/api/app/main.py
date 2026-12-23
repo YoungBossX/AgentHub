@@ -3,6 +3,7 @@ from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from typing import AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session as DbSession
@@ -158,6 +159,14 @@ session_event_routes.session_event_heartbeat_frame = (
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+    # A model-level error can carry the entire draft, history or provider configuration.
+    # Expose the documented field diagnostics without reflecting the input or exception.
+    detail = [{key: issue[key] for key in ("type", "loc", "msg")} for issue in error.errors()]
+    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": detail})
 
 
 @app.exception_handler(EventWriteConflict)

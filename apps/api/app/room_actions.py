@@ -10,6 +10,7 @@ from app.agent_creation import _digest, select_no_tool_planner
 from app.agent_profiles import profile_for_draft
 from app.canonical_context import filter_protected_values
 from app.config import get_settings
+from app.model_output import model_object
 from app.models import AgentProfileDraft, BotRoomPost, Message, MessageAttachment, Task, TaskRun, utc_now
 from app.planner_providers import resolve_planner_provider
 from app.session_git import GitConflict, _sensitive
@@ -75,7 +76,7 @@ def generate(db, session, room, members, data):
                               provider, payload, bot_id=data.botId)
         if result.status != "succeeded" or result.planner_source != "real_llm":
             raise ValueError
-        text = Answer.model_validate_json(result.raw_output).answer.strip()
+        text = Answer.model_validate(model_object(result.raw_output)).answer.strip()
         if not text or len(text) > 2000 or _sensitive(text) or filter_protected_values(text) != text:
             raise ValueError
     except BudgetExceeded as exc:

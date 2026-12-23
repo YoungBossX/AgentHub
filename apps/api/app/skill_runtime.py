@@ -2,24 +2,25 @@
 import json
 
 from app.events import append_task_run_event
-from app.skills import BINDING, instruction, receipt, verify_binding
+from app.agent_instructions import AGENT_INSTRUCTION_BINDING_KEY
+from app.skills import instruction, receipt, selected_binding
 
 
-def load_instruction(db, run, workspace_id, agent_id, adapter_type):
-    metrics = json.loads(run.metrics_json)
-    stored = metrics.get(BINDING)
-    if stored is None:
-        return ""
-    binding = verify_binding(stored, workspace_id=workspace_id, agent_id=agent_id)
-    return instruction(binding, adapter_type)
+def _selected(metrics, workspace_id, agent_id, agent=None):
+    agent = agent or metrics.get(AGENT_INSTRUCTION_BINDING_KEY, {})
+    return selected_binding(metrics, workspace_id, agent_id, agent.get("role"), agent.get("profileId"))
+
+
+def load_instruction(metrics, workspace_id, agent_id, adapter_type, *, agent=None):
+    binding = _selected(metrics, workspace_id, agent_id, agent)
+    return instruction(binding, adapter_type) if binding else ""
 
 
 def record_loaded(db, run, workspace_id, agent_id, adapter_type):
     metrics = json.loads(run.metrics_json)
-    stored = metrics.get(BINDING)
-    if stored is None:
+    binding = _selected(metrics, workspace_id, agent_id)
+    if binding is None:
         return
-    binding = verify_binding(stored, workspace_id=workspace_id, agent_id=agent_id)
     evidence = receipt(binding, adapter_type, loaded=True)
     if metrics.get("skills") == evidence:
         return

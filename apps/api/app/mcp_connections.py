@@ -3,10 +3,12 @@ import json
 import os
 from urllib.parse import urlsplit
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import update
 from sqlmodel import select
 
 from app.models import AgentProfileDraft, WorkspaceMcpConnection, utc_now
+from app.model_output import model_object
 from app.skills import SkillError, ROLES, normalized_role, sha
 
 VERSION = "agenthub.mcp.v1"
@@ -16,18 +18,34 @@ SERVER = "agenthub_docs"
 TOKEN_ENV = "AGENTHUB_MCP_TOKEN"
 
 
+class ConnectionSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+    enabled: bool
+    tools: list[str] = Field(max_length=len(TOOLS))
+    default_agents: list[str] = Field(default_factory=list, alias="defaultAgents", max_length=16)
+
+
+class _FrozenConnection(ConnectionSettings):
+    serverId: str
+    revision: int = Field(ge=1)
+
+
 def connection(db, workspace_id):
     row = db.exec(select(WorkspaceMcpConnection).where(WorkspaceMcpConnection.workspace_id == workspace_id)).first()
     return {"serverId": SERVER, "enabled": False, "tools": list(TOOLS), "defaultAgents": [], "revision": 0} if row is None else {
         **json.loads(row.config_json), "revision": row.revision}
 
 
-def save_connection(db, workspace_id, request):
+def _validate_settings(request: ConnectionSettings):
     if (not set(request.tools).issubset(TOOLS) or len(set(request.tools)) != len(request.tools)
             or request.enabled and not request.tools):
         raise SkillError("Select declared document tools only.")
     if len(set(request.default_agents)) != len(request.default_agents):
         raise SkillError("Duplicate MCP Agent bindings.")
+
+
+def save_connection(db, workspace_id, request):
+    _validate_settings(request)
     for key in request.default_agents:
         if key in {"frontend", "backend"}:
             continue
@@ -59,27 +77,44 @@ def save_connection(db, workspace_id, request):
 
 def capture_binding(db, workspace_id, agent_id, role, profile_id=None, previous=None):
     if previous is not None:
-        stored = json.loads(previous.metrics_json).get(BINDING)
-        return verify_binding(stored, workspace_id, agent_id) if stored else None
+        try:
+            metrics = model_object(previous.metrics_json)
+        except ValueError:
+            raise SkillError("Invalid previous MCP metadata.") from None
+        return selected_binding(metrics, workspace_id, agent_id, role, profile_id)
     config = connection(db, workspace_id)
     key = profile_id or normalized_role(role)
     if not config["enabled"] or key not in config["defaultAgents"]:
         return None
     value = {"schemaVersion": VERSION, "workspaceId": workspace_id, "agentId": agent_id,
              "role": normalized_role(role), "profileId": profile_id, "connection": config}
-    return {**value, "sha256": sha(value)}
+    return verify_binding({**value, "sha256": sha(value)}, workspace_id, agent_id)
 
 
 def verify_binding(binding, workspace_id, agent_id):
     if (not isinstance(binding, dict) or binding.get("schemaVersion") != VERSION
             or binding.get("workspaceId") != workspace_id or binding.get("agentId") != agent_id
             or binding.get("sha256") != sha({k: v for k, v in binding.items() if k != "sha256"})
-            or binding.get("role") not in ROLES):
+            or not isinstance(binding.get("role"), str) or binding["role"] not in ROLES):
         raise SkillError("MCP connection snapshot failed identity/integrity validation.")
-    config = binding.get("connection", {})
-    if (config.get("serverId") != SERVER or not config.get("enabled") or not config.get("tools")
-            or not set(config["tools"]).issubset(TOOLS)):
+    try:
+        config = _FrozenConnection.model_validate(binding.get("connection"))
+    except ValidationError:
+        raise SkillError("Invalid MCP connection snapshot.") from None
+    _validate_settings(config)
+    if (config.serverId != SERVER or not config.enabled
+            or (binding.get("profileId") or binding["role"]) not in config.default_agents):
         raise SkillError("MCP tools are outside the declared connection.")
+    return binding
+
+
+def selected_binding(metrics, workspace_id, agent_id, role, profile_id):
+    if BINDING not in metrics and "mcp" not in metrics:
+        return None
+    binding = verify_binding(metrics.get(BINDING), workspace_id, agent_id)
+    if (binding["role"] != normalized_role(role) or binding.get("profileId") != profile_id
+            or metrics.get("mcp") != receipt(binding, metrics.get("adapterType"))):
+        raise SkillError("MCP connection differs from its original receipt or assignment.")
     return binding
 
 

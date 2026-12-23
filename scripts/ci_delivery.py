@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 
+import check_ai_rules
+
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = frozenset({
     "index.html", "docs/images/showcase/brand-icon.png",
@@ -20,8 +22,8 @@ DELIVERY = {".github/workflows/ci.yml", ".github/workflows/pages.yml", "scripts/
 def is_document(name):
     if name in {"README.md", "CONTRIBUTING.md"}:
         return True
-    return (name.startswith("docs/") and not name.startswith("docs/evidence/")
-            and Path(name).name.casefold() not in {"agents.md", "claude.md", "gemini.md"}
+    return (name.startswith("docs/") and not name.casefold().startswith(("docs/evidence/", "docs/superpowers/"))
+            and not check_ai_rules.is_instruction(name)
             and re.fullmatch(r"docs/[\w./ -]+\.md", name) is not None)
 
 
@@ -48,7 +50,7 @@ def changes(base, head):
     if subprocess.run(["git", "cat-file", "-e", base + "^{commit}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode:
         return None
     cmd = ["git", "diff", "--no-renames", "--no-ext-diff"]
-    subprocess.run([*cmd, "--check", base, head, "--"], cwd=ROOT, check=True)
+    subprocess.run([*cmd, "--check", base, head, "--"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     data = subprocess.check_output([*cmd, "--name-only", "-z", base, head, "--"], cwd=ROOT)
     return [os.fsdecode(p) for p in data.split(b"\0") if p]
 
@@ -88,6 +90,7 @@ def plan(env):
     event = env["GITHUB_EVENT_NAME"]
     base = env.get("BASE_SHA", "")
     paths = changes(base, head)
+    check_ai_rules.check(ROOT, paths)
     if event == "push" and base != env.get("GREEN_SHA"):
         paths = None
     mode, publish = classify(paths, event, env["GITHUB_REF_NAME"], env.get("PUBLISH_PAGES") == "true")

@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.bot_settings import BotSettings
+from app.instruction_contracts import PromptInput
 
 
 class HealthResponse(BaseModel):
@@ -302,7 +303,7 @@ class AgentCompatibilityResponse(ApiModel):
 
 
 class RuntimeRoleConfigRequest(BaseModel):
-    system_prompt: Optional[str] = Field(default=None, alias="systemPrompt", max_length=8000)
+    system_prompt: Optional[PromptInput] = Field(default=None, alias="systemPrompt")
     role: Optional[str] = None
     agent_profile_id: Optional[str] = Field(default=None, alias="agentProfileId")
     provider_id: Optional[str] = Field(default=None, alias="providerId")

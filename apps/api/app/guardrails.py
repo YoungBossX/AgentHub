@@ -8,12 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session as DbSession
 
 from app.events import append_task_run_event
+from app.instruction_contracts import RiskLevel
 from app.native_sessions import NativeLaunch
 from app.models import Task, TaskRun
 from app.models import utc_now
+from app.repository_paths import protected_repository_path_category
 
 ApprovalType = Literal["product_confirmation", "security_approval"]
-RiskLevel = Literal["low", "medium", "high"]
 
 PROJECT_COMMANDS = {
     ("pnpm", "check"),
@@ -21,12 +22,17 @@ PROJECT_COMMANDS = {
     ("pnpm", "db:init"),
     ("pnpm", "dev:api"),
     ("pnpm", "dev:web"),
-    ("pnpm", "demo:setup"),
     ("pnpm", "demo:dev"),
 }
-GIT_ALLOWLIST = {"rev-parse", "worktree", "diff", "status"}
-PROTECTED_PATH_NAMES = {".git", "secrets", "node_modules"}
-PROTECTED_FILE_NAMES = {".env"}
+# Setup and Git mutations belong to separate operator/server flows. Matching
+# only the subcommand would also accept e.g. worktree prune or diff --output.
+GIT_CHECKS = {
+    ("rev-parse", "HEAD"), ("rev-parse", "--show-toplevel"), ("rev-parse", "--is-inside-work-tree"),
+    ("status",), ("status", "--short"), ("status", "--porcelain"), ("status", "--porcelain", "-z"),
+    ("worktree", "list"), ("worktree", "list", "--porcelain"), ("worktree", "list", "--porcelain", "-z"),
+    ("diff",), ("diff", "-p"), ("diff", "--stat"), ("diff", "--name-only"), ("diff", "--check"),
+    ("apply", "--check"),
+}
 SYSTEM_PATH_PREFIXES = (
     Path("/bin"),
     Path("/dev"),
@@ -76,7 +82,7 @@ def evaluate_command(
     display = shlex.join(parts)
     if not parts:
         return _approval_decision(
-            reason="Empty commands are not executable in P0.",
+            reason="Empty or malformed commands are not executable.",
             requested_action=display,
             command=display,
         )
@@ -136,6 +142,9 @@ def evaluate_path(path: Union[str, Path], worktree_path: Union[str, Path]) -> Gu
     worktree = Path(worktree_path).expanduser().resolve(strict=False)
     if not candidate.is_absolute():
         candidate = worktree / candidate
+    # Check the supplied name as well as its destination before following links.
+    if candidate.is_relative_to(worktree) and _is_protected_path(candidate, worktree):
+        return _path_approval(candidate, "Path is protected by P0 guardrails.")
     candidate = candidate.resolve(strict=False)
 
     try:
@@ -189,7 +198,7 @@ def evaluate_target_path(
 
 
 def evaluate_network_access(network_approved: bool = False) -> GuardrailDecision:
-    if network_approved:
+    if network_approved is True:
         return GuardrailDecision(allowed=True)
 
     return _approval_decision(
@@ -250,9 +259,11 @@ def deny_task_run(db: DbSession, task_run_id: str, reason: str) -> None:
 
 
 def _command_parts(command: CommandInput) -> list[str]:
-    if isinstance(command, str):
-        return shlex.split(command)
-    return [str(part) for part in command]
+    try:
+        parts = shlex.split(command) if isinstance(command, str) else list(command)
+    except (TypeError, ValueError):
+        return []
+    return parts if all(isinstance(part, str) and "\0" not in part for part in parts) else []
 
 
 def _is_allowed_project_command(parts: list[str]) -> bool:
@@ -266,11 +277,8 @@ def _is_allowed_runtime_command(
     expected_image_paths: Sequence[str] = (),
     expected_mcp_tools: Sequence[str] = (),
 ) -> bool:
-    git_subcommand = _git_subcommand(parts)
-    if git_subcommand is not None:
-        if git_subcommand == "apply":
-            return "--check" in parts
-        return git_subcommand in GIT_ALLOWLIST
+    if parts[0] == "git":
+        return _git_arguments(parts, expected_cwd) in GIT_CHECKS
 
     if _is_vite_preview_command(parts):
         return True
@@ -357,20 +365,27 @@ def _resolved_path(path: Union[str, Path]) -> Path:
     return Path(path).expanduser().resolve(strict=False)
 
 
-def _git_subcommand(parts: list[str]) -> Optional[str]:
+def _git_arguments(parts: list[str], expected_cwd: str | Path | None = None) -> tuple[str, ...]:
     if not parts or parts[0] != "git":
-        return None
+        return ()
 
     index = 1
+    seen_cwd = False
     while index < len(parts):
-        if parts[index] == "-C" and index + 1 < len(parts):
+        if parts[index] == "-C" and not seen_cwd and index + 1 < len(parts):
+            folder = parts[index + 1]
+            if not folder or "\x00" in folder or expected_cwd is None:
+                return ()
+            root = _resolved_path(expected_cwd)
+            if (root / folder).resolve(strict=False) != root:
+                return ()
+            seen_cwd = True
             index += 2
-            continue
-        if parts[index].startswith("-"):
+        elif parts[index] == "--no-pager":
             index += 1
-            continue
-        return parts[index]
-    return None
+        else:
+            break
+    return tuple(parts[index:])
 
 
 def _is_vite_preview_command(parts: list[str]) -> bool:
@@ -378,7 +393,8 @@ def _is_vite_preview_command(parts: list[str]) -> bool:
         len(parts) == 6
         and parts[:4] == ["pnpm", "dev", "--host", "127.0.0.1"]
         and parts[4] == "--port"
-        and parts[5].isdigit()
+        and len(parts[5]) <= 5 and parts[5].isascii() and parts[5].isdigit()
+        and 1 <= int(parts[5]) <= 65535
     )
 
 
@@ -427,17 +443,7 @@ def _is_system_path(path: Path) -> bool:
 
 
 def _is_protected_path(path: Path, worktree: Path) -> bool:
-    try:
-        relative = path.relative_to(worktree)
-    except ValueError:
-        return True
-
-    parts = relative.parts
-    if any(part in PROTECTED_PATH_NAMES for part in parts):
-        return True
-
-    name = relative.name
-    return name in PROTECTED_FILE_NAMES or name.startswith(".env.")
+    return protected_repository_path_category(path.relative_to(worktree).as_posix()) is not None
 
 
 def _normalize_relative(path: Path, worktree: Path) -> str:

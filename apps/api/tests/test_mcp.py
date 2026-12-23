@@ -7,9 +7,8 @@ from types import SimpleNamespace
 import pytest
 from sqlmodel import select
 
-from app.models import Session, Task, TaskRunEvent, TargetLock, Workspace, utc_now
-from app.mcp_connections import (BINDING, TOKEN_ENV, capture_binding, config_arguments, connection,
-    save_connection, verify_binding)
+from app.models import Session, Task, TargetLock, Workspace, utc_now
+from app.mcp_connections import BINDING, TOKEN_ENV, capture_binding, save_connection, verify_binding
 from app.mcp_gateway import issue_token, issue_probe, revoke_token, revoke_run, snapshot_documents
 from app.routes.mcp import ConnectionRequest
 from app.task_runs import create_task_run, capture_task_run_scope_baseline, persist_task_run_execution_access_binding
@@ -215,6 +214,54 @@ def test_codex_runtime_credential_injection_redaction_and_cleanup(running):
     asyncio.run(exercise())
     assert captured["extra_env"] == {TOKEN_ENV: token}
     assert call(client, token, "tools/list").status_code == 401
+
+
+@pytest.mark.parametrize("change", [
+    {"enabled": "false"}, {"revision": True}, {"tools": ["read_document", "read_document"]},
+    {"tools": [[]]}, {"defaultAgents": ["backend"]}, {"url": "unassigned"},
+])
+def test_mcp_checks_the_frozen_connection_shape_and_binding(change):
+    from app.mcp_connections import VERSION, SERVER
+    from app.skills import sha
+
+    config = dict(serverId=SERVER, enabled=True, tools=["read_document"], defaultAgents=["frontend"], revision=1)
+    data = dict(schemaVersion=VERSION, agentId="a", workspaceId="w", role="frontend", profileId=None,
+                connection=config | change)
+    with pytest.raises(SkillError):
+        verify_binding({**data, "sha256": sha(data)}, "w", "a")
+
+
+@pytest.mark.parametrize("change", ["missing", "absent", "receipt", "receipt-tools", "wrong-profile"])
+def test_preparation_rejects_missing_connection_or_mismatched_receipt(client, change):
+    from app.run_engine import agent_run_request_for
+    from app.task_runs import TaskRunLifecycleError
+
+    with db_from_override() as db:
+        workspace = db.exec(select(Workspace)).first()
+        save_connection(db, workspace.id, config())
+        run = create_task_run(db, task_id(), adapter_type="codex")
+        metrics = json.loads(run.metrics_json)
+        if change == "missing":
+            metrics[BINDING] = None
+        elif change == "absent":
+            metrics.pop(BINDING)
+        elif change == "receipt-tools":
+            metrics["mcp"]["tools"] = []
+        elif change == "wrong-profile":
+            from app.skills import sha
+            binding = metrics[BINDING]
+            binding.pop("sha256")
+            binding["profileId"] = "frontend"
+            binding["sha256"] = metrics["mcp"]["sha256"] = sha(binding)
+        else:
+            metrics["mcp"]["sha256"] = "mismatch"
+        run.metrics_json = json.dumps(metrics)
+        db.add(run)
+        db.commit()
+        with pytest.raises(TaskRunLifecycleError, match="MCP"):
+            agent_run_request_for(db, run, adapter_type="codex")
+        with pytest.raises(SkillError, match="MCP"):
+            capture_binding(db, workspace.id, run.agent_id, "frontend", previous=run)
 
 
 def test_connection_revision_isolation_and_unsupported_adapters(client):

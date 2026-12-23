@@ -1,5 +1,22 @@
 """Lexical repository path rules shared by the API and read-only scope workers."""
 
+import os
+
+
+def protected_repository_path_category(path: object, *, case_sensitive: bool | None = None) -> str | None:
+    """Classify repository components. Snapshot callers use the observed volume case rule."""
+    if not isinstance(path, str):
+        return None
+    if case_sensitive is None:
+        case_sensitive = os.name != "nt"
+    for component in path.split("/"):
+        name = component if case_sensitive else component.casefold()
+        if name in {".git", "node_modules", "secrets"}:
+            return name
+        if name.startswith(".env"):
+            return ".env"
+    return None
+
 
 def is_canonical_repository_path(path: object) -> bool:
     if (

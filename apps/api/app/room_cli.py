@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.bot_settings import launch_args
 from app.canonical_context import filter_protected_values
+from app.model_output import model_object
 from app.process_environment import redact_process_evidence
 
 
@@ -121,10 +122,8 @@ def output(text, environment):
     text = text.strip()
     try:
         plain = False
-        if text.startswith(PREFIX):
-            turn = Turn.model_validate_json(text[len(PREFIX) :])
-        elif text.startswith("{"):
-            turn = Turn.model_validate_json(text)
+        if text.startswith((PREFIX, "{")):
+            turn = Turn.model_validate(model_object(text.removeprefix(PREFIX)))
         else:
             # Plain answers are visible to peers but can never direct routing.
             plain = True

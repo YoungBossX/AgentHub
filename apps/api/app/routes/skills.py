@@ -1,22 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 from sqlmodel import Session as DbSession
 
 from app.dependencies import get_db
 from app.repositories import get_workspace
-from app.skills import SkillError, catalog, save_package
+from app.skills import SkillContent, SkillError, catalog, save_package
 
 router = APIRouter()
 
 
-class SkillSaveRequest(BaseModel):
-    markdown: str = Field(max_length=16000)
-    references: dict[str, str] = Field(default_factory=dict, max_length=8)
-    roles: list[str] = Field(min_length=1, max_length=4)
-    default_agents: list[str] = Field(default_factory=list, alias="defaultAgents", max_length=16)
-    enabled: bool = True
+class SkillSaveRequest(SkillContent):
     expected_revision: int = Field(default=0, alias="expectedRevision", ge=0)
-    model_config = ConfigDict(extra="forbid")
 
 
 def require_workspace(db, workspace_id):

@@ -1,5 +1,7 @@
-from app.bot_settings import BotSettings
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.bot_settings import BotSettings
+from app.instruction_contracts import PromptInput
 
 
 class CustomAgentRequest(BaseModel):
@@ -10,7 +12,7 @@ class CustomAgentRequest(BaseModel):
     tool_policy: str = Field(alias="toolPolicy")
     supported_targets: list[str] = Field(alias="supportedTargets")
     capability_tags: list[str] = Field(alias="capabilityTags")
-    system_prompt: str = Field(default="", alias="systemPrompt", max_length=8000)
+    system_prompt: PromptInput = Field(default="", alias="systemPrompt")
     description: str = Field(default="", max_length=1000)
     avatar_initials: str = Field(default="", alias="avatarInitials", max_length=3)
     enabled: bool = True

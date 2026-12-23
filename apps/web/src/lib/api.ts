@@ -808,11 +808,12 @@ export type CustomAgentInput = {
 
 export type AgentCreationTurn = { role: "user" | "assistant"; content: string }
 export type AgentCreationResult = {
-  kind: "draft" | "clarification"
   reply: string
-  draft: CustomAgentInput | null
   provenance: { providerId: string; plannerSource: string; durationMs: number; outputSha256: string; inputSha256: string }
-}
+} & (
+  | { kind: "draft"; draft: CustomAgentInput & { enabled: false } }
+  | { kind: "clarification"; draft: null }
+)
 
 export async function generateAgentConfiguration(
   backendUrl: string, workspaceId: string, input: { message: string; history: AgentCreationTurn[]; currentDraft: CustomAgentInput | null },
