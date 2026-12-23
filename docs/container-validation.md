@@ -77,8 +77,12 @@ pnpm sandbox:verify
 doctor 只读检查元数据，`metadata_ready` 不等于隔离测试通过，
 `runtimeIsolationVerified` 始终 false。verify 使用新外部 SQLite/JUnit 目录；
 环境或镜像缺失必须失败。默认测试会明确跳过 real-container 用例，不可据此宣称通过。
-手动 Actions 工作流 `Fixed validation containers (manual)` 只由 workflow_dispatch 触发；
-它不改变默认 CI，也不会自动触发或发布镜像。
+如需连同受管项目一起验收，在设置好上述环境后选择已安装的沙箱浏览器，
+运行 `node scripts/ci-browser-probe.mjs` 和 `bash scripts/qualify-ci.sh docker`。
+该命令包含固定容器校验，无需先重复执行 `pnpm sandbox:verify`。
+也可在 [Docker and offline scheduling (manual)](../.github/workflows/container-validation.yml)
+中手动选择 `docker`。共验收 24 项 Docker 测试，另核对 1 项原生对照。
+详见[专项运行说明](local-usage.md#docker-与离线调度专项)。工作流不会发布镜像。
 
 本机已通过真实资格；需要启用时，再设置 `AGENTHUB_VALIDATION_BACKEND=docker` 并按正常启动流程重启服务。
 此处没有自动切换或重启。回退为 native 仅影响新的验证，不删除数据和旧报告。

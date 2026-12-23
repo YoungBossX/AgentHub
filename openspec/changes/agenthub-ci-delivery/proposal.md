@@ -16,3 +16,6 @@ separate Pages trigger allowed a failing candidate to reach the live site.
 - Publish only the approved homepage files following a successful check of
   the same current V1 commit. Retain manual validation and opt-in publishing.
   Container qualification stays separate and manual. No product release.
+- Use that manual workflow for both Docker suites and two offline scheduling
+  comparisons. Allow either job to run independently. Check the test identities
+  and the actual experiment records before reporting a pass.

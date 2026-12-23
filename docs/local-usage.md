@@ -721,7 +721,7 @@ GitHub CI 在 Ubuntu 24.04 上用预装的 Chrome 做全量回归，在 Windows 
 
 比较时保留改名前后的路径。若推送基线和最近一次成功推送不符，如上一轮被取消，按全量处理，V1 同时重新核对发布。普通代码推送无需重复发布相同图片。V1 的主页或发布流程变更通过检查后，才会调用 [Pages](../.github/workflows/pages.yml)。发布前再次核对 V1 的当前提交。发布包只含 `index.html` 和 [10 张图片](../scripts/ci_delivery.py)，保留 1 天。其他分支与拉取请求都不会部署。
 
-在 GitHub Actions 中选择 **CI → Run workflow** 即可全量复验。手动发布需选择 V1 并勾选发布选项。固定容器镜像的校验仍需单独启动。各任务只缓存 pnpm 与 pip 下载的包，使用锁定依赖重建运行环境。
+在 GitHub Actions 中选择 **CI → Run workflow** 即可全量复验。手动发布需选择 V1 并勾选发布选项。Docker 与离线调度专项单独启动。各任务只缓存 pnpm 与 pip 下载的包，使用锁定依赖重建运行环境。
 
 Ubuntu 的 API 测试按模块分三组并行运行。`acceptance` 包含 Agent Eval 冻结清单涉及的全部模块和九条浏览器测试。`collaboration` 运行其余的 `test_room_*`、`test_session_*` 和 `test_work*`，`core` 接收其他所有模块。每组有独立的测试库和 JUnit 报告。`pnpm test` 仍在本地一次执行全部测试。需要复现某组时，可在配置好浏览器的 Bash 中运行以下命令。
 
@@ -731,6 +731,21 @@ AGENTHUB_EVAL_CI=1 AGENTHUB_TEST_ROOM_BROWSER=1 AGENTHUB_VALIDATION_BROWSER_CHAN
 bash scripts/test-api.sh -p benchmarks.ci_acceptance --ci-group collaboration
 bash scripts/test-api.sh -p benchmarks.ci_acceptance --ci-group core
 ```
+
+### Docker 与离线调度专项
+
+选择 [Docker and offline scheduling (manual)](../.github/workflows/container-validation.yml) → **Run workflow**。选择 `all` 可在两台独立运行器上并行执行，也可以只选其中一组。推送、拉取请求、常规 CI 手动复验和 Pages 发布均不会启动这两组任务。日常 API 报告仍会列出 26 项按条件跳过的测试。
+
+| 选项 | 在已安装依赖的仓库根目录复验 | 通过条件 |
+| --- | --- | --- |
+| `docker` | `bash scripts/qualify-ci.sh docker` | 17 项固定容器测试、7 项受管项目测试全部通过，另验 1 项原生数据对照 |
+| `scheduling` | `bash scripts/qualify-ci.sh scheduling` | 4 道题分别跑单 Bot、串行、并行和动态协作，6 道题分别跑单 Bot、串行和自适应调度。逐组复核 16 + 18 份执行记录 |
+
+本机 Docker 专项需先按[容器验证说明](container-validation.md)设置本机 context 和两个已准备的镜像 ID，运行 `pnpm sandbox:doctor` 和 `node scripts/ci-browser-probe.mjs`。Windows 使用 Git Bash 和 `AGENTHUB_VALIDATION_BROWSER_CHANNEL=msedge`，Linux 使用 `chrome`。本机专项不下载镜像。手动选择 GitHub 上的 Docker 任务时，运行器会按锁定配方准备镜像。
+
+调度专项不依赖 Docker。两组实验各用独立的临时目录，模拟模型输出，实际执行 Git 改动和项目检查。结果只反映调度与交付流程，不衡量真实模型的速度、费用或质量。
+
+每组都核对本次生成的 JUnit 用例名称和参数。跳过、遗漏、重复、失败或实验回执不一致都会使该组失败。成功后可在终端或 Actions 摘要查看结果。临时项目、数据库和逐项日志随运行结束清理。
 
 ### 协作界面自动验收
 

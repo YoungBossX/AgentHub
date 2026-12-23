@@ -24,3 +24,22 @@ The homepage SHALL be published only from the same successful, current V1 commit
 - **WHEN** the current V1 push affects the site or a manual full verification explicitly requests publishing
 - **THEN** the workflow packages only the existing approved homepage and images and grants deployment permissions only for publishing
 - **AND** container qualification is never started by this delivery path
+
+### Requirement: Manual extended qualification
+Only an explicit manual workflow or local operator command SHALL run the
+container and scheduling qualifications. Push, pull request, Pages and normal
+full verification SHALL NOT require these jobs or enable their opt-in flags.
+
+#### Scenario: Real container coverage
+- **WHEN** the operator selects Docker
+- **THEN** require the 17 fixed-profile Docker cases and 7 managed project cases with the prepared immutable images
+- **AND** the existing native data check is a separate control that cannot replace a Docker case
+
+#### Scenario: Offline scheduling coverage
+- **WHEN** the operator selects the two offline scheduling comparisons
+- **THEN** use separate temporary roots and fixture providers for the 4 by 4 delivery and 6 by 3 adaptive experiments
+- **AND** verify each cell against its own execution records without real provider calls
+
+#### Scenario: Incomplete evidence
+- **WHEN** a required case is absent, replaced, repeated, skipped or failed, or the experiment receipts disagree
+- **THEN** fail the selected qualification without reporting a successful total

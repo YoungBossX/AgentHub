@@ -52,6 +52,33 @@ def test_audit_rejects_partial_and_duplicate_cells():
             matrix(invalid)
 
 
+def test_offline_delivery_matrix_never_qualifies_as_native():
+    from benchmarks.verify_delivery import matrix
+    rows = [{"case": i, "mode": m, "source": "fixture", "tree": "a"} for i in range(1, 5)
+            for m in ("single", "serial", "parallel", "dynamic")]
+    with pytest.raises(ValueError):
+        matrix(rows)
+    assert matrix(rows, fixture=True) == 4
+    for invalid in [rows[:8], rows[:-1] + rows[:1], rows[:-1] + [dict(rows[-1], source="native")]]:
+        with pytest.raises(ValueError):
+            matrix(invalid, fixture=True)
+
+
+def test_offline_audit_requires_all_three_comparisons(tmp_path, monkeypatch):
+    import json
+    from benchmarks import verify_delivery
+
+    rows = [dict(row(i, mode, True, 10, None), source="fixture", tree="demo", providers=[])
+            for i in range(1, 5) for mode in verify_delivery.MODES]
+    (tmp_path / "comparison.ndjson").write_text("\n".join(map(json.dumps, rows)), encoding="utf8")
+    pairs = {key: compare(rows, *key.split("-")) for key in ("serial-parallel", "single-parallel")}
+    data = dict(rows=rows, groups=summarize(rows), comparisons=pairs)
+    (tmp_path / "comparison.json").write_text(json.dumps(data), encoding="utf8")
+    monkeypatch.setattr(verify_delivery, "check_cell", lambda *args: pytest.fail("Incomplete summary accepted"))
+    with pytest.raises(ValueError, match="comparison"):
+        verify_delivery.audit(tmp_path, fixture=True)
+
+
 def test_audit_distinguishes_dialogue_resume_from_repair():
     from benchmarks.verify_delivery import continuations
     items = [("a", "task1", "interrupted", "WORKER_WAITING", {}),

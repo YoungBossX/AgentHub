@@ -1,5 +1,10 @@
 # AgentHub 变更日志
 
+## 2026-12-23 · 独立的 Docker 与离线调度验收
+
+- 扩充[手动工作流](../.github/workflows/container-validation.yml)，可单独或并行运行 Docker 与离线调度专项。推送、拉取请求和 Pages 的流程保持不变。
+- Docker 专项按用例和参数核对 17 项固定容器测试与 7 项受管项目测试，原生数据对照单列。两项调度实验分别核对 16 和 18 份模拟交付与对应的执行记录。见[本地运行说明](local-usage.md#docker-与离线调度专项)和[验收记录](../openspec/changes/agenthub-ci-delivery/acceptance.md#docker-与离线调度专项)。
+
 ## 2026-12-23 · CI 分组浏览器预检
 
 - Ubuntu 核心组和协作组各自在安装依赖后检查沙箱 Chrome。回归测试按任务核对预检顺序、浏览器通道和三分钟上限，避免拆分任务后漏检。

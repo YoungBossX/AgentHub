@@ -9,6 +9,7 @@ import sqlite3
 from benchmarks.delivery_metrics import compare, summarize
 
 MODES = ("single", "serial", "parallel", "dynamic")
+COMPARISONS = ("serial-parallel", "single-parallel", "serial-dynamic")
 
 
 def require(condition, reason):
@@ -16,12 +17,14 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def matrix(rows):
+def matrix(rows, *, fixture=False):
     count = len(rows) // 4
-    require(count in (2, 4) and len(rows) == 4 * count, "Incomplete matrix")
+    allowed_counts = (4,) if fixture else (2, 4)
+    require(count in allowed_counts and len(rows) == 4 * count, "Incomplete matrix")
     require({(r["case"], r["mode"]) for r in rows} ==
             {(i, m) for i in range(1, count + 1) for m in MODES}, "Unexpected case or mode")
-    require(len({r["tree"] for r in rows}) == 1 and all(r["source"] == "native" for r in rows),
+    expected_source = "fixture" if fixture else "native"
+    require(len({r["tree"] for r in rows}) == 1 and all(r["source"] == expected_source for r in rows),
             "Mixed sources or initial trees")
     return count
 
@@ -102,11 +105,13 @@ def check_cell(directory, row, *, execution=None):
             "reportedCalls": sum(v is not None for v in values), "knownTokens": sum(v for v in values if v is not None)}
 
 
-def audit(directory):
+def audit(directory, *, fixture=False):
     raw = json.loads((directory / "comparison.json").read_text(encoding="utf8"))
     rows = [json.loads(line) for line in (directory / "comparison.ndjson").read_text(encoding="utf8").splitlines()]
-    count = matrix(rows)
+    count = matrix(rows, fixture=fixture)
     require(raw["rows"] == rows and raw["groups"] == summarize(rows), "Inconsistent summary")
+    if fixture:
+        require(set(raw["comparisons"]) == set(COMPARISONS), "Incomplete fixture comparisons")
     for pair, result in raw["comparisons"].items():
         require(result == compare(rows, *pair.split("-")), "Mismatched pair")
     cells = [check_cell(directory, row) for row in rows]
@@ -118,7 +123,7 @@ def audit(directory):
                             for p, t in zip(row["providers"], row["intervalsMs"])]
         cell.update({k: row[k] for k in ("elapsedMs", "dispatchMs", "passed", "checks", "exact", "grouped",
                                          "conflict", "interventions", "tokens")})
-    return {"source": "native", "initialTree": rows[0]["tree"], "calls": calls,
+    return {"source": rows[0]["source"], "initialTree": rows[0]["tree"], "calls": calls,
             "reportedCalls": sum(c["reportedCalls"] for c in cells), "knownTokens": sum(c["knownTokens"] for c in cells),
             "groups": raw["groups"], "comparisons": raw["comparisons"], "cells": cells}
 
@@ -148,7 +153,7 @@ def verify_snapshot(data):
     require(sum(counts.values()) == data["reportedCalls"] and
             sum(c["tokens"] for c in rows) == data["knownTokens"], "Total usage mismatch")
     require(summarize(rows) == data["groups"], "Summary mismatch")
-    for key in ("serial-parallel", "single-parallel", "serial-dynamic"):
+    for key in COMPARISONS:
         require(compare(rows, *key.split("-")) == data["comparisons"][key], "Comparison mismatch")
     return {key: data[key] for key in ("reportedCalls", "knownTokens", "groups", "comparisons")}
 

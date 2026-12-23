@@ -161,6 +161,30 @@ def test_required_jobs_and_publish_permissions():
     assert set(workflow("container-validation.yml")["on"]) == {"workflow_dispatch"}
 
 
+def test_extended_qualification_is_manual_only_and_independent_of_pages():
+    manual = workflow("container-validation.yml")
+    assert manual["permissions"] == {"contents": "read"}
+    selection = manual["on"]["workflow_dispatch"]["inputs"]["suite"]
+    assert selection["options"] == ["all", "docker", "scheduling"] and selection["default"] == "all"
+    assert set(manual["jobs"]) == {"qualify", "scheduling"}
+    for key, suite in (("qualify", "docker"), ("scheduling", "scheduling")):
+        job = manual["jobs"][key]
+        assert job["if"] == f"inputs.suite == 'all' || inputs.suite == '{suite}'"
+        assert not {"needs", "permissions", "continue-on-error"}.intersection(job)
+        commands = [step.get("run", "") for step in job["steps"]]
+        assert commands[-1] == f"bash scripts/qualify-ci.sh {suite}"
+        assert all("continue-on-error" not in step and "if" not in step for step in job["steps"])
+        if suite == "docker":
+            assert commands.index("node scripts/ci-browser-probe.mjs") < commands.index("pnpm sandbox:doctor")
+        else:
+            assert not any("sandbox:" in command for command in commands)
+    for name in ("ci.yml", "pages.yml"):
+        ordinary = (ROOT / ".github/workflows" / name).read_text("utf8")
+        for text in ("container-validation.yml", "qualify-ci.sh", "AGENTHUB_TEST_CONTAINER_VALIDATION",
+                     "AGENTHUB_TEST_PROJECT_DOCKER", "AGENTHUB_COMPARE", "AGENTHUB_ADAPTIVE_TRIAL"):
+            assert text not in ordinary
+
+
 def test_gate_script_rejects_skipped_cancelled_and_failed_prerequisites():
     [gate] = workflow("ci.yml")["jobs"]["gate"]["steps"]
     for mode, checks, api, windows, plan, passed in [
