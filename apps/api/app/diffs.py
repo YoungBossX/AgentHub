@@ -1,7 +1,9 @@
-import json
-import subprocess
 import difflib
 import hashlib
+import io
+import json
+import os
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
@@ -21,7 +23,8 @@ from app.models import Artifact, Diff, Task, TaskRun
 from app.models import Session as AgentHubSession
 from app.models import utc_now
 from app.provider_evidence import provider_evidence_for_task_run
-from app.target_registry import TargetRegistryError, get_target_for_workspace
+from app.repository_paths import protected_repository_path_category
+from app.target_registry import GLOBAL_DENIED_PATHS, TargetRegistryError, get_target_for_workspace
 
 
 class DiffCollectionError(ValueError):
@@ -54,8 +57,13 @@ def git_diff_pathspec(
 ) -> list[str]:
     roots = allowed_paths if allowed_paths else ["."]
     pathspec = list(roots)
-    denied = denied_paths or []
-    for denied_path in ["node_modules", "node_modules/**", "**/node_modules/**", *denied]:
+    # A legacy task can lack a target. Global exclusions still apply at every depth.
+    exclude = ":(exclude,glob,icase)" if os.name == "nt" else ":(exclude,glob)"
+    for name in GLOBAL_DENIED_PATHS:
+        pathspec.extend((f"{exclude}**/{name}", f"{exclude}**/{name}/**"))
+    for denied_path in denied_paths or []:
+        if denied_path in GLOBAL_DENIED_PATHS:
+            continue
         pathspec.append(f":(exclude){denied_path}")
         if not denied_path.endswith("/**") and not denied_path.endswith("*"):
             pathspec.append(f":(exclude){denied_path}/**")
@@ -90,7 +98,7 @@ def capture_file_snapshot_for_worktree(
     skipped_files: list[dict[str, str]] = []
     for path in _snapshot_candidate_files(root, allowed_paths=allowed_paths, denied_paths=denied):
         relative_path = _relative_posix_path(root, path)
-        if not relative_path or _matches_any_path(relative_path, denied):
+        if not relative_path or _snapshot_path_denied(relative_path, denied):
             continue
         if path.is_symlink():
             skipped_files.append({"path": relative_path, "reason": "symlink"})
@@ -373,10 +381,13 @@ def _snapshot_files(snapshot: dict[str, Any]) -> dict[str, dict[str, Any]]:
     files: dict[str, dict[str, Any]] = {}
     for path, item in raw_files.items():
         if isinstance(path, str) and isinstance(item, dict):
+            path = _normalize_path(path)
+            if protected_repository_path_category(path):
+                continue
             content = item.get("content")
             sha256 = item.get("sha256")
             if isinstance(content, str) and isinstance(sha256, str):
-                files[_normalize_path(path)] = {**item, "content": content, "sha256": sha256}
+                files[path] = {**item, "content": content, "sha256": sha256}
     return files
 
 
@@ -408,13 +419,20 @@ def _unified_file_patch(path: str, before: Optional[str], after: Optional[str]) 
         header.append("deleted file mode 100644")
         to_file = "/dev/null"
     diff_lines = difflib.unified_diff(
-        (before or "").splitlines(),
-        (after or "").splitlines(),
+        _patch_lines(before),
+        _patch_lines(after),
         fromfile=from_file,
         tofile=to_file,
-        lineterm="",
     )
-    return "\n".join([*header, *diff_lines]).rstrip() + "\n"
+    return "\n".join(header) + "\n" + "".join(
+        line if line.endswith("\n") else line + "\n\\ No newline at end of file\n"
+        for line in diff_lines
+    )
+
+
+def _patch_lines(content: Optional[str]) -> list[str]:
+    # Git splits on LF only. Keep CRs and distinguish a missing final newline.
+    return io.StringIO(content or "").readlines()
 
 
 def _snapshot_stats(
@@ -444,7 +462,7 @@ def _content_lines(file_item: Optional[dict[str, Any]]) -> list[str]:
     if file_item is None:
         return []
     content = file_item.get("content")
-    return content.splitlines() if isinstance(content, str) else []
+    return _patch_lines(content) if isinstance(content, str) else []
 
 
 def _line_delta(before_lines: list[str], after_lines: list[str]) -> tuple[int, int]:
@@ -472,19 +490,14 @@ def _untracked_files(worktree_path: Path, pathspec: list[str]) -> list[str]:
 
 
 def _untracked_patch(worktree_path: Path, files: list[str]) -> str:
-    patches: list[str] = []
-    for path in files:
-        output = _run_git_diff_no_index(worktree_path, ["/dev/null", path])
-        if output:
-            patches.append(output)
-    return "\n".join(patch.rstrip() for patch in patches if patch.strip())
+    return _join_patches(*(
+        _run_git_diff_no_index(worktree_path, ["/dev/null", path]) for path in files
+    ))
 
 
 def _join_patches(*patches: str) -> str:
-    clean = [patch.rstrip() for patch in patches if patch.strip()]
-    if not clean:
-        return ""
-    return "\n".join(clean) + "\n"
+    # The last hunk may end in spaces, a tab, a context marker or a literal CR.
+    return "".join(p if p.endswith("\n") else p + "\n" for p in patches if p.strip())
 
 
 def _diff_stats(worktree_path: Path, base_ref: str, pathspec: list[str]) -> dict[str, Any]:
@@ -565,42 +578,29 @@ def _head_ref(worktree_path: Path, has_worktree_changes: bool) -> str:
     return head
 
 
-def _run_git(worktree_path: Path, args: list[str]) -> str:
+def _run_git(
+    worktree_path: Path, args: list[str], *, accepted: tuple[int, ...] = (0,),
+) -> str:
     try:
+        # Git emits LF separators but the hunk payload can contain literal CRLF.
+        # Universal newline translation would change the bytes used by git apply.
         result = subprocess.run(
             ["git", *args],
             cwd=worktree_path,
             capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
             check=False,
         )
     except OSError as exc:
         raise DiffCollectionError(str(exc)) from exc
-    if result.returncode != 0:
-        message = result.stderr.strip() or result.stdout.strip() or "Git command failed."
-        raise DiffCollectionError(message)
-    return result.stdout
+    if result.returncode not in accepted:
+        message = result.stderr.strip() or result.stdout.strip() or b"Git command failed."
+        raise DiffCollectionError(message.decode("utf-8", errors="replace"))
+    return result.stdout.decode("utf-8", errors="replace")
 
 
 def _run_git_diff_no_index(worktree_path: Path, args: list[str]) -> str:
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--no-index", "--", *args],
-            cwd=worktree_path,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-    except OSError as exc:
-        raise DiffCollectionError(str(exc)) from exc
-    if result.returncode not in {0, 1}:
-        message = result.stderr.strip() or result.stdout.strip() or "Git command failed."
-        raise DiffCollectionError(message)
-    return result.stdout
+    # --no-index exits with 1 for a successful comparison that found changes.
+    return _run_git(worktree_path, ["diff", "--no-index", "--", *args], accepted=(0, 1))
 
 
 def _target_diff_policy(db: DbSession, task_run: TaskRun) -> dict[str, list[str]]:
@@ -659,7 +659,7 @@ def _iter_snapshot_files(root: Path, current: Path, denied_paths: list[str]) -> 
         return files
     for child in children:
         relative_path = _relative_posix_path(root, child)
-        if not relative_path or _matches_any_path(relative_path, denied_paths):
+        if not relative_path or _snapshot_path_denied(relative_path, denied_paths):
             continue
         if child.is_dir() and not child.is_symlink():
             files.extend(_iter_snapshot_files(root, child, denied_paths))
@@ -675,9 +675,11 @@ def _relative_posix_path(root: Path, path: Path) -> str:
         return ""
 
 
-def _matches_any_path(path: str, patterns: list[str]) -> bool:
+def _snapshot_path_denied(path: str, patterns: list[str]) -> bool:
     normalized = _normalize_path(path)
-    return any(_matches_path_pattern(normalized, pattern) for pattern in patterns)
+    return protected_repository_path_category(normalized) is not None or any(
+        _matches_path_pattern(normalized, pattern) for pattern in patterns
+    )
 
 
 def _matches_path_pattern(path: str, pattern: str) -> bool:

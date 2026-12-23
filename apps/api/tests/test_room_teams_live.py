@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 from threading import Lock
 import time
-from uuid import uuid4
 
 import pytest
 from sqlmodel import Session as DB, SQLModel, select
@@ -17,6 +16,7 @@ from app.codex_adapter import SubprocessCodexRunner
 from app.db_engine import create_runtime_engine
 from app.models import Agent, Session, Task, TaskRun, Workspace
 from fixture_database import flush_fixture_rows
+from fixture_live_cli import cli_sample_root, use_file_only_probe
 from test_bot_usage import endpoint, set_limit
 from test_room_coding import git, preview, project_room, run, simulate
 from test_room_teams import launch, protocol
@@ -52,16 +52,14 @@ _lock = Lock()
 
 @pytest.fixture
 def sample(tmp_path, tmp_path_factory):
-    # A sibling of the owner-only pytest tree lets the Windows CLI sandbox access
-    # the disposable project. No Demo or AgentHub source is copied to this tree.
+    # No Demo or AgentHub source is copied to this tree.
     base = tmp_path_factory.getbasetemp()
     if LIVE and (base.name != "pytest" or not base.parent.name.startswith("agenthub-pytest-api.")):
         pytest.fail("Run the isolated pnpm test:api wrapper for the approved live test.")
     parent = (
         base.parent if base.name == "pytest" and base.parent.name.startswith("agenthub-pytest-api.") else tmp_path
     )
-    root = parent / ("room-" + uuid4().hex[:12])
-    root.mkdir()
+    root = cli_sample_root(parent)
     git(root, "init", "--template=")
     engine = create_runtime_engine(
         f"sqlite:///{tmp_path / 'usage.sqlite3'}", connect_args={"check_same_thread": False, "timeout": 30}
@@ -85,6 +83,8 @@ def sample(tmp_path, tmp_path_factory):
 
 
 def restrict_launches(monkeypatch, mode, root, allowed, native):
+    if native:
+        use_file_only_probe(monkeypatch)
     counts = Counter()
     calls, processes, overlaps, inputs = [], [], [], []
     cap = 2 if mode == "discussion" else 1

@@ -19,6 +19,7 @@ from app.codex_adapter import SubprocessCodexRunner
 from app.models import AgentProfileDraft, Diff, Session, TaskRun
 from app.routes.messages import create_message
 from app.schemas import MessageCreateRequest
+from fixture_live_cli import use_file_only_probe
 from test_bot_usage import endpoint as usage_url, set_limit
 from test_continuous_turns import change
 from test_room_assistance import dispatch
@@ -101,12 +102,7 @@ def guard(monkeypatch, mode, root, native, calls):
     if not native:
         simulate(monkeypatch, barrier=False)
     else:
-        # The authorized count includes every actual CLI process. The fixture
-        # checks the executable file instead of spending launches on --version.
-        monkeypatch.setattr(
-            "app.provider_gateway._run_version_probe",
-            lambda executable, adapter: (Path(executable).is_file(), {"probe": "file-only"}),
-        )
+        use_file_only_probe(monkeypatch)
 
     def install(cls, name):
         original = cls.start

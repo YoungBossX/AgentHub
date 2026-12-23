@@ -23,6 +23,7 @@ from app.models import AgentProfileDraft, Session, Task, TaskRun
 from app.routes.messages import create_message
 from app.run_engine import BoundedRunDispatcher
 from app.schemas import MessageCreateRequest
+from fixture_live_cli import use_file_only_probe
 from test_bot_usage import endpoint, set_limit
 from test_continuous_coding_live import ACCEPT, FIRST, TRIMMED
 from test_continuous_turns import change
@@ -142,9 +143,7 @@ def guard(monkeypatch, root, mode, record, ledger):
     if not native:
         simulate(monkeypatch, barrier=False)
     else:
-        # Never spend an authorized process on a version probe.
-        monkeypatch.setattr("app.provider_gateway._run_version_probe",
-                            lambda binary, adapter: (Path(binary).is_file(), {"probe": "file-only"}))
+        use_file_only_probe(monkeypatch)
 
     def install(cls, name):
         start = cls.start

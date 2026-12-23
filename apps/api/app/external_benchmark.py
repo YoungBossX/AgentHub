@@ -51,10 +51,15 @@ def command(args: list[str], cwd: Path, timeout: int = 30) -> subprocess.Complet
 
 
 def git(root: Path, *args: str) -> str:
-    result = command(["git", "-c", "core.hooksPath=", *args], root)
+    result = subprocess.run(
+        ["git", "-c", "core.hooksPath=", *args], cwd=root, env=project_process_env(),
+        capture_output=True, timeout=30,
+    )
     if result.returncode:
         raise RuntimeError(f"Fixture Git command failed: {args[0]}")
-    return result.stdout.strip()
+    # The independent comparison must retain CRs and trailing hunk whitespace.
+    text = result.stdout.decode("utf-8")
+    return text if args[0] == "diff" else text.strip()
 
 
 def load_suite(case_id: str | None = None) -> list[dict[str, Any]]:
@@ -108,10 +113,12 @@ def prepare_fixture(output: Path, case: dict[str, Any]) -> dict[str, Any]:
         }, indent=2) + "\n",
     }
     for name, content in files.items():
-        (target / name).write_text(content, encoding="utf-8")
+        (target / name).write_bytes(content.encode("utf-8"))
     evaluator = root / "evaluator" / "acceptance.test.mjs"
     evaluator.write_bytes((SUITE_ROOT / case["evaluator"]).read_bytes())
     git(target, "init", "-b", "main")
+    # Keep this synthetic target clean even when the scheduler's Git defaults differ.
+    git(target, "config", "--local", "core.autocrlf", "false")
     git(target, "add", ".")
     git(target, "-c", "user.name=AgentHub Benchmark", "-c", "user.email=benchmark@example.invalid",
         "commit", "-m", "Frozen synthetic benchmark baseline")
@@ -267,7 +274,7 @@ async def run_case(db: DbSession, workspace: Workspace, rule_id: str, rule_hash:
     diff_records = [{"id": diff.id, "artifactId": diff.artifact_id,
                      "changedFiles": json.loads(diff.changed_files_json),
                      "patchHash": sha256(diff.patch_text.encode()),
-                     "matchesWorkingTree": diff.patch_text.strip() == current_patch} for diff in diffs]
+                     "matchesWorkingTree": diff.patch_text == current_patch} for diff in diffs]
     diff_valid = len(diff_records) == 1 and bool(current_patch) and (
         diff_records[0]["changedFiles"] == [ALLOWED_FILE] and diff_records[0]["matchesWorkingTree"])
     immutable = file_hash(fixture["evaluator"]) == fixture["evaluatorHash"] and all(

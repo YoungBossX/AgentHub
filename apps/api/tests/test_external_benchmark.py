@@ -1,6 +1,8 @@
 """Harness regressions with explicit doubles; not live provider evidence."""
 import asyncio
+import os
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -67,6 +69,20 @@ def test_rejects_existing_and_checkout_outputs_without_modification(tmp_path):
         benchmark.reserve_output(benchmark.REPO_ROOT / "unsafe-benchmark-output")
     assert sentinel.read_text(encoding="utf-8") == "keep"
     assert not (benchmark.REPO_ROOT / "unsafe-benchmark-output").exists()
+
+
+def test_frozen_inputs_and_patch_are_independent_of_host_eol_settings(tmp_path, monkeypatch):
+    target = benchmark.prepare_fixture(tmp_path, benchmark.load_suite("title-normalization")[0])["target"]
+    # The scheduler may run with a different Git configuration from the fixture builder.
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    assert subprocess.check_output(["git", "status", "--porcelain"], cwd=target) == b""
+    source = target / benchmark.ALLOWED_FILE
+    assert b"\r" not in source.read_bytes()
+    source.write_bytes(b"// first\r\nexport const value = 1;  \r\n")
+    patch = benchmark.git(target, "diff", "--", benchmark.ALLOWED_FILE)
+    assert patch.endswith("+// first\r\n+export const value = 1;  \r\n")
+    assert patch.encode() == subprocess.check_output(["git", "diff", "--", benchmark.ALLOWED_FILE], cwd=target)
 
 
 def test_unknown_case_does_not_create_output(tmp_path):
@@ -143,8 +159,9 @@ class BenchmarkTestDouble(ScriptedMockAdapter):
         request = self._request_for(run_id)
         target = Path(request.worktree_path)
         if self.revert_to_head:
-            (target / benchmark.ALLOWED_FILE).write_text(
-                benchmark.git(target, "show", "HEAD:" + benchmark.ALLOWED_FILE) + "\n", encoding="utf-8")
+            (target / benchmark.ALLOWED_FILE).write_bytes(
+                subprocess.check_output(["git", "show", "HEAD:" + benchmark.ALLOWED_FILE], cwd=target)
+            )
         elif not self.no_changes:
             (target / benchmark.ALLOWED_FILE).write_text(
                 "export function slugifyTitle(title) { return title.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, '-').replace(/^-|-$/g, ''); }\n",

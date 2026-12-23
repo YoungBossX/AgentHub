@@ -11,20 +11,18 @@ from app.group_execution import enqueue_ready_group_tasks
 from app.group_summaries import capture_group_evidence
 from app.models import TaskRun
 from app.run_engine import BoundedRunDispatcher
+from fixture_live_cli import cli_sample_root, use_file_only_probe
 from test_custom_agents import save
 from test_group_auto_execution import group, group_runtime
 
 
 @pytest.fixture
-def runtime(tmp_path, tmp_path_factory):
-    # Windows pytest parents have owner-only ACLs. Place only the disposable
-    # checkout directly in the script-created run directory, not the database.
-    from uuid import uuid4
-
+def runtime(tmp_path, tmp_path_factory, monkeypatch):
     base = tmp_path_factory.getbasetemp()
     if base.name != "pytest" or not base.parent.name.startswith("agenthub-pytest-api."):
         pytest.fail("Use pnpm test:api with the isolated API test runner.")
-    yield from group_runtime(tmp_path, base.parent / f"demo-{uuid4()}")
+    use_file_only_probe(monkeypatch)
+    yield from group_runtime(tmp_path, cli_sample_root(base.parent) / "demo")
 
 
 @pytest.mark.skipif(os.getenv("AGENTHUB_TEST_LIVE_BOT_PAIR") != "1", reason="Requires explicit local native CLI approval")

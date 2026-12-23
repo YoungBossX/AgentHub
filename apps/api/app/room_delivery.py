@@ -60,8 +60,9 @@ def candidate(db, session, item, target):
             _check_text(old)
             _check_text(new)
             changes.append(FileChange(path, old, new))
-    recorded = git("diff", "-p", run.base_ref, "--").decode().replace("\r\n", "\n").rstrip() + "\n"
-    if recorded != diff.patch_text or git("diff", "--summary", run.base_ref, "--"):
+    # Compare the original hunk bytes, including CRLF and trailing whitespace.
+    recorded = git("diff", "-p", run.base_ref, "--")
+    if recorded != diff.patch_text.encode("utf-8") or git("diff", "--summary", run.base_ref, "--"):
         raise ValueError("Branch changed after execution")
     return diff, tuple(changes)
 

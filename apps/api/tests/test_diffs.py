@@ -140,30 +140,94 @@ def expected_git_patch(worktree_path: Path, base_ref: str) -> str:
         cwd=worktree_path,
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout
+    ).stdout.decode("utf-8")
 
 
 def test_git_text_commands_decode_utf8_on_windows(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    calls: list[dict[str, object]] = []
-
     def fake_run(*args, **kwargs):
-        calls.append(kwargs)
-        return subprocess.CompletedProcess(args[0], 0, stdout="中文路径\n", stderr="")
+        assert not kwargs.get("text") and not kwargs.get("encoding")
+        output = "中文路径\r\n".encode("utf-8") + b"\xff\n"
+        return subprocess.CompletedProcess(args[0], 0, stdout=output, stderr=b"")
 
     monkeypatch.setattr(diffs_module.subprocess, "run", fake_run)
 
-    assert diffs_module._run_git(tmp_path, ["status"]) == "中文路径\n"
-    assert diffs_module._run_git_diff_no_index(tmp_path, ["a", "b"]) == "中文路径\n"
-    assert all(call["encoding"] == "utf-8" for call in calls)
-    assert all(call["errors"] == "replace" for call in calls)
+    assert diffs_module._run_git(tmp_path, ["status"]) == "中文路径\r\n\ufffd\n"
+    assert diffs_module._run_git_diff_no_index(tmp_path, ["a", "b"]) == "中文路径\r\n\ufffd\n"
 
     utf8_file = tmp_path / "中文.txt"
     utf8_file.write_text("第一行\n第二行\n", encoding="utf-8")
     assert diffs_module._line_count(utf8_file) == 2
+
+
+@pytest.mark.parametrize("baseline", ["git", "snapshot"])
+@pytest.mark.parametrize("eol", [b"\r\n", b"\n"], ids=["crlf", "lf"])
+def test_stored_patch_recreates_exact_git_blobs(db, demo_worktree, eol, baseline):
+    def git(*args, patch=None):
+        return subprocess.run(
+            ["git", "-c", "core.hooksPath=", *args], cwd=demo_worktree,
+            input=patch, check=True, capture_output=True,
+        ).stdout
+
+    # Keep the fixture's original line endings regardless of Git for Windows defaults.
+    (demo_worktree / ".gitattributes").write_bytes(b"patch-*.ts -text\n")
+    tracked = "apps/demo/src/patch-base.ts"
+    eof = "apps/demo/src/patch-eof.ts"
+    (demo_worktree / tracked).write_bytes(b"// context" + eol + b"const n = 1" + eol)
+    (demo_worktree / eof).write_bytes(b"// unchanged")
+    git("add", ".gitattributes", tracked, eof)
+    git("commit", "-m", "Pin byte-preserving fixture")
+    run_id = create_run_fixture(db, demo_worktree)
+    if baseline == "snapshot":
+        run = db.get(TaskRun, run_id)
+        db.get(Task, run.task_id).plan_json = json.dumps({"targetId": "demo-frontend"})
+        metrics = json.loads(run.metrics_json)
+        snapshot = diffs_module.capture_file_snapshot_for_worktree(
+            str(demo_worktree), allowed_paths=["apps/demo/src"],
+        )
+        metrics["preRunCheckpoint"] = {
+            "userEditBaseline": {"operationId": "fixture", "snapshotId": snapshot["snapshotId"]},
+            "fileSnapshot": snapshot,
+        }
+        run.metrics_json = json.dumps(metrics)
+        db.commit()
+    changes = {
+        tracked: b"// context" + eol + b"const n = 2  " + eol,
+        eof: b"// unchanged" + eol,
+        "apps/demo/src/patch-a.ts": b"// new\t " + eol,
+        "apps/demo/src/patch-b.ts": b"// no newline  ",
+    }
+    for name, content in changes.items():
+        (demo_worktree / name).write_bytes(content)
+
+    artifact = collect_task_run_diff(db, run_id)
+    db.expire_all()
+    patch = db.get(Diff, artifact.id).patch_text.encode("utf-8")
+    assert set(artifact.changed_files) == set(changes)
+    assert (artifact.stats["additions"], artifact.stats["deletions"]) == (4, 2)
+    flags = ["--3way"] if baseline == "git" else []
+    git("apply", "--cached", *flags, "--whitespace=nowarn", patch=patch)
+    for name, content in changes.items():
+        assert git("show", ":" + name) == content
+
+
+def test_default_diff_and_snapshot_exclude_protected_components(db, demo_worktree):
+    run_id = create_run_fixture(db, demo_worktree)
+    paths = [".env.local", "src/.env.example", "secrets/demo.txt",
+             "src/secrets/demo.txt", "src/node_modules/example.ts"]
+    for path in paths:
+        child = demo_worktree / path
+        child.parent.mkdir(exist_ok=True, parents=True)
+        child.write_bytes(b"protected test fixture\n")
+    (demo_worktree / "src/example.ts").write_bytes(b"// included\n")
+
+    snapshot = diffs_module.capture_file_snapshot_for_worktree(str(demo_worktree))
+    assert not any(path.startswith(".git/") for path in snapshot["files"])
+    assert not set(paths).intersection(snapshot["files"])
+    assert "src/example.ts" in snapshot["files"]
+    assert collect_task_run_diff(db, run_id).changed_files == ["src/example.ts"]
 
 
 def test_collect_task_run_diff_stores_git_patch_and_excludes_node_modules(

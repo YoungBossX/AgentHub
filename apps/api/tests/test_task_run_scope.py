@@ -1391,13 +1391,58 @@ def test_windows_directory_path_observation_ignores_transient_enumeration_bit(
         assert tuple(iterator) == ()
 
     raw_after = empty.lstat()
-    transient_bit = 0x10000000
-    if (
-        raw_before.st_file_attributes ^ raw_after.st_file_attributes
-    ) != transient_bit:
-        pytest.skip("runtime does not expose the transient directory bit")
-
+    # An unavailable transient flag must not mask an unrelated identity change.
     assert observation_before == task_run_scope._path_observation(empty)
+    changed = raw_before.st_file_attributes ^ raw_after.st_file_attributes
+    if not changed:
+        pytest.skip("runtime does not expose the transient directory bit")
+    assert changed == 0x10000000
+
+
+@pytest.mark.parametrize(
+    "platform, file_type, change, stable",
+    [
+        pytest.param("nt", stat.S_IFDIR, {}, True, id="transient-only"),
+        pytest.param("nt", stat.S_IFDIR, {"st_dev": 12}, False, id="device"),
+        pytest.param("nt", stat.S_IFDIR, {"st_ino": 23}, False, id="inode"),
+        pytest.param("nt", stat.S_IFDIR, {"st_mode": stat.S_IFREG | 0o755}, False, id="type"),
+        pytest.param("nt", stat.S_IFDIR, {"st_mode": stat.S_IFDIR | 0o700}, False, id="mode"),
+        pytest.param(
+            "nt", stat.S_IFDIR,
+            {"st_file_attributes": stat.FILE_ATTRIBUTE_DIRECTORY | stat.FILE_ATTRIBUTE_HIDDEN},
+            False, id="hidden",
+        ),
+        pytest.param(
+            "nt", stat.S_IFDIR,
+            {"st_file_attributes": stat.FILE_ATTRIBUTE_DIRECTORY | stat.FILE_ATTRIBUTE_REPARSE_POINT},
+            False, id="reparse",
+        ),
+        pytest.param("nt", stat.S_IFREG, {}, False, id="regular-file"),
+        pytest.param("posix", stat.S_IFDIR, {}, False, id="non-windows"),
+    ],
+)
+def test_replay_directory_enumeration_at_path_recheck(
+    monkeypatch, platform, file_type, change, stable,
+) -> None:
+    # Replay the two lstat results on every host, separately from the real probe.
+    # Replace only this module's platform reference, never the process-wide os.name.
+    monkeypatch.setattr(task_run_scope, "os", SimpleNamespace(name=platform))
+    attributes = stat.FILE_ATTRIBUTE_DIRECTORY if file_type == stat.S_IFDIR else 0
+    current = SimpleNamespace(
+        st_dev=11,
+        st_ino=22,
+        st_mode=file_type | 0o755,
+        st_file_attributes=attributes | 0x10000000,
+    )
+    path = SimpleNamespace(lstat=lambda: current)
+    bound = ((path, *task_run_scope._path_observation(path)),)
+    current.st_file_attributes = attributes
+    vars(current).update(change)
+    if stable:
+        task_run_scope._require_path_observations(bound)
+    else:
+        with pytest.raises(task_run_scope._SnapshotCaptureError):
+            task_run_scope._require_path_observations(bound)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows directory stat regression")

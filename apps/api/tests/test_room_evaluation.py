@@ -82,7 +82,8 @@ def test_compare_selects_unique_checked_solution_only_after_user_choice(runtime,
     simulate(monkeypatch, mode="overlap", barrier=False)
 
     def wrong(self, command, cwd, **_):
-        (cwd / "src/query.ts").write_text(QUERY + ".trimStart()\n", encoding="utf-8")
+        # A byte-valid CRLF candidate must reach scoring even when its logic is wrong.
+        (cwd / "src/query.ts").write_bytes((QUERY + ".trimStart()  \r\n").encode())
         return FakeCodexProcess(
             stdout=json.dumps(dict(type="result", subtype="success", result="done")) + "\n"
         )
@@ -92,6 +93,7 @@ def test_compare_selects_unique_checked_solution_only_after_user_choice(runtime,
     run(db)
     view = client.get(endpoint).json()
     ids = [c["runId"] for c in view["candidates"]]
+    assert ".trimStart()  \r\n" in view["candidates"][1]["patch"]
     assert "evaluation" not in view
     body = dict(profile="query", runIds=ids)
     assert client.post(endpoint + "/evaluate", json={**body, "command": "run project"}).status_code == 422
@@ -102,6 +104,10 @@ def test_compare_selects_unique_checked_solution_only_after_user_choice(runtime,
     report = response.json()
     assert report["recommendation"] == ids[0] and report["reason"]
     assert [r["status"] for r in report["results"]] == ["passed", "failed"], report
+    assert any(
+        check["kind"] == "behavior" and check["status"] == "failed"
+        for check in report["results"][1]["checks"]
+    )
     assert client.get(endpoint).json()["evaluation"] == report
     assert not git(root, "status", "--porcelain") and not git(source, "status", "--porcelain")
     assert (

@@ -1,5 +1,49 @@
 # AgentHub 变更日志
 
+## 2026-12-23 · 补验 12 个真实模型入口与 Windows 目录探针
+
+从 [V1 的 d88803a](https://github.com/YoungBossX/AgentHub/commit/d88803a7c680161858928b32d6b9147da285c8b7) 出发，在 Windows 隔离样例上边测边修。[会话内协作](../apps/api/tests/test_in_session_live.py)共用一个测试入口，四种模式分别运行。因此 **12 个入口对应 15 个场景，首轮 14 个通过，单独补测后 15 个均通过**。Codex 与 Claude Code 各启动 18 次，计入首次受阻的一次，没有自动重试。启动次数按 CLI 进程统计，不能推算底层请求数或账单。
+
+### 真实协作场景与验收依据
+
+| 验收范围 | 入口 | 场景 | 实际核对 |
+| --- | ---: | ---: | --- |
+| [同职责串行](../apps/api/tests/test_bot_identities_live.py)、[咨询恢复](../apps/api/tests/test_worker_dialogue_live.py)、[并行合并](../apps/api/tests/test_parallel_bot_groups_live.py) | 3 | 3 | 同名 Bot 的身份与 Diff 可区分。提问方收到答复后恢复写入。并行进程重叠 5.27 秒，合并后通过检查、构建与测试。 |
+| [原生续接](../apps/api/tests/test_native_bot_sessions_live.py) | 2 | 2 | 两个 CLI 均在重开数据库后续接会话，找回首轮随机标记。第二轮提示中没有该标记。 |
+| [受管项目协作](../apps/api/tests/test_room_teams_live.py) | 2 | 2 | 分工场景核对并应用两份补丁，同题场景核对两份并按指定选择应用一份。 |
+| [连续编程](../apps/api/tests/test_continuous_coding_live.py) | 4 | 4 | 引用两份源码讨论、求助后继续、分别验收两个候选、接手后写入。接手专项先回放两份已校验的补丁，仅接收方 Claude Code 真实执行。 |
+| [会话内协作](../apps/api/tests/test_in_session_live.py) | 1 | 4 | 追加指令收到匹配回执，分叉只读且可恢复，带未提交改动协作后 HEAD 和暂存区不变，群内接力后可独立追问。 |
+
+### 本轮发现与修复
+
+- 同职责首轮 Codex 受阻，未产生 Diff，Claude Code 未启动。旧临时目录只继承了 Windows 所有者权限。复用[私有目录创建逻辑](../apps/api/tests/fixture_live_cli.py)，让新样例和执行目录继承明确的当前用户权限，不修改已有目录。经单独确认后在新样例完成两次写入。真实测试用文件检查替代额外的版本探测进程，产品健康检查保持原样。
+- [Diff 采集](../apps/api/app/diffs.py)保留 CRLF、行尾空白和文件末尾换行状态，避免并行补丁无法应用。Git 基线和文件快照基线均通过重新应用后逐字节核对。缺少目标配置时也排除受保护路径。[外部评测](../apps/api/app/external_benchmark.py)固定临时基线换行，避免不同 Git 配置误报工作树冲突，并按完整补丁核对交付。
+- 全量回归发现[候选复核](../apps/api/app/room_delivery.py)仍在转换换行、去掉尾部空白，可能在评分前误排除一份候选。改为直接对照 Git 补丁字节。[择优用例](../apps/api/tests/test_room_evaluation.py)固定使用带 CRLF 和行尾空格的错误实现，检查它能进入评分、因行为检查失败而落选，最终仅根据用户确认应用正确候选。
+- [Windows 目录探针](../apps/api/tests/test_task_run_scope.py)在跳过前先检查路径身份，其他属性异常不再被当作环境缺失。三个 NTFS 卷、四个 Python 版本各观察 30 次，共 360 次未出现历史瞬时位。新增 9 项跨平台回放通过。Windows 专项本机复验通过 356 项，含 Edge 9 项，另跳过仅适用 POSIX 的 1 项和真实瞬时位探针。
+
+### 回归与覆盖范围
+
+本机 Windows 按 API 核心、协作、验收三组核对 4,213 项。协作组修复后完整重跑 387 项，三组去重后 **4,171 项通过，42 项跳过，0 项失败**。跳过项包括 Docker 24 项、离线调度 2 项、真实 CLI 14 项及平台条件 2 项。另有前端 587 项、桌面与本地工具 80 项、Demo API 5 项通过。候选复核修复后执行了离线回归，没有追加模型调用。
+
+按[原始 CI 跳过清单](https://github.com/YoungBossX/AgentHub/actions/runs/51251466482)去重，Windows 52 项、[Docker 和离线调度](https://github.com/YoungBossX/AgentHub/actions/runs/51251533666)26 项、前轮实测 2 项、本轮实测 12 项，合计 **92/93**。这是跨批次验收记录，包含本轮修复后的本机结果。真实环境未触发的瞬时位仍保留跳过，未改变日常 CI 的真实调用开关。
+
+## 2026-12-23 · 真实 CLI 专项验收
+
+在 Windows 上以 [V1 的 d88803a](https://github.com/YoungBossX/AgentHub/commit/d88803a7c680161858928b32d6b9147da285c8b7) 为基线，两条流程各使用独立的临时 Git 仓库和 SQLite 数据库。两项均一次通过，导入源仓库保持干净。共启动 Codex 4 次、Claude Code 2 次，无自动重试。
+
+### 连续编程与群聊的补验结果
+
+| 场景 | 本轮真实结果 | 用例内计时 |
+| --- | --- | ---: |
+| [连续追问与跨 CLI 接手](../apps/api/tests/test_continuous_coding_live.py) | Codex 在同一原生会话中把 `src/query.ts` 从 `s` 改为 `s.trimStart()`，再改为 `s.trim()`。Claude Code 用独立会话接手，只将 `src/results.ts` 的返回值改为 `a === b`。三轮均产生补丁。 | 72.3 秒 |
+| [群聊委派与答复](../apps/api/tests/test_room_teams_live.py) | Codex 委派、Claude Code 答复、Codex 总结。三轮分别收到 0、1、2 条历史发言，解码后逐条核对身份、动作、接收方和正文，其中一条含换行。生成 2 条分工建议，未创建编码任务或修改文件。 | 31.53 秒 |
+
+- 连续编程从头走完了[此前分段验证的流程](../openspec/changes/agenthub-continuous-coding/acceptance.md#单独核验接手环节)。计时包含对两份最终文件追加的[固定检查](../apps/api/app/room_checks.py)。TypeScript 5.9.3 编译、类型和静态规则检查通过，目标样例 8/8、回归样例 6/6。
+- 群聊使用指定的发言顺序，含换行的发言通过了[修正后的逐轮核对](../openspec/changes/agenthub-room-teams/acceptance.md#真实-cli-记录)。未测试自由选角的成功率。
+- 两条离线演练和 81 项相关回归全部通过。另用 5 组错误的搜索实现和 9 组不一致的群聊记录做反例，检查器均识别出错误。
+
+按同一提交的 [Ubuntu 跳过项和 Windows 结果](https://github.com/YoungBossX/AgentHub/actions/runs/51251466482)逐项核对，93 项中 Windows 通过 52 项，[Docker 和离线调度专项](https://github.com/YoungBossX/AgentHub/actions/runs/51251533666)通过 26 项，本机实测补齐 2 项，合计 80 项。余下 12 项需要真实模型，1 项依赖 Windows 出现特定目录属性变化。本轮未修改 CI，也未把本机实测计为 GitHub 执行。
+
 ## 2026-12-23 · 独立的 Docker 与离线调度验收
 
 - 扩充[手动工作流](../.github/workflows/container-validation.yml)，可单独或并行运行 Docker 与离线调度专项。推送、拉取请求和 Pages 的流程保持不变。
